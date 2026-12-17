@@ -6,10 +6,12 @@ type VideoTileProps = {
   label: string
   isAfter: boolean
   shouldPlay: boolean
+  /** Visitors who asked for less motion get the player controls to start it themselves. */
+  isReduced: boolean
 }
 
 /** One half of the panel: a labelled recording of the real result being used, without sound. */
-const VideoTile = ({ src, label, isAfter, shouldPlay }: VideoTileProps) => {
+const VideoTile = ({ src, label, isAfter, shouldPlay, isReduced }: VideoTileProps) => {
   const tone = isAfter ? 'bg-mint/12 text-mint' : 'bg-primary/6 text-text-muted'
 
   // The element is outside React, so a ref callback keeps it playing or paused with the panel.
@@ -28,9 +30,9 @@ const VideoTile = ({ src, label, isAfter, shouldPlay }: VideoTileProps) => {
   return (
     <figure
       aria-label={t(isAfter ? 'showcase.with' : 'showcase.without')}
-      className="flex min-w-0 flex-col gap-4 p-4 sm:p-6"
+      className="flex min-w-0 flex-col gap-3 p-2 sm:p-3"
     >
-      <figcaption className={`w-fit rounded-pill px-2.5 py-1 text-note ${tone}`}>
+      <figcaption className={`mt-1 ml-1 w-fit rounded-pill px-2.5 py-1 text-note ${tone}`}>
         {t(isAfter ? 'showcase.with' : 'showcase.without')}
       </figcaption>
 
@@ -42,7 +44,7 @@ const VideoTile = ({ src, label, isAfter, shouldPlay }: VideoTileProps) => {
         loop
         playsInline
         preload="auto"
-        controls={!shouldPlay}
+        controls={isReduced}
         className="block w-full rounded-field"
       />
     </figure>
@@ -70,6 +72,7 @@ export const VideoPair = ({ title, before, after, isPlaying }: VideoPairProps) =
         label={t('showcase.beforeImage', { title })}
         isAfter={false}
         shouldPlay={shouldPlay}
+        isReduced={isReduced}
       />
 
       <VideoTile
@@ -77,6 +80,7 @@ export const VideoPair = ({ title, before, after, isPlaying }: VideoPairProps) =
         label={t('showcase.afterImage', { title })}
         isAfter
         shouldPlay={shouldPlay}
+        isReduced={isReduced}
       />
     </div>
   )

@@ -74,9 +74,10 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
         />
       </div>
 
+      {/* The panel steps out of the text column and takes nearly the whole screen width. */}
       <div
         ref={panel.ref}
-        className="overflow-hidden rounded-window border border-line bg-card"
+        className="relative left-1/2 w-[min(100vw-2rem,104rem)] -translate-x-1/2 overflow-hidden rounded-window border border-line bg-card"
       >
         <SideBySide
           key={current.slug}

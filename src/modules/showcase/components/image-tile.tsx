@@ -15,9 +15,9 @@ export const ImageTile = ({ src, alt, isAfter, onOpen }: ImageTileProps) => {
   return (
     <figure
       aria-label={t(isAfter ? 'showcase.with' : 'showcase.without')}
-      className="flex min-w-0 flex-col gap-4 p-4 sm:p-6"
+      className="flex min-w-0 flex-col gap-3 p-2 sm:p-3"
     >
-      <figcaption className={`w-fit rounded-pill px-2.5 py-1 text-note ${label}`}>
+      <figcaption className={`mt-1 ml-1 w-fit rounded-pill px-2.5 py-1 text-note ${label}`}>
         {t(isAfter ? 'showcase.with' : 'showcase.without')}
       </figcaption>
 
