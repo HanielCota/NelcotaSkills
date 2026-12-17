@@ -10,6 +10,15 @@ const report = z.object({
   number_of_files: z.int(),
 })
 
+// A plugin or config that fails to load can still print text, not JSON: keep Oxlint's own words.
+const parseOutput = (output: string, stderr: string): unknown => {
+  try {
+    return JSON.parse(output)
+  } catch {
+    throw new Error(`Oxlint did not answer JSON: ${stderr} ${output}`)
+  }
+}
+
 const lint = (path: string, fix = false) => {
   const args = ['--no-ignore=vcs', '-f', 'json']
 
@@ -27,7 +36,7 @@ const lint = (path: string, fix = false) => {
     )
   }
 
-  return report.parse(JSON.parse(output))
+  return report.parse(parseOutput(output, result.stderr.toString()))
 }
 
 const caseFile = (name: string) => {

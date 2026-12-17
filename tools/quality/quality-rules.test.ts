@@ -25,6 +25,7 @@ const errorCounts: Record<string, number> = { labelExpression: 2 }
 // spacing fixes by adding the missing blank line.
 const fixes: Record<string, string> = {
   spacing: 'function f() { const n = 1\n\nreturn n }',
+  trailingComment: 'function f() { const n = 1 // why\n\nreturn n }',
   guardGap: 'function f(a, b) { if (a) { return 1 }\n\nif (b) { return 2 } }',
   hookGap: 'function View() { const data = useData()\n\nconst value = data.name }',
   validationGap: 'schema.parse(input)\n\nprocessInput()',
