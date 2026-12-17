@@ -39,6 +39,25 @@ test('reads a JPEG size from its frame header, past the other segments', () => {
   expect(readMediaSize(jpg, 'jpg')).toEqual({ width: 1200, height: 630 })
 })
 
+test('a JPEG turned a quarter by its EXIF orientation keeps the size the browser shows', () => {
+  const exif = bytes(
+    'Exif',
+    [0, 0],
+    'MM',
+    [0, 0x2a, 0, 0, 0, 8],
+    [0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0],
+    [0, 0, 0, 0],
+  )
+  const jpg = bytes(
+    [0xff, 0xd8],
+    [0xff, 0xe1, 0, exif.length + 2],
+    exif,
+    [0xff, 0xc0, 0x00, 0x11, 0x08, 0x02, 0x76, 0x04, 0xb0],
+  )
+
+  expect(readMediaSize(jpg, 'jpg')).toEqual({ width: 630, height: 1200 })
+})
+
 test('reads the size of lossy, lossless and extended WebP pictures', () => {
   const lossy = bytes(
     'RIFF',

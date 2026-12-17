@@ -58,7 +58,7 @@ export const HeroPreview = () => {
         </span>
       </div>
 
-      <pre className="px-6 py-6 font-mono text-note leading-7 whitespace-pre-wrap sm:px-8 sm:py-7">
+      <pre className="p-6 font-mono text-note leading-7 whitespace-pre-wrap sm:px-8 sm:py-7">
         {LINES.map((line) => (
           <LineText
             key={line.id}

@@ -82,7 +82,7 @@ const Command = ({ folder }: CommandProps) => {
 export const FolderScene = ({ agent }: AgentSceneProps) => {
   if (agent.folder === null) {
     return (
-      <div className="rounded-field border border-border bg-card px-4 py-4 text-note leading-7">
+      <div className="rounded-field border border-border bg-card p-4 text-note leading-7">
         <p className="font-mono text-text">{t('howTo.appPath')}</p>
 
         <p className="text-text-muted">{t('howTo.appUpload')}</p>

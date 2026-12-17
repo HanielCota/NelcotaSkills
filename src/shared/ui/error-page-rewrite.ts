@@ -43,7 +43,7 @@ const readServedErrorPage = (): LocationRewrite | undefined => {
 }
 
 /**
- * nginx answers a failed address with a prerendered error page, but the browser keeps the
+ * Caddy answers a failed address with a prerendered error page, but the browser keeps the
  * address. Left alone, the router would render that address again once the page loads and
  * replace the error with it. Reading the failed address as the error route keeps the page the
  * server sent, and the address bar keeps the address the visitor asked for. Only the browser

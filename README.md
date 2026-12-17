@@ -33,7 +33,7 @@ Um catálogo estático das skills deste repositório. Elas seguem o formato `SKI
 - **Download em `.zip`** pronto para instalar, sem a pasta de demonstração
 - **Antes e depois** com slider de comparação, vídeos lado a lado ou texto sendo digitado
 - **Zero código para publicar**: criou a pasta, o build faz o resto
-- **Estático de ponta a ponta**: todas as rotas são prerenderizadas e servidas por nginx
+- **Estático de ponta a ponta**: todas as rotas são prerenderizadas e servidas pelo Caddy
 
 ## ✦ Skills
 
@@ -75,7 +75,7 @@ SKILLS_DIR=src/core/__fixtures__/valid bun run dev
 | ------------------------- | ------------------------------------------------------------ |
 | `bun run dev`             | Gera os `.zip` e sobe o servidor de desenvolvimento          |
 | `bun run build`           | Gera os `.zip` e o site estático em `dist/client`            |
-| `bun run preview`         | Serve o build como o nginx faria, em `http://localhost:4173` |
+| `bun run preview`         | Serve o build como o Caddy faria, em `http://localhost:4173` |
 | `bun run check`           | Tudo o que o CI roda, na mesma ordem                         |
 | `bun run fmt`             | Formata, corrige o lint e ordena as classes do Tailwind      |
 | `bun run validate:skills` | Valida a pasta `skills/`                                     |
@@ -84,16 +84,16 @@ SKILLS_DIR=src/core/__fixtures__/valid bun run dev
 <summary>O que o <code>bun run check</code> cobre</summary>
 <br />
 
-| Etapa                                          | Ferramenta                 |
-| ---------------------------------------------- | -------------------------- |
-| Estrutura de pastas e código morto             | `check:structure` + Knip   |
-| Formatação                                     | Oxfmt                      |
-| Lint type-aware, React, a11y e regras próprias | Oxlint + `tools/quality`   |
-| Saúde dos componentes                          | React Doctor               |
-| Classes canônicas do Tailwind                  | `check:tailwind`           |
-| Tipos nos três perfis                          | tsrs + tsc                 |
-| Testes e testes das regras do lint             | Bun Test + Testing Library |
-| Conteúdo das skills                            | `validate:skills` + Intent |
+| Etapa                                          | Ferramenta                  |
+| ---------------------------------------------- | --------------------------- |
+| Estrutura de pastas e código morto             | `check:structure` + Knip    |
+| Formatação                                     | Oxfmt                       |
+| Lint type-aware, React, a11y e regras próprias | Oxlint + `tools/quality`    |
+| Saúde dos componentes                          | React Doctor                |
+| Classes do Tailwind                            | Oxlint + better-tailwindcss |
+| Tipos nos três perfis                          | tsrs + tsc                  |
+| Testes e testes das regras do lint             | Bun Test + Testing Library  |
+| Conteúdo das skills                            | `validate:skills` + Intent  |
 
 </details>
 
@@ -167,7 +167,7 @@ flowchart LR
     D --> E["prerender<br/>de todas as rotas"]
     C --> F["dist/client"]
     E --> F
-    F --> G["nginx"]
+    F --> G["Caddy"]
 ```
 
 - **`src/core`** é TypeScript puro: não conhece React nem o roteador, e é usado tanto pelo site quanto pelos scripts de build.
@@ -190,7 +190,7 @@ Todas as animações respeitam `prefers-reduced-motion`, e o slider, as abas e o
 
 ## ✦ Deploy
 
-A imagem em [`infra/Dockerfile`](infra/Dockerfile) é multi-stage: o `oven/bun` gera o build e o `nginx:mainline-alpine` serve `dist/client` na porta 80, com cache longo para assets com hash e sem cache para HTML.
+A imagem em [`infra/Dockerfile`](infra/Dockerfile) é multi-stage: o `oven/bun` gera o build e o `caddy:alpine` serve `dist/client` na porta 80, com cache longo para assets com hash e sem cache para HTML.
 
 **No Dokploy**
 

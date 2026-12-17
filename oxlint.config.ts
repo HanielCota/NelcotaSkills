@@ -47,7 +47,12 @@ const coreRestrictions = [
 
 export default defineConfig({
   plugins: ['typescript', 'react', 'jsx-a11y', 'unicorn', 'oxc', 'import', 'promise'],
-  jsPlugins: ['./tools/quality/quality-plugin.ts'],
+  jsPlugins: ['./tools/quality/quality-plugin.ts', 'eslint-plugin-better-tailwindcss'],
+  settings: {
+    // Tailwind 4 reads the theme from the stylesheet, so the plugin knows our tokens.
+    // Component classes from @layer components, such as markdown, count as known.
+    'better-tailwindcss': { entryPoint: 'src/styles/global.css', detectComponentClasses: true },
+  },
   ignorePatterns,
   options: {
     reportUnusedDisableDirectives: 'error',
@@ -63,6 +68,15 @@ export default defineConfig({
     correctness: 'error',
   },
   rules: {
+    // Tailwind classes: Tailwind's own canonical form, and no unknown, clashing, repeated or
+    // deprecated class. Oxfmt already sorts and wraps them.
+    'better-tailwindcss/enforce-canonical-classes': 'error',
+    'better-tailwindcss/no-unknown-classes': 'error',
+    'better-tailwindcss/no-conflicting-classes': 'error',
+    'better-tailwindcss/no-duplicate-classes': 'error',
+    'better-tailwindcss/no-deprecated-classes': 'error',
+    'better-tailwindcss/no-unnecessary-whitespace': 'error',
+    'better-tailwindcss/no-concatenated-classes': 'error',
     // One-line guards may skip braces (see CLAUDE.md); anything longer needs them.
     curly: ['error', 'multi-line'],
     'no-else-return': ['error', { allowElseIf: false }],

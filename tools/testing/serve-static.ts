@@ -1,6 +1,6 @@
 import { join, normalize } from 'node:path'
 
-// Serves the prerendered build like infra/nginx.conf: files, folder indexes and the 404 and 500 pages.
+// Serves the prerendered build like infra/Caddyfile: files, folder indexes and the 404 and 500 pages.
 const ROOT = join(import.meta.dir, '..', '..', 'dist', 'client')
 const PORT = Number(process.env['PORT'] ?? 4173)
 

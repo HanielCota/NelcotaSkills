@@ -46,7 +46,7 @@ const areas = [
   ['skills', /^skills\/(?:\.gitkeep|[^/]+\/.+)$/, 'skills/<name>/'],
   ['tools', /^tools\/[^/]+\/.+$/, 'tools/<purpose>/'],
   ['docs', /^docs\/(?:.+\.md|assets\/.+)$/, 'a Markdown document or docs/assets/'],
-  ['infra', /^infra\/(?:Dockerfile|nginx\.conf)$/, 'infra/Dockerfile or infra/nginx.conf'],
+  ['infra', /^infra\/(?:Dockerfile|Caddyfile)$/, 'infra/Dockerfile or infra/Caddyfile'],
   ['patches', /^patches\/[^/]+\.patch$/, 'a dependency patch'],
   ['public', /^public\/.+$/, 'public/'],
   ['.github', /^\.github\/workflows\/[^/]+\.ya?ml$/, '.github/workflows/'],

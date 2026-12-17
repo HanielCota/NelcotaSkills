@@ -1,0 +1,54 @@
+{
+	# The site is plain files: no live config changes and no certificates. Dokploy's proxy handles HTTPS.
+	admin off
+	auto_https off
+}
+
+(security) {
+	header {
+		-Server
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+}
+
+:80 {
+	root * /usr/share/caddy
+	encode
+	log
+	import security
+
+	# Hashed bundles never change under the same name.
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	# Pages, archives, showcase images and prerendered page data keep their names between builds.
+	@revalidated not path /assets/*
+	header @revalidated Cache-Control "no-cache"
+
+	# Archives are downloads.
+	header /downloads/* Content-Disposition "attachment"
+
+	# Pages: /skills/name is served from /skills/name/index.html, without a redirect.
+	try_files {path} {path}/index.html {path}.html =404
+
+	file_server {
+		disable_canonical_uris
+	}
+
+	handle_errors 404 {
+		import security
+		header Cache-Control "no-cache"
+		rewrite * /404/index.html
+		file_server
+	}
+
+	handle_errors 5xx {
+		import security
+		header Cache-Control "no-store"
+		rewrite * /500/index.html
+		file_server
+	}
+}

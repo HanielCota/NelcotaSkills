@@ -7,10 +7,11 @@ RUN bun ci
 COPY . .
 RUN bun run build
 
-# Serve: the prerendered site is plain files, so nginx is all production needs.
-FROM nginx:mainline-alpine
-COPY infra/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist/client /usr/share/nginx/html
+# Serve: the prerendered site is plain files, so Caddy is all production needs.
+FROM caddy:alpine
+COPY infra/Caddyfile /etc/caddy/Caddyfile
+RUN caddy validate --config /etc/caddy/Caddyfile
+COPY --from=build /app/dist/client /usr/share/caddy
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]

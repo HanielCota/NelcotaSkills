@@ -33,7 +33,7 @@ test('entry points, modules, core areas and content keep their conventions', () 
       'skills/writer/showcase/email/antes.md',
       'tools/skills/build-bundles.ts',
       'infra/Dockerfile',
-      'infra/nginx.conf',
+      'infra/Caddyfile',
       'public/favicon.svg',
       'patches/example.patch',
       '.github/workflows/ci.yml',

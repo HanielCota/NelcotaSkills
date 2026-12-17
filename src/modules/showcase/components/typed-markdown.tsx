@@ -13,7 +13,7 @@ type TypedMarkdownProps = {
  * so the final height is reserved from the start and nothing below jumps.
  */
 export const TypedMarkdown = ({ html, text }: TypedMarkdownProps) => {
-  const { ref, visibleText, isDone, canReplay, replay } = useTypewriter<HTMLDivElement>(text)
+  const { ref, visibleText, isDone, canReplay, replay } = useTypewriter(text)
 
   return (
     <div

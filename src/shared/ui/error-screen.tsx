@@ -21,7 +21,7 @@ export const ErrorScreen = ({ id, code, title, hint, children }: ErrorScreenProp
     >
       <HeroBackdrop />
 
-      <p className="animate-rise rounded-pill border border-edge bg-bg/40 px-4 py-1.5 font-mono text-note text-text backdrop-blur">
+      <p className="animate-rise rounded-pill border border-edge bg-bg/40 px-4 py-1.5 font-mono text-note text-text backdrop-blur-sm">
         {code}
       </p>
 

@@ -1,6 +1,7 @@
+import { imageSize } from 'image-size'
+
 import type { ImageExtension, MediaSize } from '../skill/skill.types'
 
-const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47]
 const EBML_MAX_ID_BYTES = 4
 const EBML_MAX_SIZE_BYTES = 8
 
@@ -26,75 +27,6 @@ const toSize = (width: number, height: number): MediaSize | null => {
   if (width <= 0 || height <= 0) return null
 
   return { width, height }
-}
-
-const ascii = (bytes: Uint8Array, start: number, length: number) => {
-  return String.fromCodePoint(...bytes.subarray(start, start + length))
-}
-
-const readPngSize = (bytes: Uint8Array, view: DataView) => {
-  if (bytes.length < 24) return null
-
-  if (PNG_SIGNATURE.some((byte, index) => bytes[index] !== byte)) return null
-
-  return toSize(view.getUint32(16), view.getUint32(20))
-}
-
-/** JPEG start-of-frame markers, which carry the size; C4, C8 and CC are other segments. */
-const isStartOfFrame = (marker: number) => {
-  return (
-    marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc
-  )
-}
-
-const readJpgSize = (bytes: Uint8Array, view: DataView) => {
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return null
-
-  let offset = 2
-
-  while (offset + 9 <= bytes.length) {
-    const marker = bytes[offset + 1] ?? 0
-
-    if (bytes[offset] !== 0xff) return null
-
-    if (isStartOfFrame(marker)) {
-      return toSize(view.getUint16(offset + 7), view.getUint16(offset + 5))
-    }
-
-    offset += 2 + view.getUint16(offset + 2)
-  }
-
-  return null
-}
-
-const readLosslessWebpSize = (bytes: Uint8Array) => {
-  const [first = 0, second = 0, third = 0, fourth = 0] = bytes.subarray(21, 25)
-
-  const width = 1 + (first | ((second & 0x3f) << 8))
-  const height = 1 + ((second >> 6) | (third << 2) | ((fourth & 0x0f) << 10))
-
-  return toSize(width, height)
-}
-
-const readWebpSize = (bytes: Uint8Array, view: DataView) => {
-  if (bytes.length < 30) return null
-
-  if (ascii(bytes, 0, 4) !== 'RIFF' || ascii(bytes, 8, 4) !== 'WEBP') return null
-
-  const chunk = ascii(bytes, 12, 4)
-
-  if (chunk === 'VP8 ') {
-    return toSize(view.getUint16(26, true) & 0x3f_ff, view.getUint16(28, true) & 0x3f_ff)
-  }
-
-  if (chunk === 'VP8L') return readLosslessWebpSize(bytes)
-
-  if (chunk !== 'VP8X') return null
-
-  const width = 1 + (view.getUint32(24, true) & 0xff_ff_ff)
-  const height = 1 + (view.getUint32(27, true) & 0xff_ff_ff)
-
-  return toSize(width, height)
 }
 
 type Vint = {
@@ -175,6 +107,31 @@ const readWebmSize = (bytes: Uint8Array) => {
   return toSize(size.width, size.height)
 }
 
+/** image-size throws on a file it cannot read, which here just means the file has no size. */
+const tryImageSize = (bytes: Uint8Array) => {
+  try {
+    return imageSize(bytes)
+  } catch {
+    return null
+  }
+}
+
+/** EXIF orientations 5 to 8 turn the picture a quarter, so the browser shows it sideways. */
+const isQuarterTurn = (orientation: number | undefined) => {
+  return orientation !== undefined && orientation >= 5
+}
+
+/** A picture's size with image-size, as the browser shows it, when it is the type it claims. */
+const readImageSize = (bytes: Uint8Array, extension: ImageExtension) => {
+  const image = tryImageSize(bytes)
+
+  if (image === null || image.type !== extension) return null
+
+  if (isQuarterTurn(image.orientation)) return toSize(image.height, image.width)
+
+  return toSize(image.width, image.height)
+}
+
 /**
  * The pixel size of a showcase picture or recording, read from its header, so the page can keep
  * room for it before it loads. Null when the file is not what its extension says.
@@ -183,13 +140,7 @@ export const readMediaSize = (
   bytes: Uint8Array,
   extension: ImageExtension,
 ): MediaSize | null => {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  if (extension === 'webm') return readWebmSize(bytes)
 
-  if (extension === 'png') return readPngSize(bytes, view)
-
-  if (extension === 'jpg') return readJpgSize(bytes, view)
-
-  if (extension === 'webp') return readWebpSize(bytes, view)
-
-  return readWebmSize(bytes)
+  return readImageSize(bytes, extension)
 }

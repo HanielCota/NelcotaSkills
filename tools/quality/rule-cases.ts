@@ -43,6 +43,12 @@ export const cases: Record<string, [string, string]> = {
   alternativeLabel: ['quality(no-ui-literals)', '<p>{(flag && "Text") || other}</p>'],
   placeholder: ['quality(no-ui-literals)', '<input placeholder={"Name"} />'],
   template: ['quality(no-ui-literals)', '<p>{`Hello ${name}`}</p>'],
+  tailwindCanonical: [
+    'better-tailwindcss(enforce-canonical-classes)',
+    '<p className="text-[var(--color-text)]" />',
+  ],
+  tailwindUnknown: ['better-tailwindcss(no-unknown-classes)', '<p className="text-nope" />'],
+  tailwindConflict: ['better-tailwindcss(no-conflicting-classes)', '<p className="p-2 p-4" />'],
   hooks: [
     'react-hooks(rules-of-hooks)',
     'function View() { if (active) { useState(0) } return null }',
@@ -233,7 +239,7 @@ export const throwTail = (value: number) => {
   throw new RangeError('value')
 }
 
-export const link = <a className="else" href="/else">https://example.com</a>
+export const link = <a data-word="else" href="/else">https://example.com</a>
 
 export const Status = ({ code, label }: { code: string; label?: string }) => {
   return <p>{code === 'ready' && (label ?? code)}</p>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
+import { useInView } from 'react-intersection-observer'
 
 import { t } from '#shared/i18n'
-import { useOnScreen } from '#shared/motion'
 
 import type { ShowcaseView } from '../showcase.types'
 import { ExamplePicker } from './example-picker'
@@ -88,7 +88,8 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
   // Only the visitor's choices are state; the first example is the default derived below.
   const [slug, setSlug] = useState<string | null>(null)
   const [isPlaying, setIsPlaying] = useState(true)
-  const panel = useOnScreen<HTMLDivElement>()
+  // Counted as on screen until the first report says otherwise.
+  const panel = useInView({ initialInView: true })
 
   const index = Math.max(
     0,
@@ -98,7 +99,7 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
 
   if (current === undefined) return null
 
-  const isRunning = isPlaying && panel.isOnScreen
+  const isRunning = isPlaying && panel.inView
   // Past the last example the choice clears, which falls back to the first one.
   const showNext = () => setSlug(showcases[index + 1]?.slug ?? null)
 

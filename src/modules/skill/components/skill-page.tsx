@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
+import { useInView } from 'react-intersection-observer'
 
 import { formatSize } from '#modules/download'
-import { useOnScreen } from '#shared/motion'
 import { HeroBackdrop } from '#shared/ui'
 
 import { skillTotals } from '../skill.service'
@@ -24,9 +24,10 @@ type SkillPageProps = {
  * what if I still have doubts. The promise and its proof share the photo at the top.
  */
 export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
-  const top = useOnScreen<HTMLDivElement>()
-  const install = useOnScreen<HTMLDivElement>()
-  const invite = useOnScreen<HTMLElement>()
+  // Counted as on screen until the first report says otherwise, so the bar never flashes in.
+  const top = useInView({ initialInView: true })
+  const install = useInView({ initialInView: true })
+  const invite = useInView({ initialInView: true })
 
   const totals = skillTotals(skill)
 
@@ -68,7 +69,7 @@ export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
       <DownloadBar
         name={skill.name}
         totals={totals}
-        isVisible={!top.isOnScreen && !install.isOnScreen && !invite.isOnScreen}
+        isVisible={!top.inView && !install.inView && !invite.inView}
       />
     </article>
   )

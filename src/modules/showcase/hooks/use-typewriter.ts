@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { useInView } from 'react-intersection-observer'
 
-import { useInView, useReducedMotion } from '#shared/motion'
+import { useReducedMotion } from '#shared/motion'
 
 import { typedLength } from '../showcase.service'
 
@@ -8,8 +9,8 @@ import { typedLength } from '../showcase.service'
  * Types `text` once its element scrolls into view. With reduced motion, or before the page
  * is interactive, the full text shows at once. `replay` restarts the typing.
  */
-export const useTypewriter = <T extends Element>(text: string) => {
-  const { ref, isInView } = useInView<T>(0.4)
+export const useTypewriter = (text: string) => {
+  const { ref, inView: isInView } = useInView({ threshold: 0.4, triggerOnce: true })
   const isReduced = useReducedMotion()
   const [run, setRun] = useState(0)
   const [typed, setTyped] = useState(0)

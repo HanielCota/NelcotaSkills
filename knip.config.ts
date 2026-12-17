@@ -8,13 +8,13 @@ const config = {
     'src/router.tsx!',
     'tools/skills/validate-skills.ts!',
     'tools/skills/build-bundles.ts!',
-    'tools/{quality,structure,tailwind}/*.ts',
+    'tools/{quality,structure}/*.ts',
     'src/**/*.test.{ts,tsx}',
   ],
   project: [
     'src/**/*.{ts,tsx,css}!',
     'tools/skills/*.ts!',
-    'tools/{quality,structure,tailwind}/*.ts',
+    'tools/{quality,structure}/*.ts',
     '*.ts',
   ],
   // Production mode skips the TypeScript plugin, so the subpath imports are repeated.
@@ -29,8 +29,6 @@ const config = {
     'src/routeTree.gen.ts': ['exports', 'types'],
   },
   ignoreDependencies: [
-    // Started as a separate process by tools/tailwind.
-    '@tailwindcss/language-server',
     // Declarations required by skipLibCheck: false.
     '@types/babel__core',
     // Ships with @types/bun; the root profile loads only its test globals.

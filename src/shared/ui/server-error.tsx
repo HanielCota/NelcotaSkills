@@ -12,11 +12,11 @@ const reloadPage = () => {
 }
 
 type ServerErrorProps = {
-  /** What Retry does. The page nginx sends for a 5xx answer loads the address again. */
+  /** What Retry does. The page Caddy sends for a 5xx answer loads the address again. */
   onRetry?: () => void
 }
 
-/** Shown when a page breaks: by nginx for a 5xx answer and by the router when a page fails to render. */
+/** Shown when a page breaks: by Caddy for a 5xx answer and by the router when a page fails to render. */
 export const ServerError = ({ onRetry = reloadPage }: ServerErrorProps) => {
   return (
     <ErrorScreen

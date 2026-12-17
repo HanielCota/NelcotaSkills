@@ -54,4 +54,6 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8080/ > /dev/null
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/nao-existe)" = 404
+          curl -s http://127.0.0.1:8080/nao-existe | grep -q 'id="not-found-title"'
+          ! curl -sI http://127.0.0.1:8080/ | grep -qi '^server:'
           curl -fsSI http://127.0.0.1:8080/ | grep -qi '^cache-control: no-cache'

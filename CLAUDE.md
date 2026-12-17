@@ -2,7 +2,7 @@
 
 Site que exibe as skills do Claude deste repositório, com página própria para cada skill, download em `.zip` e demonstração animada de **antes e depois** de usar a skill.
 
-O site é gerado de forma **estática** (prerender de todas as rotas no build) e roda num container nginx numa VPS via Dokploy.
+O site é gerado de forma **estática** (prerender de todas as rotas no build) e roda num container Caddy numa VPS via Dokploy.
 
 ---
 
@@ -15,16 +15,16 @@ O site é gerado de forma **estática** (prerender de todas as rotas no build) e
 - **TypeScript 7** (compilador nativo) em modo estrito, e **somente TypeScript** (veja abaixo)
 - **Bun** como runtime e gerenciador de pacotes
 - **Toolchain Oxc** para tudo que ela cobre:
-  - **Oxlint** para lint, com regras type-aware e plugins de React (`oxlint.config.ts`)
+  - **Oxlint** para lint, com regras type-aware e plugins de React (`oxlint.config.ts`), e o **better-tailwindcss** pelo `jsPlugins` para as classes do Tailwind: forma canônica do próprio Tailwind, classe desconhecida, em conflito, repetida ou obsoleta, com correção no `lint:fix`
   - **Oxfmt** para formatação, ordenação de imports e de classes Tailwind (`oxfmt.config.ts`)
 - **Bun Test** + Testing Library (DOM do happy-dom) para testes
-- Tooling de qualidade herdado da NelcotaEnterprise em `tools/`: plugin próprio do Oxlint (`tools/quality`), verificador de estrutura + Knip (`tools/structure`), classes canônicas do Tailwind (`tools/tailwind`), React Doctor e typecheck com **tsrs** e **tsc** nos três perfis do TypeScript
+- Tooling de qualidade herdado da NelcotaEnterprise em `tools/`: plugin próprio do Oxlint (`tools/quality`), verificador de estrutura + Knip (`tools/structure`), React Doctor e typecheck com **tsrs** e **tsc** nos três perfis do TypeScript
 - **Solar Icons** (`@solar-icons/react`, estilo linear, um import por ícone) só pelo componente `Icon` de `src/shared/ui`
-- **nginx** servindo o build em produção
+- **Caddy** servindo o build em produção
 
 Use sempre `bun` / `bunx`. Nunca use npm, pnpm ou yarn, nem crie outro lockfile além do `bun.lock`.
 
-Não adicione ESLint, Prettier, Biome, Babel, esbuild, Next.js, Redux, styled-components nem bibliotecas de UI prontas. Se algo da stack não cobrir um caso, pergunte antes de trazer outra ferramenta.
+Não adicione ESLint, Prettier, Biome, Babel, esbuild, Next.js, Redux, styled-components nem bibliotecas de UI prontas. Plugin no formato do ESLint carregado pelo `jsPlugins` do Oxlint (como o `better-tailwindcss`) é permitido: roda dentro do Oxlint, sem o ESLint. Se algo da stack não cobrir um caso, pergunte antes de trazer outra ferramenta.
 
 ---
 
@@ -35,7 +35,7 @@ Este projeto usa **a versão mais recente de tudo**, não LTS.
 - Ao instalar ou atualizar, use sempre a última versão estável publicada (`bun add <pacote>@latest`). Nunca escolha uma versão mais antiga por "segurança".
 - Antes de adicionar uma dependência ou escrever config, **confira a versão atual e a documentação atual** dela. Não confie em memória: APIs e nomes de opções mudam.
 - Node: versão **Current** mais recente (não LTS), também na máquina e no CI.
-- Imagens Docker: `nginx:mainline-alpine` e, no build, `oven/bun` na mesma versão de `engines.bun` do `package.json` (o Renovate sobe as duas juntas).
+- Imagens Docker: `caddy:alpine` e, no build, `oven/bun` na mesma versão de `engines.bun` do `package.json` (o Renovate sobe as duas juntas).
 - Patches de tipos de dependências ficam em `patches/` (necessários com `skipLibCheck: false`). Ao atualizar, confira se ainda se aplicam.
 - `bun.lock` versionado, para o build ser reproduzível entre atualizações.
 - Para atualizar tudo: `bun update --latest`, depois `bun run check` e `bun run build`.
@@ -96,13 +96,12 @@ tools/
   skills/                     ← validate-skills.ts e build-bundles.ts (importam de #core)
   quality/                    ← plugin do Oxlint, testes das regras, typecheck
   structure/                  ← onde cada arquivo pode ficar
-  tailwind/                   ← classes canônicas do Tailwind
   testing/                    ← DOM dos testes e servidor estático do preview
 
 public/
 infra/
   Dockerfile
-  nginx.conf
+  Caddyfile
 
 vite.config.ts                ← prerender
 knip.config.ts
@@ -432,20 +431,19 @@ bun run preview            # serve o build localmente
 
 bun run lint               # oxlint (type-aware, erros do TypeScript + plugin quality)
 bun run lint:fix           # oxlint com auto-fix
-bun run fmt                # oxfmt + lint:fix + classes do Tailwind + oxfmt
+bun run fmt                # oxfmt + lint:fix (corrige também as classes do Tailwind) + oxfmt
 bun run fmt:check          # oxfmt --check
 bun run typecheck          # tsrs e tsc nos três perfis
 bun run test               # bun test
 bun run test:rules         # confere que cada regra do lint dispara
 bun run check:structure    # localização dos arquivos + Knip
-bun run check:tailwind     # classes canônicas do Tailwind
 bun run check:react        # React Doctor
 bun run validate:skills    # valida a pasta skills/ (nosso validador + TanStack Intent)
 
 bun run check              # tudo acima, na ordem do CI
 ```
 
-`bun run preview` serve `dist/client` como o nginx faria (arquivos, índices de pasta e 404).
+`bun run preview` serve `dist/client` como o Caddy faria (arquivos, índices de pasta e 404).
 
 Os configs `oxlint.config.ts` e `oxfmt.config.ts` precisam de um Node que execute TypeScript instalado na máquina e no CI (use o Node Current mais recente).
 
@@ -455,10 +453,10 @@ Antes de dar uma tarefa como concluída, rode `bun run check` e `bun run build`.
 
 ## Deploy
 
-- Imagem definida em `infra/Dockerfile`, multi-stage: build com `oven/bun` na versão de `engines.bun` (`bun ci` + `bun run build`), depois `nginx:mainline-alpine` servindo a saída estática do prerender na porta 80.
+- Imagem definida em `infra/Dockerfile`, multi-stage: build com `oven/bun` na versão de `engines.bun` (`bun ci` + `bun run build`), depois `caddy:alpine` servindo a saída estática do prerender na porta 80.
 - O contexto do build é a raiz do repositório (`.`).
 - No Dokploy: Build Type `Dockerfile`, Docker File `infra/Dockerfile`, contexto `.`, porta `80`.
-- `infra/nginx.conf` com cache longo para assets com hash, sem cache para HTML e página 404 personalizada.
+- `infra/Caddyfile` com cache longo para assets com hash, sem cache para HTML e página 404 personalizada.
 - Se um dia o site precisar de algo dinâmico (login, contador), troque a etapa final para rodar o servidor do TanStack Start com Bun. O resto do setup continua igual.
 
 ---
