@@ -22,7 +22,7 @@ test('task lists become checkboxes and bare addresses become links', () => {
   expect(html).toContain('<a href="https://example.com" rel="noopener noreferrer">')
 })
 
-test('links to files of the skill folder become text, since those files ship only in the .zip', () => {
+test('links to files of the skill folder become text, since the site does not serve them', () => {
   const html = renderMarkdown(
     'See [references/axes.md](references/axes.md), the [README](README.md#ci) and ![shot](img/a.png).',
   )

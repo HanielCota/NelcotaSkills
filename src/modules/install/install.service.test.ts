@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { downloadHref, formatSize, measureSize } from './download.service'
+import { formatSize, installCommand, measureSize } from './install.service'
 
 test('sizes pick the largest unit below 1024 with one decimal', () => {
   expect(measureSize(0)).toEqual({ value: 0, unit: 'bytes' })
@@ -16,8 +16,16 @@ test('invalid sizes fall back to zero bytes', () => {
   expect(measureSize(Number.POSITIVE_INFINITY)).toEqual({ value: 0, unit: 'bytes' })
 })
 
-test('the archive lives under /downloads', () => {
-  expect(downloadHref('email-writer')).toBe('/downloads/email-writer.zip')
+test('the command installs one skill from this repository', () => {
+  expect(installCommand('email-writer')).toBe(
+    'npx skills add HanielCota/NelcotaSkills --skill email-writer',
+  )
+})
+
+test('an agent makes the command skip the question of where to install', () => {
+  expect(installCommand('email-writer', 'codex')).toBe(
+    'npx skills add HanielCota/NelcotaSkills --skill email-writer -a codex',
+  )
 })
 
 test('formatted sizes use Brazilian decimals', () => {

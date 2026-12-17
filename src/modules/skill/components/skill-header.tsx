@@ -1,6 +1,6 @@
 import type { RefCallback } from 'react'
 
-import { DownloadButton } from '#modules/download'
+import { InstallCommand, installCommand } from '#modules/install'
 import { t } from '#shared/i18n'
 
 import { skillTotals } from '../skill.service'
@@ -9,7 +9,7 @@ import { SkillDescription } from './skill-description'
 
 type SkillHeaderProps = {
   skill: SkillDetail
-  /** Watches the download button, so a bar can take over once it scrolls away. */
+  /** Watches the install command, so a bar can take over once it scrolls away. */
   actionsRef: RefCallback<HTMLDivElement>
 }
 
@@ -25,7 +25,7 @@ const Summary = ({ skill }: SummaryProps) => {
 }
 
 /**
- * What the skill does in plain words, over the photo, with the download right under it. The
+ * What the skill does in plain words, over the photo, with the install command right under it. The
  * conversation that proves it sits just below, still on the photo.
  */
 export const SkillHeader = ({ skill, actionsRef }: SkillHeaderProps) => {
@@ -48,20 +48,20 @@ export const SkillHeader = ({ skill, actionsRef }: SkillHeaderProps) => {
 
         <div
           ref={actionsRef}
-          className="mt-2 flex flex-col items-center gap-2.5"
+          className="mt-2 flex w-full max-w-2xl flex-col items-center gap-3"
         >
-          <div className="flex flex-wrap justify-center gap-3">
-            <DownloadButton name={skill.name} />
+          <InstallCommand command={installCommand(skill.name)} />
+
+          <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-note text-text-soft">
+            {skillTotals(skill)}
 
             <a
               href="#instalar"
-              className="inline-flex h-button press items-center rounded-button border border-line bg-scrim px-3.5 text-button text-text hover:border-text-muted"
+              className="text-mint underline underline-offset-4 transition-colors hover:text-text"
             >
               {t('skill.installLink')}
             </a>
-          </div>
-
-          <p className="text-note text-text-soft">{skillTotals(skill)}</p>
+          </p>
         </div>
       </div>
     </header>

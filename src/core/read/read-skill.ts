@@ -1,7 +1,8 @@
+import { stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 
 import { fail, failMany, ok, type Result } from '../result/result'
-import type { Skill } from '../skill/skill.types'
+import type { Place, Skill } from '../skill/skill.types'
 import { skillFrontmatterSchema } from '../validate/skill.schema'
 import { validateFrontmatter } from '../validate/validate-frontmatter'
 import { listSkillFiles } from './list-files'
@@ -9,36 +10,51 @@ import { readPage } from './read-page'
 import { readRegularTextFile } from './read-regular-file'
 import { readShowcases } from './read-showcases'
 
-/** Reads one skill folder. `label` is the path shown in messages, such as skills/writer. */
-export const readSkill = async (directory: string, label: string): Promise<Result<Skill>> => {
-  const path = `${label}/SKILL.md`
-  const text = await readRegularTextFile(join(directory, 'SKILL.md'))
+const SHOWCASE_FOLDER = 'showcase'
+
+const isDirectory = async (path: string) => {
+  const info = await stat(path).catch(() => null)
+
+  return info?.isDirectory() === true
+}
+
+/**
+ * Reads one skill folder and its examples, which live apart in `showcase`. Everything in the skill
+ * folder is installed, so examples left inside it would land in every agent's skills folder.
+ */
+export const readSkill = async (skill: Place, showcase: Place): Promise<Result<Skill>> => {
+  const path = `${skill.label}/SKILL.md`
+  const text = await readRegularTextFile(join(skill.directory, 'SKILL.md'))
 
   if (text === null) return fail(path, 'SKILL.md is missing')
 
+  if (await isDirectory(join(skill.directory, SHOWCASE_FOLDER))) {
+    return fail(
+      `${skill.label}/${SHOWCASE_FOLDER}`,
+      `move it to ${showcase.label}, or the examples are installed with the skill`,
+    )
+  }
+
   const header = validateFrontmatter(path, text, skillFrontmatterSchema)
-  const [showcases, page] = await Promise.all([
-    readShowcases(directory, label),
-    readPage(directory, label),
-  ])
+  const [showcases, page] = await Promise.all([readShowcases(showcase), readPage(showcase)])
 
   if (!header.ok || !showcases.ok || !page.ok) {
     return failMany([header, showcases, page].flatMap((part) => (part.ok ? [] : part.issues)))
   }
 
   const { name, description } = header.value.data
-  const folder = basename(directory)
+  const folder = basename(skill.directory)
 
   if (name !== folder) {
     return fail(path, `name "${name}" must match the folder name "${folder}"`)
   }
 
-  const files = await listSkillFiles(directory)
+  const files = await listSkillFiles(skill.directory)
 
   return ok({
     name,
     description,
-    directory,
+    directory: skill.directory,
     body: header.value.body,
     files,
     showcases: showcases.value,

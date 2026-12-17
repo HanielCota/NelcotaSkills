@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { AGENTS, type Agent } from '#modules/catalog'
-import { DownloadButton } from '#modules/download'
+import { InstallCommand, installCommand } from '#modules/install'
 import { t } from '#shared/i18n'
 
 type StepProps = {
@@ -29,10 +29,8 @@ type PlaceProps = {
   agent: Agent
 }
 
-/** Where the folder goes for one agent. The app takes the .zip from a menu instead. */
+/** Where the command puts the skill for one agent, inside the project. */
 const Place = ({ agent }: PlaceProps) => {
-  const tone = agent.folder === null ? 'text-text-muted' : 'font-mono text-mint'
-
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-field bg-card px-3 py-2.5 text-label">
       <span className="flex items-center gap-2.5 whitespace-nowrap text-text">
@@ -47,7 +45,7 @@ const Place = ({ agent }: PlaceProps) => {
         {t(agent.label)}
       </span>
 
-      <code className={tone}>{t(agent.folder ?? 'howTo.appPath')}</code>
+      <code className="font-mono text-mint">{t(agent.folder)}</code>
     </li>
   )
 }
@@ -83,14 +81,14 @@ export const InstallSteps = ({ name, size }: InstallStepsProps) => {
           body={t('skill.step1Body', { size, name })}
         >
           <div className="mt-1">
-            <DownloadButton name={name} />
+            <InstallCommand command={installCommand(name)} />
           </div>
         </Step>
 
         <Step
           number={2}
           title={t('skill.step2Title')}
-          body={t('skill.step2Body', { name })}
+          body={t('skill.step2Body')}
         >
           <ul className="flex flex-col gap-1.5">
             {AGENTS.map((agent) => (
@@ -100,6 +98,8 @@ export const InstallSteps = ({ name, size }: InstallStepsProps) => {
               />
             ))}
           </ul>
+
+          <p className="text-note text-text-muted">{t('skill.step2Node')}</p>
         </Step>
 
         <Step

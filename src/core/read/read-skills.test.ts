@@ -9,7 +9,7 @@ import { readSkills } from './read-skills'
 const fixtures = fileURLToPath(new URL('../__fixtures__', import.meta.url))
 
 test('reads every valid skill sorted by name, with files and showcases', async () => {
-  const result = await readSkills(join(fixtures, 'valid'))
+  const result = await readSkills(join(fixtures, 'valid', 'skills'))
 
   if (!result.ok) throw new Error(JSON.stringify(result.issues))
 
@@ -27,8 +27,8 @@ test('reads every valid skill sorted by name, with files and showcases', async (
   expect(plain?.page).toBeNull()
 })
 
-test('showcase/pagina.md gives the page its own headline and summary', async () => {
-  const result = await readSkills(join(fixtures, 'valid'))
+test('showcase/<skill>/pagina.md gives the page its own headline and summary', async () => {
+  const result = await readSkills(join(fixtures, 'valid', 'skills'))
 
   if (!result.ok) throw new Error(JSON.stringify(result.issues))
 
@@ -39,7 +39,7 @@ test('showcase/pagina.md gives the page its own headline and summary', async () 
 })
 
 test('a showcase pairs the prompt with Markdown or image sides', async () => {
-  const result = await readSkills(join(fixtures, 'valid'))
+  const result = await readSkills(join(fixtures, 'valid', 'skills'))
 
   if (!result.ok) throw new Error(JSON.stringify(result.issues))
 
@@ -73,37 +73,43 @@ test('a showcase pairs the prompt with Markdown or image sides', async () => {
 })
 
 test('reports every broken skill with its path and a clear message', async () => {
-  const result = await readSkills(join(fixtures, 'invalid'))
+  const result = await readSkills(join(fixtures, 'invalid', 'skills'))
 
   expect(result).toEqual({
     ok: false,
     issues: [
       {
-        path: 'invalid/broken-showcase/showcase/sem-prompt/showcase.md',
+        path: 'showcase/broken-showcase/sem-prompt/showcase.md',
         message: 'prompt is required',
       },
       {
-        path: 'invalid/broken-showcase/showcase/sem-prompt/depois.gif',
+        path: 'showcase/broken-showcase/sem-prompt/depois.gif',
         message: 'unsupported file type',
       },
       {
-        path: 'invalid/broken-showcase/showcase/vazio/antes',
+        path: 'showcase/broken-showcase/vazio/antes',
         message: 'needs exactly one antes.md, .png, .jpg, .webp or .webm',
       },
       {
-        path: 'invalid/broken-showcase/showcase/vazio/depois',
+        path: 'showcase/broken-showcase/vazio/depois',
         message: 'needs exactly one depois.md, .png, .jpg, .webp or .webm',
       },
       {
-        path: 'invalid/broken-showcase/showcase/pagina.md',
+        path: 'showcase/broken-showcase/pagina.md',
         message: 'summary is required',
       },
-      { path: 'invalid/no-header/SKILL.md', message: 'missing or invalid YAML frontmatter' },
-      { path: 'invalid/no-skill-file/SKILL.md', message: 'SKILL.md is missing' },
+      { path: 'skills/no-header/SKILL.md', message: 'missing or invalid YAML frontmatter' },
+      { path: 'skills/no-skill-file/SKILL.md', message: 'SKILL.md is missing' },
       {
-        path: 'invalid/wrong-name/SKILL.md',
+        path: 'skills/stray-showcase/showcase',
+        message:
+          'move it to showcase/stray-showcase, or the examples are installed with the skill',
+      },
+      {
+        path: 'skills/wrong-name/SKILL.md',
         message: 'name "other-name" must match the folder name "wrong-name"',
       },
+      { path: 'showcase/no-such-skill', message: 'has no skill folder' },
     ],
   })
 })
@@ -125,9 +131,10 @@ test('rejects invalid showcase folder slugs and ignores symlinked SKILL.md files
     await mkdir(linkedDir, { recursive: true })
     await symlink(outside, join(linkedDir, 'SKILL.md')).catch(() => null)
 
-    const badSlugDir = join(root, 'skills', 'valid-skill', 'showcase', 'Bad Slug!')
+    const badSlugDir = join(root, 'showcase', 'valid-skill', 'Bad Slug!')
 
     await mkdir(badSlugDir, { recursive: true })
+    await mkdir(join(root, 'skills', 'valid-skill'), { recursive: true })
     await writeFile(
       join(root, 'skills', 'valid-skill', 'SKILL.md'),
       '---\nname: valid-skill\ndescription: Valid\n---\nbody\n',
@@ -139,7 +146,7 @@ test('rejects invalid showcase folder slugs and ignores symlinked SKILL.md files
 
     if (!result.ok) {
       expect(result.issues).toContainEqual({
-        path: 'skills/valid-skill/showcase/Bad Slug!',
+        path: 'showcase/valid-skill/Bad Slug!',
         message: 'folder name must use lowercase letters, digits and hyphens',
       })
       expect(result.issues).toContainEqual({

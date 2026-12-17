@@ -1,7 +1,7 @@
 import type { Skill } from '../skill/skill.types'
 
 type ShowcaseAsset = {
-  /** Absolute path of the image inside skills/. */
+  /** Absolute path of the image inside showcase/<skill>/. */
   source: string
   /** Public path, relative to the site root. */
   target: string

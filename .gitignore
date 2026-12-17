@@ -6,7 +6,6 @@ dist/
 .vite/
 coverage/
 test-results/
-public/downloads/
 .env*
 *.local
 *.log

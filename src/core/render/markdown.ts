@@ -8,8 +8,9 @@ import { isSafePublishedUrl } from './url-policy'
 
 /**
  * A relative address, such as references/axes.md, points to a file of the skill folder. That
- * file ships in the .zip, not on the site, so the link would open a missing page: it is kept as
- * text instead. Unsafe schemes and protocol-relative URLs (//...) are also dropped.
+ * file is installed with the skill, not served by the site, so the link would open a missing
+ * page: it is kept as text instead. Unsafe schemes and protocol-relative URLs (//...) are also
+ * dropped.
  */
 const keepSafePublishedUrl: UrlTransform = (url, kind, defaultUrl) => {
   const raw = url.trim()

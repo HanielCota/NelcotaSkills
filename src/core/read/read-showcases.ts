@@ -2,14 +2,13 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { failMany, ok, type Result, type SkillIssue } from '../result/result'
-import type { ImageExtension, Showcase, ShowcaseSide } from '../skill/skill.types'
+import type { ImageExtension, Place, Showcase, ShowcaseSide } from '../skill/skill.types'
 import {
   MAX_SLUG_LENGTH,
   showcaseFrontmatterSchema,
   SLUG_PATTERN,
 } from '../validate/skill.schema'
 import { validateFrontmatter } from '../validate/validate-frontmatter'
-import { SHOWCASE_FOLDER } from './list-files'
 import { readMediaSize } from './media-size'
 import { readRegularTextFile } from './read-regular-file'
 
@@ -90,22 +89,18 @@ const readExample = async (example: Example, slug: string): Promise<Result<Showc
   return ok({ slug, ...header.value.data, before: before.value, after: after.value })
 }
 
-/** Reads every showcase/<example>/ folder. A skill without the folder has no showcases. */
-export const readShowcases = async (
-  skillDirectory: string,
-  label: string,
-): Promise<Result<Showcase[]>> => {
-  const root = join(skillDirectory, SHOWCASE_FOLDER)
-  const entries = await readdir(root, { withFileTypes: true }).catch(() => [])
+/** Reads every showcase/<skill>/<example>/ folder. A skill without the folder has no showcases. */
+export const readShowcases = async (showcase: Place): Promise<Result<Showcase[]>> => {
+  const entries = await readdir(showcase.directory, { withFileTypes: true }).catch(() => [])
   const folders = entries.filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
   const sorted = folders.sort((left, right) => left.name.localeCompare(right.name, 'en'))
 
   const results = await Promise.all(
     sorted.map(async (folder) => {
-      const directory = join(root, folder.name)
+      const directory = join(showcase.directory, folder.name)
       const folderEntries = await readdir(directory, { withFileTypes: true })
       const files = folderEntries.filter((entry) => entry.isFile()).map((entry) => entry.name)
-      const example = { directory, label: `${label}/${SHOWCASE_FOLDER}/${folder.name}`, files }
+      const example = { directory, label: `${showcase.label}/${folder.name}`, files }
 
       return readExample(example, folder.name)
     }),

@@ -1,10 +1,11 @@
 import type { TranslationKey } from '#shared/i18n'
 
 export type Agent = {
+  /** The skills CLI name of the agent, as in `npx skills add ... -a <id>`. */
   id: string
   label: TranslationKey
-  /** The agent's skills folder, or null when skills are uploaded in an app. */
-  folder: TranslationKey | null
+  /** Where the CLI puts the skill inside the project. */
+  folder: TranslationKey
   /** The official logo, from public/brands. */
   logo: string
 }
@@ -23,10 +24,9 @@ export const AGENTS: readonly Agent[] = [
     logo: '/brands/codex.svg',
   },
   {
-    id: 'gemini',
+    id: 'gemini-cli',
     label: 'howTo.agentGemini',
     folder: 'howTo.folderGemini',
     logo: '/brands/gemini.svg',
   },
-  { id: 'claude-app', label: 'howTo.agentClaudeApp', folder: null, logo: '/brands/claude.svg' },
 ]

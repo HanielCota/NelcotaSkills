@@ -1,15 +1,15 @@
-import { DownloadButton } from '#modules/download'
+import { CopyButton, installCommand } from '#modules/install'
 import { t } from '#shared/i18n'
 
-type DownloadBarProps = {
+type InstallBarProps = {
   name: string
   totals: string
-  /** Shown only while no other download button is in view. */
+  /** Shown only while no other install command is in view. */
   isVisible: boolean
 }
 
-/** A small bar at the foot of the screen, so the download is one click away anywhere on the page. */
-export const DownloadBar = ({ name, totals, isVisible }: DownloadBarProps) => {
+/** A small bar at the foot of the screen, so the install command is one click away anywhere. */
+export const InstallBar = ({ name, totals, isVisible }: InstallBarProps) => {
   const state = isVisible
     ? 'translate-y-0 opacity-100'
     : 'pointer-events-none translate-y-4 opacity-0'
@@ -27,7 +27,7 @@ export const DownloadBar = ({ name, totals, isVisible }: DownloadBarProps) => {
           <p className="text-note text-text-muted max-sm:hidden">{totals}</p>
         </div>
 
-        <DownloadButton name={name} />
+        <CopyButton command={installCommand(name)} />
       </div>
     </aside>
   )

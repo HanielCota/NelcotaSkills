@@ -6,7 +6,7 @@
 
 **Skills for AI assistants, with proof that they work.**
 
-Every skill has its own page, a `.zip` download and a real **before and after**:
+Every skill has its own page, a one-line install command and a real **before and after**:
 the same request sent to the assistant without and with the skill.
 
 [**skills.nelcota.com**](https://skills.nelcota.com) · [Skills](#-skills) · [Getting started](#-getting-started) · [Adding a skill](#-adding-a-skill) · [Deploy](#-deploy)
@@ -30,7 +30,7 @@ the same request sent to the assistant without and with the skill.
 A static catalog of the skills in this repository. They follow the `SKILL.md` format and work in **Claude**, **Codex**, **Gemini**, **Cursor**, **GitHub Copilot** and any agent that reads that format.
 
 - **One page per skill**, generated from the skill's own folder in `skills/`
-- **`.zip` download** ready to install, without the demo folder
+- **One command to install** with the [skills CLI](https://github.com/vercel-labs/skills), without the demo files
 - **Before and after** with a comparison slider, side-by-side videos or text being typed out
 - **No code to publish**: create the folder and the build does the rest
 - **Static end to end**: every route is prerendered and served by Caddy
@@ -44,15 +44,21 @@ The site itself is in Brazilian Portuguese.
 | [**nelcota-sidebar**](https://skills.nelcota.com/skills/nelcota-sidebar) | Builds an app sidebar with icons, labels and counters aligned on shared axes: expanded, collapsed, as a rail with a panel or as a mobile drawer. |
 | [**nelcota-inkline**](https://skills.nelcota.com/skills/nelcota-inkline) | Measures in the browser where icons and text actually sit, finds what drifted off the line by a few pixels and fixes the CSS rule behind it.     |
 
+Install one in your project with the [skills CLI](https://github.com/vercel-labs/skills); it asks which assistants to install to (add `-g` for every project):
+
+```sh
+npx skills add HanielCota/NelcotaSkills --skill nelcota-sidebar
+```
+
 <details>
 <summary><b>See a before and after</b> (nelcota-sidebar)</summary>
 <br />
 
 > Create the sidebar for a task management app, with a workspace, items with counters, a collapsible projects section and a button to show only the icons.
 
-|                                                Without the skill                                                 |                                                 With the skill                                                 |
-| :--------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------: |
-| <img src="skills/nelcota-sidebar/showcase/sidebar-aberta/antes.png" alt="Sidebar generated without the skill" /> | <img src="skills/nelcota-sidebar/showcase/sidebar-aberta/depois.png" alt="Sidebar generated with the skill" /> |
+|                                             Without the skill                                             |                                             With the skill                                              |
+| :-------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------: |
+| <img src="showcase/nelcota-sidebar/sidebar-aberta/antes.png" alt="Sidebar generated without the skill" /> | <img src="showcase/nelcota-sidebar/sidebar-aberta/depois.png" alt="Sidebar generated with the skill" /> |
 
 </details>
 
@@ -68,15 +74,15 @@ bun run dev        # http://localhost:3000
 With no skills in `skills/`, you can still see the site with the test skills:
 
 ```sh
-SKILLS_DIR=src/core/__fixtures__/valid bun run dev
+SKILLS_DIR=src/core/__fixtures__/valid/skills bun run dev
 ```
 
 ### Commands
 
 | Command                   | What it does                                                     |
 | ------------------------- | ---------------------------------------------------------------- |
-| `bun run dev`             | Builds the `.zip` files and starts the dev server                |
-| `bun run build`           | Builds the `.zip` files and the static site in `dist/client`     |
+| `bun run dev`             | Copies the showcase images and starts the dev server             |
+| `bun run build`           | Copies the showcase images and builds the site in `dist/client`  |
 | `bun run preview`         | Serves the build the way Caddy would, at `http://localhost:4173` |
 | `bun run check`           | Everything CI runs, in the same order                            |
 | `bun run fmt`             | Formats, fixes lint and sorts Tailwind classes                   |
@@ -104,18 +110,19 @@ SKILLS_DIR=src/core/__fixtures__/valid bun run dev
 No code changes. Content only.
 
 ```
-skills/<name>/
+skills/<name>/          ← everything here is installed
 ├─ SKILL.md            ← required
-├─ references/ …       ← whatever the skill uses (goes into the .zip)
-└─ showcase/           ← optional, never goes into the .zip
-   ├─ pagina.md        ← page headline and summary
-   └─ <example>/
-      ├─ showcase.md   ← title and prompt
-      ├─ antes.(md|png|jpg|webp|webm)    ← before
-      └─ depois.(md|png|jpg|webp|webm)   ← after
+└─ references/ …       ← whatever the skill uses
+
+showcase/<name>/        ← optional, only the site reads it
+├─ pagina.md           ← page headline and summary
+└─ <example>/
+   ├─ showcase.md      ← title and prompt
+   ├─ antes.(md|png|jpg|webp|webm)    ← before
+   └─ depois.(md|png|jpg|webp|webm)   ← after
 ```
 
-The showcase file names (`pagina`, `antes`, `depois`) are in Portuguese and must be kept as they are.
+The examples live outside the skill folder because the install copies that folder whole: anything inside it lands in the user's skills folder. The showcase file names (`pagina`, `antes`, `depois`) are in Portuguese and must be kept as they are.
 
 **1. Create `SKILL.md`** with the frontmatter. The `name` matches the folder name (lowercase letters, numbers and hyphens) and becomes the URL `/skills/<name>`.
 
@@ -126,7 +133,7 @@ description: What the skill does and when the agent should use it.
 ---
 ```
 
-**2. (Optional) Give the page a plain-language title** with `showcase/pagina.md`:
+**2. (Optional) Give the page a plain-language title** with `showcase/<name>/pagina.md`:
 
 ```md
 ---
@@ -135,7 +142,7 @@ summary: This skill teaches your AI assistant to build an app sidebar.
 ---
 ```
 
-**3. (Optional) Add before-and-after examples**, each in its own folder with a `showcase.md`:
+**3. (Optional) Add before-and-after examples** in `showcase/<name>/`, each in its own folder with a `showcase.md`:
 
 ```md
 ---
@@ -165,8 +172,8 @@ If something is missing, the message names the file and the field.
 
 ```mermaid
 flowchart LR
-    A["skills/"] --> B["src/core<br/>reads, validates and bundles"]
-    B --> C["tools/skills<br/>.zip and images"]
+    A["skills/ + showcase/"] --> B["src/core<br/>reads and validates"]
+    B --> C["tools/skills<br/>showcase images"]
     B --> D["static<br/>server functions"]
     D --> E["prerender<br/>of every route"]
     C --> F["dist/client"]
@@ -175,7 +182,7 @@ flowchart LR
 ```
 
 - **`src/core`** is plain TypeScript: it knows nothing about React or the router, and is used by both the site and the build scripts.
-- **`src/modules`** is organized by feature: `catalog`, `skill`, `showcase` and `download`.
+- **`src/modules`** is organized by feature: `catalog`, `skill`, `showcase` and `install`.
 - **`src/routes`** only declares the `loader` and renders. Data is resolved at build time, and markdown is rendered at build time, never in the browser.
 
 ```

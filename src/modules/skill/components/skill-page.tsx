@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 import { useInView } from 'react-intersection-observer'
 
-import { formatSize } from '#modules/download'
+import { formatSize } from '#modules/install'
 import { HeroBackdrop } from '#shared/ui'
 
 import { skillTotals } from '../skill.service'
 import type { SkillDetail } from '../skill.types'
-import { DownloadBar } from './download-bar'
+import { InstallBar } from './install-bar'
 import { InstallSteps } from './install-steps'
 import { SkillDetails } from './skill-details'
 import { SkillFaq } from './skill-faq'
@@ -66,7 +66,7 @@ export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
         />
       </div>
 
-      <DownloadBar
+      <InstallBar
         name={skill.name}
         totals={totals}
         isVisible={!top.inView && !install.inView && !invite.inView}

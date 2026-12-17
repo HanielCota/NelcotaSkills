@@ -9,6 +9,8 @@
 !src/**
 !skills/
 !skills/**
+!showcase/
+!showcase/**
 !tools/skills/
 !tools/skills/**
 !tools/security/
@@ -17,7 +19,6 @@
 !public/**
 !infra/
 !infra/Caddyfile
-public/downloads/
 public/showcase/
 **/*.test.ts
 **/*.test.tsx

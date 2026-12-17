@@ -1,4 +1,4 @@
-import { formatSize } from '#modules/download'
+import { formatSize } from '#modules/install'
 
 import type { SkillFileEntry } from '../skill.types'
 
@@ -6,7 +6,7 @@ type FileListProps = {
   files: readonly SkillFileEntry[]
 }
 
-/** Every file of the archive in two quiet columns. SKILL.md, the one the agent reads first, in mint. */
+/** Every file the install copies, in two quiet columns. SKILL.md, the one the agent reads first, in mint. */
 export const FileList = ({ files }: FileListProps) => {
   return (
     <ul className="grid border-t border-line md:grid-cols-2 md:gap-x-10">

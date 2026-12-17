@@ -1,5 +1,20 @@
 import { t } from '#shared/i18n'
 
+/** The public repository the skills CLI clones; it finds each skill in skills/<name>/. */
+const SKILLS_REPOSITORY = 'HanielCota/NelcotaSkills'
+
+/**
+ * The skills CLI line that installs one skill in the current project. Without an agent, the CLI
+ * asks which assistants to install to; with one, it goes straight to that assistant's folder.
+ */
+export const installCommand = (name: string, agent?: string) => {
+  const command = `npx skills add ${SKILLS_REPOSITORY} --skill ${name}`
+
+  if (agent === undefined) return command
+
+  return `${command} -a ${agent}`
+}
+
 const KILOBYTE = 1024
 const MEGABYTE = KILOBYTE * 1024
 
@@ -17,9 +32,6 @@ export const measureSize = (bytes: number): { value: number; unit: SizeUnit } =>
 
   return { value: Math.round((bytes / MEGABYTE) * 10) / 10, unit: 'megabytes' }
 }
-
-/** Where tools/skills/build-bundles.ts publishes the archive of a skill. */
-export const downloadHref = (name: string) => `/downloads/${encodeURIComponent(name)}.zip`
 
 /** The browser writes the number and its unit the Brazilian way, such as "1,5 kB". */
 const sizeFormat = (unit: 'byte' | 'kilobyte' | 'megabyte') => {

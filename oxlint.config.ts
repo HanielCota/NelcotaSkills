@@ -16,7 +16,6 @@ const runtimeRestrictions = [
   'node:*',
   'bun',
   'bun:*',
-  'fflate',
   { group: ['#core'], allowTypeImports: true, message: 'Read skills in a server/ module.' },
   { group: ['#modules/*/**'], message: 'Import another module only through its index.ts.' },
 ]

@@ -1,4 +1,4 @@
-import { formatSize } from '#modules/download'
+import { formatSize } from '#modules/install'
 import { t } from '#shared/i18n'
 
 import type { SkillDetail, SkillFileEntry } from './skill.types'
@@ -32,7 +32,7 @@ export const toDetail = (skill: SkillLike, html: string): SkillDetail => {
   }
 }
 
-/** How many files and how big, as shown under every download button. */
+/** How many files and how big, as shown under every install command. */
 export const skillTotals = (skill: SkillDetail) => {
   const size = formatSize(skill.totalSize)
 

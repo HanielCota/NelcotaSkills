@@ -7,7 +7,7 @@ const config = {
   entry: [
     'src/router.tsx!',
     'tools/skills/validate-skills.ts!',
-    'tools/skills/build-bundles.ts!',
+    'tools/skills/build-assets.ts!',
     'tools/{quality,structure}/*.ts',
     'src/**/*.test.{ts,tsx}',
   ],

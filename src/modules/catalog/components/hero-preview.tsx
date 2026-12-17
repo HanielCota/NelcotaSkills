@@ -39,7 +39,7 @@ const LineText = ({ line }: { line: Line }) => {
   return <span className={`block ${TONES[line.kind]}`}>{t(line.text)}</span>
 }
 
-/** A quiet window with the SKILL.md of an example skill: what the visitor downloads. */
+/** A quiet window with the SKILL.md of an example skill: what the visitor installs. */
 export const HeroPreview = () => {
   return (
     <figure

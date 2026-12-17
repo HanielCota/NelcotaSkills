@@ -9,15 +9,8 @@ const root = await mkdtemp(join(tmpdir(), 'skill-files-'))
 
 afterAll(() => rm(root, { recursive: true, force: true }))
 
-test('a skill ships its scripts without their tests, the showcase or hidden files', async () => {
-  const files = [
-    'SKILL.md',
-    'scripts/measure.ts',
-    'scripts/measure.test.ts',
-    'scripts/view.test.tsx',
-    'showcase/a/showcase.md',
-    '.cache/x',
-  ]
+test('a skill lists everything the install copies, without hidden files', async () => {
+  const files = ['SKILL.md', 'scripts/measure.ts', 'scripts/measure.test.ts', '.cache/x']
 
   for (const file of files) {
     await mkdir(join(root, file, '..'), { recursive: true })
@@ -26,5 +19,9 @@ test('a skill ships its scripts without their tests, the showcase or hidden file
 
   const listed = await listSkillFiles(root)
 
-  expect(listed.map((file) => file.path)).toEqual(['scripts/measure.ts', 'SKILL.md'])
+  expect(listed.map((file) => file.path)).toEqual([
+    'scripts/measure.test.ts',
+    'scripts/measure.ts',
+    'SKILL.md',
+  ])
 })

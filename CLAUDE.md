@@ -1,6 +1,6 @@
 # NelcotaSkills
 
-Site that shows the Claude skills in this repository, with a page for each skill, a `.zip` download and an animated **before and after** demo of using the skill.
+Site that shows the Claude skills in this repository, with a page for each skill, the command that installs it and an animated **before and after** demo of using the skill.
 
 The site is generated **statically** (every route is prerendered at build time) and runs in a Caddy container on a VPS through Dokploy.
 
@@ -59,26 +59,29 @@ This project uses **the latest version of everything**, not LTS.
 Single project (no monorepo). There is only one app, so `apps/` and `packages/` would be weight with no benefit.
 
 ```
-skills/                       ← content only, no code
+skills/                       ← content only, no code; installed whole
   <skill-name>/
     SKILL.md
-    showcase/                 ← optional, never goes into the .zip
-      pagina.md               ← optional: page headline and summary
-      <example>/
-        showcase.md           ← frontmatter: title, prompt
-        antes.md | antes.png      (before)
-        depois.md | depois.png    (after)
+    references/ …
+
+showcase/                     ← optional, read only by the site, never installed
+  <skill-name>/
+    pagina.md                 ← optional: page headline and summary
+    <example>/
+      showcase.md             ← frontmatter: title, prompt
+      antes.md | antes.png      (before)
+      depois.md | depois.png    (after)
 
 src/
-  core/                       ← pure domain: read, validate, bundle skills
-    parse/  validate/  read/  bundle/  render/  result/  skill/
-    __fixtures__/             ← test skills (never in skills/)
+  core/                       ← pure domain: read and validate skills
+    parse/  validate/  read/  asset/  render/  result/  skill/
+    __fixtures__/             ← test skills and showcases (never in skills/)
     index.ts
   modules/                    ← site features
     catalog/                  ← listing, cards, search
     skill/                    ← skill page
     showcase/                 ← before/after, slider, toggle, typing
-    download/                 ← .zip generation and links
+    install/                  ← install command, copy button, sizes
   shared/
     ui/                       ← base components (icon, header, trusted HTML)
     motion/                   ← animation utilities + reduced motion
@@ -93,7 +96,7 @@ src/
   router.tsx
 
 tools/
-  skills/                     ← validate-skills.ts and build-bundles.ts (import from #core)
+  skills/                     ← validate-skills.ts and build-assets.ts (import from #core)
   quality/                    ← Oxlint plugin, rule tests, typecheck
   structure/                  ← where each file may live
   testing/                    ← test DOM and the preview static server
@@ -122,7 +125,7 @@ bun.lock
 ### Data
 
 - File reading happens **only on the server/at build time**. The server function (`createServerFn` with `.validator(schema)`) lives in `<module>.operations.ts` and imports `server/<module>.server.ts` directly, which calls `core`: the Start compiler replaces the `handler` with a call in the browser and removes that import from the client bundle.
-- `SKILLS_DIR=src/core/__fixtures__/valid bun run build` builds the site with the test skills, useful while `skills/` is empty.
+- `SKILLS_DIR=src/core/__fixtures__/valid/skills bun run build` builds the site with the test skills, useful while `skills/` is empty. The examples are always read from the `showcase/` folder beside the skills folder.
 - Since the site is static, prefer TanStack Start's **static server functions**, so data is resolved at build time.
 - Routes load data through the `loader` and read it with `Route.useLoaderData()`. No `useEffect` to fetch data.
 - Every route is prerendered, including `/skills/<name>` for every skill found.
@@ -139,7 +142,7 @@ routes → modules → core
 - `shared` does not import from `modules`.
 - A module only imports another through its `index.ts`.
 - `.server.ts` code is never imported by a component directly, only through a server function.
-- Browser code does not import `node:*`, `bun`, `fflate` or values from `#core` (types only).
+- Browser code does not import `node:*`, `bun` or values from `#core` (types only).
 - Markdown becomes HTML at build time with **TanStack Markdown** (`src/core/render/markdown.ts`), and code blocks are colored with **TanStack Highlight** (`src/core/render/highlight.ts`): `th-*` classes, colored with the tokens in `global.css`. Frontmatter uses `Bun.YAML`, read from the runtime in `src/core/runtime/bun-parsers.ts`: importing from `'bun'` inside `src/` brings types that clash with Vite's.
 
 These rules are enforced in `oxlint.config.ts` with `no-restricted-imports` (only `.operations.ts` imports a module from `server/`) and, at build time, by Start's import protection (`importProtection` in `vite.config.ts`), which fails if a `*.server.*` or `server/` file reaches the browser. `bun run check:structure` checks where each file may live.
@@ -399,9 +402,10 @@ Widths: `page` (72rem) is the site column; `wide` (90rem) is the skill page's, s
 - Every `SKILL.md` needs frontmatter with `name` and `description`. The build **fails with a clear message** if either is missing.
 - `validate:skills` also runs **TanStack Intent**'s `intent maintainer validate`: `SKILL.md` up to 500 lines, relative links that exist and `references/` files linked directly from `SKILL.md`.
 - The skill's `name` defines the URL: `/skills/<name>`.
-- The download `.zip` contains the skill folder **without** `showcase/`, with `SKILL.md` at the top. Generated by `tools/skills/build-bundles.ts` before the build, together with the showcase images in `public/showcase/`.
+- Skills install with the skills CLI: `npx skills add HanielCota/NelcotaSkills --skill <name>` (`installCommand` in `src/modules/install`). It clones the public repository and copies `skills/<name>/` whole, so the folder holds only what the user should get. There is no `.zip`.
+- Examples live in `showcase/<name>/`, outside the skill folder. A `showcase/` left inside a skill fails validation, and so does a `showcase/<name>/` with no skill. `tools/skills/build-assets.ts` copies the showcase images to `public/showcase/` before the build.
 - The `name` must match the folder name, with lowercase letters, numbers and hyphens.
-- `showcase/pagina.md` (optional) gives the skill page a plain-language title and sentence, in the frontmatter: `headline` and `summary`. Without it, the page uses a generic title and the `description`.
+- `showcase/<name>/pagina.md` (optional) gives the skill page a plain-language title and sentence, in the frontmatter: `headline` and `summary`. Without it, the page uses a generic title and the `description`.
 - Showcase is optional. A skill without a showcase works normally, just without the before-and-after section.
 - `antes` (before) and `depois` (after) can be markdown, an image (`.png`, `.jpg`, `.webp`) or a short silent recording (`.webm`) of the real result being used, with the same gestures on both sides.
 - Markdown is rendered **at build time**, never in the browser.
@@ -426,7 +430,7 @@ Widths: `page` (72rem) is the site column; `wide` (90rem) is the skill page's, s
 ```sh
 bun install                # install dependencies
 bun run dev                # development server
-bun run build              # bundles + build with prerender
+bun run build              # showcase images + build with prerender
 bun run preview            # serve the build locally
 
 bun run lint               # oxlint (type-aware, TypeScript errors + quality plugin)

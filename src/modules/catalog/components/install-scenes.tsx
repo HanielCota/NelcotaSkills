@@ -1,23 +1,21 @@
 import { Link } from '@tanstack/react-router'
 
-import { t, type TranslationKey } from '#shared/i18n'
-import { Icon, sectionLink } from '#shared/ui'
+import { InstallCommand, installCommand } from '#modules/install'
+import { t } from '#shared/i18n'
+import { sectionLink } from '#shared/ui'
 
-import { useCopy } from '../hooks/use-copy'
 import type { Agent } from './install-agents'
 
 type AgentSceneProps = {
   agent: Agent
 }
 
-/** Step 1: the archive, what is inside it, and the way to the catalog. */
-export const DownloadScene = () => {
+/** Step 1: what a skill is on disk, and the way to the catalog. */
+export const PickScene = () => {
   return (
     <div className="flex flex-col gap-5">
-      <p className="font-mono text-label text-text">{t('howTo.zipName')}</p>
-
       <div className="rounded-field border border-border bg-card px-4 py-3 font-mono text-note leading-7">
-        <p className="font-sans text-text-muted">{t('howTo.zipContents')}</p>
+        <p className="font-sans text-text-muted">{t('howTo.skillFolder')}</p>
 
         <p className="text-mint">{t('howTo.treeFolder')}</p>
 
@@ -36,63 +34,11 @@ export const DownloadScene = () => {
   )
 }
 
-type CommandProps = {
-  folder: TranslationKey
-}
-
-/** The unzip line for one agent, with a button that copies it. */
-const Command = ({ folder }: CommandProps) => {
-  const { isCopied, copy } = useCopy()
-
-  const command = t('howTo.unzipFull', { folder: t(folder) })
-
-  return (
-    <div className="flex items-start gap-3 rounded-field border border-border bg-card py-2 pr-2 pl-4">
-      <code className="min-w-0 grow py-1.5 font-mono text-note leading-6 wrap-break-word text-text">
-        <span className="text-text-muted">{t('howTo.shellPrompt')}</span>
-
-        {command}
-      </code>
-
-      <button
-        type="button"
-        aria-label={t(isCopied ? 'howTo.copied' : 'howTo.copy')}
-        title={t(isCopied ? 'howTo.copied' : 'howTo.copy')}
-        onClick={() => void copy(command)}
-        className="flex size-9 shrink-0 press items-center justify-center rounded-button border border-border-strong text-text hover:bg-tint"
-      >
-        <Icon
-          key={isCopied ? 'check' : 'copy'}
-          name={isCopied ? 'check' : 'copy'}
-          className={isCopied ? 'size-4 animate-pop text-mint' : 'size-4'}
-        />
-      </button>
-
-      <span
-        aria-live="polite"
-        className="sr-only"
-      >
-        {isCopied && t('howTo.copied')}
-      </span>
-    </div>
-  )
-}
-
-/** Step 2: where the folder goes, for the chosen agent. */
-export const FolderScene = ({ agent }: AgentSceneProps) => {
-  if (agent.folder === null) {
-    return (
-      <div className="rounded-field border border-border bg-card p-4 text-note leading-7">
-        <p className="font-mono text-text">{t('howTo.appPath')}</p>
-
-        <p className="text-text-muted">{t('howTo.appUpload')}</p>
-      </div>
-    )
-  }
-
+/** Step 2: the command for the chosen agent, and where the skill lands. */
+export const CommandScene = ({ agent }: AgentSceneProps) => {
   return (
     <div className="flex flex-col gap-5">
-      <Command folder={agent.folder} />
+      <InstallCommand command={installCommand(t('howTo.skillName'), agent.id)} />
 
       <div className="px-1 font-mono text-note leading-7">
         <p className="text-text-muted">{t(agent.folder)}</p>

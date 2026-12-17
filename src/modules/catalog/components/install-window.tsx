@@ -3,7 +3,7 @@ import { Icon } from '#shared/ui'
 
 import { useTabs } from '../hooks/use-tabs'
 import { AGENTS, type Agent } from './install-agents'
-import { ChatScene, DownloadScene, FolderScene } from './install-scenes'
+import { ChatScene, CommandScene, PickScene } from './install-scenes'
 
 export const STEP_COUNT = 3
 
@@ -57,9 +57,9 @@ type SceneProps = {
 }
 
 const Scene = ({ step, agent }: SceneProps) => {
-  if (step === 0) return <DownloadScene />
+  if (step === 0) return <PickScene />
 
-  if (step === 1) return <FolderScene agent={agent} />
+  if (step === 1) return <CommandScene agent={agent} />
 
   return <ChatScene agent={agent} />
 }

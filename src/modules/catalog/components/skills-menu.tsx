@@ -114,7 +114,7 @@ const AgentRow = ({ agent }: AgentRowProps) => {
           <span className="text-label text-text">{t(agent.label)}</span>
 
           <span className="truncate font-mono text-note text-text-muted">
-            {t(agent.folder ?? 'howTo.appPath')}
+            {t(agent.folder)}
           </span>
         </span>
       </Link>

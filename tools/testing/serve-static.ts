@@ -68,8 +68,6 @@ const responseHeaders = (pathname: string): Record<string, string> => {
 
   if (pathname === '/og.jpg') headers['Cross-Origin-Resource-Policy'] = 'cross-origin'
 
-  if (pathname.startsWith('/downloads/')) headers['Content-Disposition'] = 'attachment'
-
   return headers
 }
 

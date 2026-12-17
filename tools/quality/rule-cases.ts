@@ -148,7 +148,6 @@ export const cases: Record<string, [string, string]> = {
     'export const secret = process.env.DATABASE_URL',
   ],
   browserBun: ['eslint(no-restricted-globals)', 'export const secret = Bun.env.DATABASE_URL'],
-  zipInBrowser: ['eslint(no-restricted-imports)', "import { zipSync } from 'fflate'\nzipSync"],
   'nodeInOperations.operations.ts': [
     'eslint(no-restricted-imports)',
     "import { readFile } from 'node:fs'\nreadFile",

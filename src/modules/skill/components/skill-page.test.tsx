@@ -25,9 +25,11 @@ const SKILL: SkillDetail = {
   totalSize: 1548,
 }
 
+const COMMAND = 'npx skills add HanielCota/NelcotaSkills --skill email-writer'
+
 afterEach(cleanup)
 
-test('the page shows the instructions, the files and a working download link', async () => {
+test('the page shows the instructions, the files and the command that installs the skill', async () => {
   const root = createRootRoute({ component: () => <SkillPage skill={SKILL} /> })
   const router = createRouter({
     routeTree: root,
@@ -36,14 +38,13 @@ test('the page shows the instructions, the files and a working download link', a
 
   render(<RouterProvider router={router} />)
 
-  const [download] = await screen.findAllByRole('link', { name: 'Baixar .zip' })
+  const [command] = await screen.findAllByText(COMMAND)
 
   expect(
     screen.getByRole('heading', { level: 1, name: 'Veja o que muda com esta skill' }),
   ).toBeDefined()
   expect(screen.getAllByText('email-writer').length).toBeGreaterThan(0)
-  expect(download?.getAttribute('href')).toBe('/downloads/email-writer.zip')
-  expect(download?.getAttribute('download')).toBe('email-writer.zip')
+  expect(command).toBeDefined()
   expect(screen.getAllByText('2 arquivos · 1,5 kB').length).toBeGreaterThan(0)
   expect(screen.getByText('templates/base.md')).toBeDefined()
 })
@@ -56,7 +57,7 @@ const renderPage = async (skill: SkillDetail) => {
   })
 
   render(<RouterProvider router={router} />)
-  await screen.findAllByRole('link', { name: 'Baixar .zip' })
+  await screen.findAllByText(COMMAND)
 }
 
 test('a short description shows whole, with nothing to unfold', async () => {
@@ -95,24 +96,24 @@ test('a skill with its own headline and summary leads the page with them', async
   expect(screen.queryByText('Escreve e-mails curtos.')).toBeNull()
 })
 
-test('install lists the folder of every agent at once, and the app menu', async () => {
+test('install lists the folder of every agent at once and what the command needs', async () => {
   await renderPage(SKILL)
 
   const install = screen.getByRole('region', { name: 'Como instalar' })
 
-  expect(install.textContent).toContain('~/.claude/skills/')
-  expect(install.textContent).toContain('~/.codex/skills/')
-  expect(install.textContent).toContain('Configurações › Capacidades')
+  expect(install.textContent).toContain('.claude/skills/')
+  expect(install.textContent).toContain('.agents/skills/')
+  expect(install.textContent).toContain('Precisa do Node.js')
   expect(screen.getByRole('link', { name: 'Como instalar' }).getAttribute('href')).toBe(
     '#instalar',
   )
 })
 
-test('common questions show every answer at once, then a last call to download', async () => {
+test('common questions show every answer at once, then a last call to install', async () => {
   await renderPage(SKILL)
 
   expect(screen.getByText('O que é uma skill?')).toBeDefined()
-  expect(screen.getByText(/Instalar é baixar um arquivo/)).toBeDefined()
+  expect(screen.getByText(/Instalar é colar um comando/)).toBeDefined()
   expect(
     screen.getByRole('heading', {
       name: 'Gostou do resultado? Leve a skill para o seu assistente.',
@@ -134,4 +135,19 @@ test('the SKILL.md is in the page from the start, folded behind a native disclos
   await user.click(screen.getByText('Ler o SKILL.md inteiro'))
 
   expect(instructions.open).toBe(true)
+})
+
+test('the bar at the foot copies the same command', async () => {
+  const user = userEvent.setup()
+
+  await renderPage(SKILL)
+
+  const bar = screen.getByRole('complementary', { name: 'Instalar a skill', hidden: true })
+  const copy = bar.querySelector('button')
+
+  if (copy === null) throw new Error('the bar has no button')
+
+  await user.click(copy)
+
+  expect(await navigator.clipboard.readText()).toBe(COMMAND)
 })

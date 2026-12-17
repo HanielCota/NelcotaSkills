@@ -44,6 +44,7 @@ const areas = [
   ['src/routes', /^src\/routes\/.+\.tsx?$/, 'a TanStack route'],
   ['src/styles', /^src\/styles\/[\w-]+\.css$/, 'src/styles/<sheet>.css'],
   ['skills', /^skills\/(?:\.gitkeep|[^/]+\/.+)$/, 'skills/<name>/'],
+  ['showcase', /^showcase\/[^/]+\/.+$/, 'showcase/<skill>/'],
   ['tools', /^tools\/[^/]+\/.+$/, 'tools/<purpose>/'],
   ['docs', /^docs\/(?:.+\.md|assets\/.+)$/, 'a Markdown document or docs/assets/'],
   ['infra', /^infra\/(?:Dockerfile|Caddyfile)$/, 'infra/Dockerfile or infra/Caddyfile'],
@@ -71,7 +72,11 @@ const areaHint = (file: string) => {
 const expectedLocation = (file: string) => {
   if (registeredFiles.has(file)) return undefined
 
-  if (genericFolder.test(file) && !file.startsWith('skills/')) {
+  if (
+    genericFolder.test(file) &&
+    !file.startsWith('skills/') &&
+    !file.startsWith('showcase/')
+  ) {
     return 'a folder named for its feature or responsibility'
   }
 
