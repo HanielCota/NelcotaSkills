@@ -1,0 +1,51 @@
+import { expect, test } from 'bun:test'
+
+import { showcaseFrontmatterSchema, skillFrontmatterSchema } from './skill.schema'
+import { validateFrontmatter } from './validate-frontmatter'
+
+const skill = (header: string) => {
+  return validateFrontmatter('SKILL.md', `---\n${header}\n---\nBody`, skillFrontmatterSchema)
+}
+
+test('a complete skill header is accepted and trimmed', () => {
+  expect(skill('name: writer\ndescription: "  Writes emails "')).toEqual({
+    ok: true,
+    value: { data: { name: 'writer', description: 'Writes emails' }, body: 'Body' },
+  })
+})
+
+test('each missing field gets a clear message', () => {
+  expect(skill('other: 1')).toEqual({
+    ok: false,
+    issues: [
+      { path: 'SKILL.md', message: 'name is required' },
+      { path: 'SKILL.md', message: 'description is required' },
+    ],
+  })
+})
+
+test('a file without frontmatter or with an empty one fails', () => {
+  expect(validateFrontmatter('SKILL.md', '# Title', skillFrontmatterSchema)).toEqual({
+    ok: false,
+    issues: [{ path: 'SKILL.md', message: 'missing or invalid YAML frontmatter' }],
+  })
+  expect(skill('').ok).toBe(false)
+})
+
+test('names follow the URL rules and the length limits', () => {
+  expect(skill('name: Writer\ndescription: d').ok).toBe(false)
+  expect(skill('name: my--skill\ndescription: d').ok).toBe(false)
+  expect(skill(`name: ${'a'.repeat(64)}\ndescription: d`).ok).toBe(true)
+  expect(skill(`name: ${'a'.repeat(65)}\ndescription: d`).ok).toBe(false)
+  expect(skill(`name: a\ndescription: ${'d'.repeat(1025)}`).ok).toBe(false)
+  expect(skill('name: 0\ndescription: d').ok).toBe(false)
+})
+
+test('a showcase needs a title and the prompt that was run', () => {
+  const text = '---\ntitle: Email\n---'
+
+  expect(validateFrontmatter('showcase.md', text, showcaseFrontmatterSchema)).toEqual({
+    ok: false,
+    issues: [{ path: 'showcase.md', message: 'prompt is required' }],
+  })
+})

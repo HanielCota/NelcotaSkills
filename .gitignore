@@ -13,3 +13,4 @@ public/downloads/
 *.tsbuildinfo
 .DS_Store
 src/rules-tmp-*/
+public/showcase/

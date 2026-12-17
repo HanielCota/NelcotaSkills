@@ -3,11 +3,12 @@
   "private": true,
   "type": "module",
   "imports": {
+    "#core": "./src/core/index.ts",
     "#shared/*": "./src/shared/*/index.ts"
   },
   "scripts": {
-    "dev": "bun --bun vite dev",
-    "build": "bun --bun vite build",
+    "dev": "bun tools/skills/build-bundles.ts && bun --bun vite dev",
+    "build": "bun tools/skills/build-bundles.ts && bun --bun vite build",
     "preview": "bun --bun vite preview",
     "lint": "oxlint --type-aware --deny-warnings",
     "lint:fix": "bun run lint --fix",
@@ -19,15 +20,18 @@
     "check:structure": "bun tools/structure/check-structure.ts && knip --no-progress && knip --no-progress --production --include files",
     "check:tailwind": "bun tools/tailwind/check-tailwind.ts",
     "check:react": "react-doctor --yes --no-color",
-    "check": "bun run check:structure && bun run fmt:check && bun run lint && bun run check:react && bun run check:tailwind && bun run typecheck && bun run test && bun run test:rules"
+    "check": "bun run check:structure && bun run fmt:check && bun run lint && bun run check:react && bun run check:tailwind && bun run typecheck && bun run test && bun run test:rules && bun run validate:skills",
+    "validate:skills": "bun tools/skills/validate-skills.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
+    "fflate": "0.8.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "yaml": "2.9.1",
     "zod": "4.6.7"
   },
   "devDependencies": {

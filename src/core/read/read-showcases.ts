@@ -1,0 +1,96 @@
+import { readdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
+import { failMany, ok, type Result, type SkillIssue } from '../result/result'
+import type { ImageExtension, Showcase, ShowcaseSide } from '../skill/skill.types'
+import { showcaseFrontmatterSchema } from '../validate/skill.schema'
+import { validateFrontmatter } from '../validate/validate-frontmatter'
+import { SHOWCASE_FOLDER } from './list-files'
+
+const SIDES = { before: 'antes', after: 'depois' } as const
+const IMAGE_EXTENSIONS = new Map<string, ImageExtension>([
+  ['png', 'png'],
+  ['jpg', 'jpg'],
+  ['jpeg', 'jpg'],
+  ['webp', 'webp'],
+])
+
+type Example = {
+  directory: string
+  label: string
+  files: string[]
+}
+
+const readSide = async (example: Example, base: string): Promise<Result<ShowcaseSide>> => {
+  const matches = example.files.filter((file) => file.replace(/\.[^.]+$/, '') === base)
+  const where = `${example.label}/${base}`
+
+  if (matches.length !== 1) {
+    return failMany([
+      { path: where, message: `needs exactly one ${base}.md, .png, .jpg or .webp` },
+    ])
+  }
+
+  const file = matches[0] ?? ''
+  const extension = file.slice(base.length + 1).toLowerCase()
+  const source = join(example.directory, file)
+
+  if (extension === 'md') {
+    return ok({ kind: 'markdown', file, text: (await readFile(source, 'utf8')).trim() })
+  }
+
+  const image = IMAGE_EXTENSIONS.get(extension)
+
+  if (image === undefined) {
+    return failMany([{ path: `${example.label}/${file}`, message: 'unsupported file type' }])
+  }
+
+  return ok({ kind: 'image', file, source, extension: image })
+}
+
+const readExample = async (example: Example, slug: string): Promise<Result<Showcase>> => {
+  const path = `${example.label}/showcase.md`
+  const text = await readFile(join(example.directory, 'showcase.md'), 'utf8').catch(() => null)
+
+  if (text === null) return failMany([{ path, message: 'showcase.md is missing' }])
+
+  const header = validateFrontmatter(path, text, showcaseFrontmatterSchema)
+  const [before, after] = await Promise.all([
+    readSide(example, SIDES.before),
+    readSide(example, SIDES.after),
+  ])
+  const issues: SkillIssue[] = [header, before, after].flatMap((part) =>
+    part.ok ? [] : part.issues,
+  )
+
+  if (!header.ok || !before.ok || !after.ok) return failMany(issues)
+
+  return ok({ slug, ...header.value.data, before: before.value, after: after.value })
+}
+
+/** Reads every showcase/<example>/ folder. A skill without the folder has no showcases. */
+export const readShowcases = async (
+  skillDirectory: string,
+  label: string,
+): Promise<Result<Showcase[]>> => {
+  const root = join(skillDirectory, SHOWCASE_FOLDER)
+  const entries = await readdir(root, { withFileTypes: true }).catch(() => [])
+  const folders = entries.filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+  const sorted = folders.sort((left, right) => left.name.localeCompare(right.name, 'en'))
+
+  const results = await Promise.all(
+    sorted.map(async (folder) => {
+      const directory = join(root, folder.name)
+      const files = await readdir(directory)
+      const example = { directory, label: `${label}/${SHOWCASE_FOLDER}/${folder.name}`, files }
+
+      return readExample(example, folder.name)
+    }),
+  )
+
+  const issues = results.flatMap((result) => (result.ok ? [] : result.issues))
+
+  if (issues.length > 0) return failMany(issues)
+
+  return ok(results.flatMap((result) => (result.ok ? [result.value] : [])))
+}

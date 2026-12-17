@@ -1,0 +1,4 @@
+---
+title: Vazio
+prompt: Nada.
+---
