@@ -2,7 +2,7 @@ import type { MediaSize, ShowcaseView, SideView } from './showcase.types'
 
 type SourceSide =
   | { kind: 'markdown'; file: string; text: string }
-  | { kind: 'image'; file: string; size: MediaSize | null }
+  | { kind: 'image'; file: string; size: MediaSize | null; hash: string }
 
 type SourceShowcase = {
   slug: string
@@ -14,12 +14,15 @@ type SourceShowcase = {
 
 type ViewTools = {
   renderMarkdown: (text: string) => string
-  assetPath: (slug: string, file: string) => string
+  assetPath: (slug: string, file: string, hash: string) => string
 }
 
-const toSide = (side: SourceSide, slug: string, tools: ViewTools): SideView => {
+/** Which side of the example; only the after side types itself in, so only it needs the text. */
+type SideRole = 'before' | 'after'
+
+const toSide = (side: SourceSide, role: SideRole, slug: string, tools: ViewTools): SideView => {
   if (side.kind === 'image') {
-    const src = `/${tools.assetPath(slug, side.file)}`
+    const src = `/${tools.assetPath(slug, side.file, side.hash)}`
 
     if (side.file.toLowerCase().endsWith('.webm')) {
       return { kind: 'video', src, size: side.size }
@@ -28,15 +31,19 @@ const toSide = (side: SourceSide, slug: string, tools: ViewTools): SideView => {
     return { kind: 'image', src, size: side.size }
   }
 
-  return { kind: 'markdown', html: tools.renderMarkdown(side.text), text: side.text }
+  const html = tools.renderMarkdown(side.text)
+
+  if (role === 'before') return { kind: 'markdown', html, text: null }
+
+  return { kind: 'markdown', html, text: side.text }
 }
 
 export const toShowcaseView = (showcase: SourceShowcase, tools: ViewTools): ShowcaseView => ({
   slug: showcase.slug,
   title: showcase.title,
   prompt: showcase.prompt,
-  before: toSide(showcase.before, showcase.slug, tools),
-  after: toSide(showcase.after, showcase.slug, tools),
+  before: toSide(showcase.before, 'before', showcase.slug, tools),
+  after: toSide(showcase.after, 'after', showcase.slug, tools),
 })
 
 const TYPING_MS_PER_CHARACTER = 14

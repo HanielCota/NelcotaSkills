@@ -1,19 +1,18 @@
-import { createFileRoute, getRouteApi } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 
-import { CatalogPage } from '#modules/catalog'
+import { CatalogPage, getCatalog } from '#modules/catalog'
 import { t } from '#shared/i18n'
 import { buildPageHead } from '#shared/seo'
 
-// The root route already loads the catalog for the navbar menu; the home page reads the same data.
-const root = getRouteApi('__root__')
-
 const Home = () => {
-  const skills = root.useLoaderData()
+  const skills = Route.useLoaderData()
 
   return <CatalogPage skills={skills} />
 }
 
+// Only the home page carries the whole catalog; the other pages get the menu from the root.
 export const Route = createFileRoute('/')({
+  loader: () => getCatalog(),
   head: () =>
     buildPageHead({ path: '/', title: t('app.title'), description: t('app.description') }),
   component: Home,

@@ -1,11 +1,11 @@
-import { readSkills, renderMarkdown, resolveSkillsRoot } from '#core'
+import { loadSkills, renderMarkdown } from '#core'
 
 import { toDetail } from '../skill.service'
 import type { SkillDetail } from '../skill.types'
 
-/** Runs at build time for each prerendered /skills/<name> page. */
+/** Runs at build time for each prerendered /skills/<name> page, on the catalog read once. */
 export const readSkillDetail = async (name: string): Promise<SkillDetail | null> => {
-  const result = await readSkills(resolveSkillsRoot(process.env))
+  const result = await loadSkills(process.env)
 
   if (!result.ok) throw new Error(`Invalid skills: ${JSON.stringify(result.issues)}`)
 

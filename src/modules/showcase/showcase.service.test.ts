@@ -4,7 +4,8 @@ import { hasMotion, toShowcaseView, typedLength, typingDuration } from './showca
 
 const tools = {
   renderMarkdown: (text: string) => `<p>${text}</p>`,
-  assetPath: (slug: string, file: string) => `showcase/writer/${slug}/${file}`,
+  assetPath: (slug: string, file: string, hash: string) =>
+    `showcase/writer/${slug}/${file.replace('.', `.${hash}.`)}`,
 }
 
 const view = toShowcaseView(
@@ -12,19 +13,40 @@ const view = toShowcaseView(
     slug: 'print',
     title: 'Tela',
     prompt: 'Refaça',
-    before: { kind: 'image', file: 'antes.png', size: { width: 2560, height: 1600 } },
+    before: {
+      kind: 'image',
+      file: 'antes.png',
+      size: { width: 2560, height: 1600 },
+      hash: 'a1',
+    },
     after: { kind: 'markdown', file: 'depois.md', text: 'Pronto' },
   },
   tools,
 )
 
-test('images point at their public path and Markdown is rendered with its source', () => {
+test('images point at their hashed public path and Markdown is rendered with its source', () => {
   expect(view.before).toEqual({
     kind: 'image',
-    src: '/showcase/writer/print/antes.png',
+    src: '/showcase/writer/print/antes.a1.png',
     size: { width: 2560, height: 1600 },
   })
   expect(view.after).toEqual({ kind: 'markdown', html: '<p>Pronto</p>', text: 'Pronto' })
+})
+
+test('only the after side, which types itself in, carries the Markdown source', () => {
+  const text = toShowcaseView(
+    {
+      slug: 'texto',
+      title: 'Texto',
+      prompt: 'Escreva',
+      before: { kind: 'markdown', file: 'antes.md', text: 'Antes' },
+      after: { kind: 'markdown', file: 'depois.md', text: 'Depois' },
+    },
+    tools,
+  )
+
+  expect(text.before).toEqual({ kind: 'markdown', html: '<p>Antes</p>', text: null })
+  expect(text.after).toEqual({ kind: 'markdown', html: '<p>Depois</p>', text: 'Depois' })
 })
 
 test('typing speed is steady for short text and capped for long text', () => {
@@ -49,20 +71,25 @@ test('a .webm side becomes a video at its public path', () => {
       slug: 'gravado',
       title: 'Recolhendo',
       prompt: 'Refaça',
-      before: { kind: 'image', file: 'antes.webm', size: { width: 1280, height: 800 } },
-      after: { kind: 'image', file: 'depois.webm', size: null },
+      before: {
+        kind: 'image',
+        file: 'antes.webm',
+        size: { width: 1280, height: 800 },
+        hash: 'b2',
+      },
+      after: { kind: 'image', file: 'depois.webm', size: null, hash: 'c3' },
     },
     tools,
   )
 
   expect(recorded.before).toEqual({
     kind: 'video',
-    src: '/showcase/writer/gravado/antes.webm',
+    src: '/showcase/writer/gravado/antes.b2.webm',
     size: { width: 1280, height: 800 },
   })
   expect(recorded.after).toEqual({
     kind: 'video',
-    src: '/showcase/writer/gravado/depois.webm',
+    src: '/showcase/writer/gravado/depois.c3.webm',
     size: null,
   })
 })
@@ -73,8 +100,8 @@ test('the panel needs a pause with several examples or with a recording that loo
       slug: 'gravacao',
       title: 'Gravação',
       prompt: 'Anime',
-      before: { kind: 'image', file: 'antes.webm', size: null },
-      after: { kind: 'image', file: 'depois.webm', size: null },
+      before: { kind: 'image', file: 'antes.webm', size: null, hash: 'd4' },
+      after: { kind: 'image', file: 'depois.webm', size: null, hash: 'c3' },
     },
     tools,
   )

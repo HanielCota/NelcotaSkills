@@ -4,14 +4,15 @@ import { useId } from 'react'
 import { t } from '#shared/i18n'
 import { Icon, sectionLink } from '#shared/ui'
 
-import { pickFeatured } from '../catalog.service'
-import type { SkillSummary } from '../catalog.types'
+import type { SkillsMenuData, SkillSummary } from '../catalog.types'
 import { AGENTS, type Agent } from './install-agents'
 
-/** The menu lists this many skills; the rest are a click away in the catalog. */
-const MAX_MENU_SKILLS = 4
-
 type SkillsMenuProps = {
+  menu: SkillsMenuData
+}
+
+type SkillColumnProps = {
+  /** Already cut to the few the menu lists. */
   skills: readonly SkillSummary[]
 }
 
@@ -56,7 +57,7 @@ const SkillRow = ({ skill }: SkillRowProps) => {
   )
 }
 
-const SkillColumn = ({ skills }: SkillsMenuProps) => {
+const SkillColumn = ({ skills }: SkillColumnProps) => {
   const titleId = useId()
 
   return (
@@ -73,7 +74,7 @@ const SkillColumn = ({ skills }: SkillsMenuProps) => {
       )}
 
       <ul aria-labelledby={titleId}>
-        {skills.slice(0, MAX_MENU_SKILLS).map((skill) => (
+        {skills.map((skill) => (
           <SkillRow
             key={skill.name}
             skill={skill}
@@ -186,14 +187,14 @@ const FeaturedCard = ({ skill }: FeaturedCardProps) => {
 }
 
 /** What the Skills item of the navbar drops: the skills, where they install, and one to try. */
-export const SkillsMenu = ({ skills }: SkillsMenuProps) => {
+export const SkillsMenu = ({ menu }: SkillsMenuProps) => {
   return (
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-[1fr_1fr_18rem]">
-      <SkillColumn skills={skills} />
+      <SkillColumn skills={menu.skills} />
 
       <AgentColumn />
 
-      <FeaturedCard skill={pickFeatured(skills)} />
+      <FeaturedCard skill={menu.featured} />
     </div>
   )
 }

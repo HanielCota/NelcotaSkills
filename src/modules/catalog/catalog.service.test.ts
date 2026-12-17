@@ -1,6 +1,13 @@
 import { expect, test } from 'bun:test'
 
-import { filterSkills, nextTabIndex, pickFeatured, toSummary } from './catalog.service'
+import {
+  filterSkills,
+  indexSkills,
+  nextTabIndex,
+  pickFeatured,
+  toMenu,
+  toSummary,
+} from './catalog.service'
 
 const writer = toSummary({
   name: 'email-writer',
@@ -50,25 +57,36 @@ test('no skills, no featured skill', () => {
   expect(pickFeatured([])).toBeNull()
 })
 
-test('an empty or blank query keeps every skill in order', () => {
-  expect(filterSkills([writer, designer], '')).toEqual([writer, designer])
-  expect(filterSkills([writer, designer], '   ')).toEqual([writer, designer])
+test('the menu carries four skills at most and the featured one from the whole catalog', () => {
+  const many = ['a', 'b', 'c', 'd'].map((name) => ({ ...designer, name }))
+  const menu = toMenu([...many, reviewer])
+
+  expect(menu.skills.map((skill) => skill.name)).toEqual(['a', 'b', 'c', 'd'])
+  expect(menu.featured).toBe(reviewer)
+  expect(toMenu([])).toEqual({ skills: [], featured: null })
+})
+
+const index = indexSkills([writer, designer])
+
+test('an empty or blank query returns the same list, untouched', () => {
+  expect(filterSkills(index, '')).toBe(index.skills)
+  expect(filterSkills(index, '   ')).toBe(index.skills)
 })
 
 test('search ignores case and accents and matches name words or description', () => {
-  expect(filterSkills([writer, designer], 'COBRANCA')).toEqual([writer])
-  expect(filterSkills([writer, designer], 'email writer')).toEqual([writer])
-  expect(filterSkills([writer, designer], 'ui-designer')).toEqual([designer])
-  expect(filterSkills([writer, designer], 'telas login')).toEqual([designer])
+  expect(filterSkills(index, 'COBRANCA')).toEqual([writer])
+  expect(filterSkills(index, 'email writer')).toEqual([writer])
+  expect(filterSkills(index, 'ui-designer')).toEqual([designer])
+  expect(filterSkills(index, 'telas login')).toEqual([designer])
 })
 
 test('search also matches the headline and summary of the page', () => {
-  expect(filterSkills([writer, designer], 'rodeio')).toEqual([writer])
-  expect(filterSkills([writer, designer], 'tres linhas')).toEqual([writer])
+  expect(filterSkills(index, 'rodeio')).toEqual([writer])
+  expect(filterSkills(index, 'tres linhas')).toEqual([writer])
 })
 
 test('every word must match', () => {
-  expect(filterSkills([writer, designer], 'email telas')).toEqual([])
+  expect(filterSkills(index, 'email telas')).toEqual([])
 })
 
 test('arrow keys move between tabs and wrap around the ends', () => {

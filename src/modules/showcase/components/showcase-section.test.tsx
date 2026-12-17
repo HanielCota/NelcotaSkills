@@ -10,7 +10,7 @@ const TEXT: ShowcaseView = {
   slug: 'cobranca',
   title: 'E-mail de cobrança',
   prompt: 'Escreva um e-mail cobrando a fatura.',
-  before: { kind: 'markdown', html: '<p>Prezado cliente</p>', text: 'Prezado cliente' },
+  before: { kind: 'markdown', html: '<p>Prezado cliente</p>', text: null },
   after: { kind: 'markdown', html: '<p>Oi, Ana.</p>', text: 'Oi, Ana.' },
 }
 

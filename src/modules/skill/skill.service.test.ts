@@ -2,13 +2,14 @@ import { expect, test } from 'bun:test'
 
 import { hasReached, orderFiles, skillTotals, toDetail } from './skill.service'
 
+// In path order, as the skill reader lists them.
 const files = [
-  { path: 'templates/b.md', size: 3 },
   { path: 'README.md', size: 2 },
   { path: 'SKILL.md', size: 10 },
+  { path: 'templates/b.md', size: 3 },
 ]
 
-test('SKILL.md comes first and the rest follows by path', () => {
+test('SKILL.md comes first and the rest keeps its path order', () => {
   expect(orderFiles(files).map((file) => file.path)).toEqual([
     'SKILL.md',
     'README.md',

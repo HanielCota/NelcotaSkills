@@ -5,7 +5,12 @@ export type MediaSize = {
 }
 
 export type SideView =
-  | { kind: 'markdown'; html: string; text: string }
+  | {
+      kind: 'markdown'
+      html: string
+      /** The source text the typing effect plays: only on the after side, null on the before side. */
+      text: string | null
+    }
   | { kind: 'image'; src: string; size: MediaSize | null }
   | { kind: 'video'; src: string; size: MediaSize | null }
 
