@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import { t } from '#shared/i18n'
-import { SectionHeading } from '#shared/ui'
 
 import type { ShowcaseView } from '../showcase.types'
 import { ExamplePicker } from './example-picker'
@@ -13,11 +12,9 @@ type ShowcaseSectionProps = {
 
 const Prompt = ({ text }: { text: string }) => {
   return (
-    <figure className="flex max-w-4xl flex-col gap-1.5 border-l-2 border-mint/50 pl-4">
-      <figcaption className="text-note text-text-muted">{t('showcase.prompt')}</figcaption>
-
-      <blockquote className="text-body text-text/85">{text}</blockquote>
-    </figure>
+    <p className="max-w-4xl text-body text-text-muted">
+      <span className="text-text">{t('showcase.prompt')}</span> {t('showcase.quoted', { text })}
+    </p>
   )
 }
 
@@ -32,28 +29,33 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
   return (
     <section
       aria-labelledby="showcase-title"
-      className="flex reveal flex-col gap-8"
+      className="flex reveal flex-col gap-6"
     >
-      <SectionHeading
-        id="showcase-title"
-        title={t('showcase.title')}
-        hint={t('showcase.hint')}
-      />
+      <div className="flex flex-col gap-2">
+        <h2
+          id="showcase-title"
+          className="text-heading text-text"
+        >
+          {t('showcase.title')}
+        </h2>
 
-      <ExamplePicker
-        showcases={showcases}
-        value={current.slug}
-        onChange={setSlug}
-      />
+        <p className="text-body text-text-muted">{t('showcase.hint')}</p>
+      </div>
 
-      <div className="flex flex-col gap-6">
-        <Prompt text={current.prompt} />
-
-        <SideBySide
-          key={current.slug}
-          showcase={current}
+      <div className="border-b border-border">
+        <ExamplePicker
+          showcases={showcases}
+          value={current.slug}
+          onChange={setSlug}
         />
       </div>
+
+      <SideBySide
+        key={current.slug}
+        showcase={current}
+      />
+
+      <Prompt text={current.prompt} />
     </section>
   )
 }

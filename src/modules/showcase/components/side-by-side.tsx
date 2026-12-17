@@ -13,10 +13,15 @@ type SideBySideProps = {
 
 const TextPair = ({ showcase }: SideBySideProps) => {
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
+    <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] lg:gap-8">
       <SidePanel
         side={showcase.before}
         isAfter={false}
+      />
+
+      <div
+        aria-hidden="true"
+        className="self-stretch bg-border max-lg:hidden"
       />
 
       <SidePanel
@@ -41,11 +46,16 @@ export const SideBySide = ({ showcase }: SideBySideProps) => {
   }
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-6 min-[90rem]:-mx-16 2xl:-mx-24">
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)]">
       <ImageTile
         {...images.before}
         isAfter={false}
         onOpen={() => setOpen('before')}
+      />
+
+      <div
+        aria-hidden="true"
+        className="self-stretch bg-border max-lg:hidden"
       />
 
       <ImageTile

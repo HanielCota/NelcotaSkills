@@ -29,26 +29,23 @@ const SideContent = ({ side, isAfter }: SidePanelProps) => {
   )
 }
 
-/** One result. The side without the skill stays neutral; the side with it gets mint. */
+/** One text result, no frame. The side without the skill stays neutral; the side with it gets mint. */
 export const SidePanel = ({ side, isAfter }: SidePanelProps) => {
-  const tone = isAfter ? 'border-mint/60 bg-bg/90' : 'border-primary/10 bg-bg/90'
   const label = isAfter ? 'text-mint' : 'text-text-muted'
 
   return (
     <section
       aria-label={t(isAfter ? 'showcase.with' : 'showcase.without')}
-      className={`flex min-w-0 flex-col rounded-window border backdrop-blur ${tone}`}
+      className="flex min-w-0 flex-col gap-4"
     >
-      <h4 className={`border-b border-inherit px-5 py-3 text-label ${label}`}>
+      <h4 className={`text-label ${label}`}>
         {t(isAfter ? 'showcase.with' : 'showcase.without')}
       </h4>
 
-      <div className="px-5 py-5">
-        <SideContent
-          side={side}
-          isAfter={isAfter}
-        />
-      </div>
+      <SideContent
+        side={side}
+        isAfter={isAfter}
+      />
     </section>
   )
 }

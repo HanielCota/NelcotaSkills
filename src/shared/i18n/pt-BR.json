@@ -110,8 +110,8 @@
     "pageTitle": "{name} · NelcotaSkills",
     "filesTitle": "Arquivos",
     "filesHint": "O .zip traz esta pasta, pronta para extrair.",
-    "instructionsTitle": "SKILL.md",
-    "instructionsHint": "O que o agente lê quando usa a skill.",
+    "instructionsTitle": "Instruções",
+    "instructionsHint": "O SKILL.md, que o agente lê quando usa a skill.",
     "installTitle": "Instalar",
     "installHint": "Extraia o .zip na pasta de skills do seu agente. No Claude Code:",
     "installPath": "~/.claude/skills/",
@@ -125,9 +125,9 @@
     "instructionsLess": "Recolher o SKILL.md"
   },
   "showcase": {
-    "hint": "O mesmo prompt rodou duas vezes, uma sem a skill e outra com ela. Clique num resultado para ampliar e alternar entre os dois.",
+    "hint": "O mesmo pedido, feito sem e com a skill. Nada editado. Clique numa imagem para ampliar.",
     "examples": "Exemplos",
-    "prompt": "Prompt",
+    "prompt": "O pedido:",
     "without": "Sem a skill",
     "with": "Com a skill",
     "replay": "Digitar de novo",
@@ -137,7 +137,8 @@
     "zoomImage": "Ampliar: {label}",
     "close": "Fechar",
     "viewerSides": "Alternar entre os resultados",
-    "viewerHint": "Use ← e → para alternar"
+    "viewerHint": "Use ← e → para alternar",
+    "quoted": "“{text}”"
   },
   "preview": {
     "label": "Exemplo de SKILL.md",

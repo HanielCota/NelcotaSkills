@@ -17,13 +17,13 @@ export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
     <article className="flex flex-col gap-6 px-6">
       <SkillHeader skill={skill} />
 
-      <div className="mx-auto flex w-full max-w-page flex-col gap-16">
+      <div className="mx-auto flex w-full max-w-page flex-col gap-24 pb-8">
         {showcase}
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16">
           <SkillInstructions html={skill.html} />
 
-          <aside className="flex flex-col gap-4 max-lg:order-first lg:sticky lg:top-24">
+          <aside className="flex flex-col gap-12 max-lg:order-first lg:sticky lg:top-24">
             <FileList
               files={skill.files}
               hasShowcase={Boolean(showcase)}

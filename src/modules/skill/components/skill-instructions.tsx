@@ -14,13 +14,13 @@ type FoldButtonProps = {
 
 const FoldButton = ({ isOpen, onToggle }: FoldButtonProps) => {
   return (
-    <div className="flex justify-center border-t border-border p-3">
+    <div className="pt-2">
       <button
         type="button"
         aria-expanded={isOpen}
         aria-controls="skill-instructions"
         onClick={onToggle}
-        className="inline-flex h-button items-center rounded-button border border-border-strong px-3.5 text-button text-text transition-colors hover:bg-primary/6"
+        className="inline-flex h-button items-center rounded-button text-label text-mint transition-colors hover:text-text"
       >
         {t(isOpen ? 'skill.instructionsLess' : 'skill.instructionsMore')}
       </button>
@@ -28,7 +28,7 @@ const FoldButton = ({ isOpen, onToggle }: FoldButtonProps) => {
   )
 }
 
-/** SKILL.md as a document window. Long files start folded, with the opening in view. */
+/** SKILL.md as plain text under a rule. Long files start folded, with the opening in view. */
 export const SkillInstructions = ({ html }: SkillInstructionsProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const section = useRef<HTMLElement>(null)
@@ -43,19 +43,17 @@ export const SkillInstructions = ({ html }: SkillInstructionsProps) => {
     <section
       ref={section}
       aria-labelledby="instructions-title"
-      className="min-w-0 scroll-mt-24 overflow-hidden rounded-window border border-border bg-surface"
+      className="min-w-0 scroll-mt-24 border-t border-text pt-4"
     >
-      <div className="flex items-center gap-2 border-b border-border px-5 py-3">
+      <div className="flex flex-col gap-1">
         <h2
           id="instructions-title"
-          className="font-mono text-note text-text"
+          className="text-label text-text"
         >
           {t('skill.instructionsTitle')}
         </h2>
 
-        <p className="ml-auto hidden text-note text-text-muted sm:block">
-          {t('skill.instructionsHint')}
-        </p>
+        <p className="text-note text-text-muted">{t('skill.instructionsHint')}</p>
       </div>
 
       <div
@@ -64,13 +62,13 @@ export const SkillInstructions = ({ html }: SkillInstructionsProps) => {
       >
         <TrustedHtml
           html={html}
-          className="markdown px-5 py-6 sm:px-8 sm:py-8"
+          className="markdown py-6"
         />
 
         {!isOpen && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-surface to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-card to-transparent"
           />
         )}
       </div>

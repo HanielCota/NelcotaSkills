@@ -27,7 +27,9 @@ afterEach(cleanup)
 test('the prompt and both results are shown, the side with the skill marked', () => {
   render(<ShowcaseSection showcases={[TEXT]} />)
 
-  expect(screen.getByText('Escreva um e-mail cobrando a fatura.')).toBeDefined()
+  expect(screen.getByText('O pedido:').closest('p')?.textContent).toBe(
+    'O pedido: “Escreva um e-mail cobrando a fatura.”',
+  )
   expect(screen.getByRole('region', { name: 'Sem a skill' }).textContent).toContain(
     'Prezado cliente',
   )
