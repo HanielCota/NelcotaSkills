@@ -41,6 +41,16 @@ test('names follow the URL rules and the length limits', () => {
   expect(skill('name: 0\ndescription: d').ok).toBe(false)
 })
 
+test('a field that is not text says so instead of calling it missing', () => {
+  expect(skill('name: 0\ndescription: [a, b]')).toEqual({
+    ok: false,
+    issues: [
+      { path: 'SKILL.md', message: 'name must be text' },
+      { path: 'SKILL.md', message: 'description must be text' },
+    ],
+  })
+})
+
 test('a showcase needs a title and the prompt that was run', () => {
   const text = '---\ntitle: Email\n---'
 
