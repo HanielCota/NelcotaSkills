@@ -4,7 +4,8 @@ const HAS_SCHEME = /^[a-z][a-z\d+.-]*:/i
 const LOCAL_PREFIX = /^[/#?]/
 const EXTERNAL_HTTP = /^https?:\/\//i
 
-const isProtocolRelative = (value: string) => value.startsWith('//')
+// Browsers read a backslash as a slash, so /\evil.example also leaves the site.
+const isProtocolRelative = (value: string) => /^[/\\]{2}/.test(value)
 
 const hasAllowedProtocol = (candidate: string, kind: 'link' | 'image') => {
   if (!HAS_SCHEME.test(candidate)) return false

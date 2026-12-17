@@ -61,6 +61,7 @@ test('blocks unsafe URL schemes and protocol-relative links', () => {
       '[js](javascript:alert(1))',
       '[data](data:text/html;base64,PHNjcmlwdD4=)',
       '[proto](//evil.example/phish)',
+      '[slash](/\\evil.example/phish)',
       '![insecure](http://evil.example/pixel.png)',
       '![secure](https://example.com/ok.png)',
       '[site](/skills/nelcota-sidebar)',
@@ -70,6 +71,7 @@ test('blocks unsafe URL schemes and protocol-relative links', () => {
   expect(html).not.toContain('javascript:')
   expect(html).not.toContain('data:text/html')
   expect(html).not.toContain('//evil.example')
+  expect(html).not.toContain('href="/\\evil.example')
   expect(html).not.toContain('http://evil.example')
   expect(html).toContain('src="https://example.com/ok.png"')
   expect(html).toContain('href="/skills/nelcota-sidebar"')

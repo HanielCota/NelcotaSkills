@@ -32,6 +32,20 @@ test('each word of the command wraps whole, so --skill never splits at its hyphe
   expect(screen.getByText('email-writer').className).toContain('inline-block')
 })
 
+test('without a clipboard, as outside HTTPS, the button stays as it was', async () => {
+  const user = userEvent.setup()
+
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+
+  Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+  render(<CopyButton command={COMMAND} />)
+  await user.click(screen.getByRole('button', { name: 'Copiar comando' }))
+
+  expect(screen.getByRole('button', { name: 'Copiar comando' })).toBeDefined()
+
+  if (clipboard !== undefined) Object.defineProperty(navigator, 'clipboard', clipboard)
+})
+
 test('the short button copies the same command and says so', async () => {
   const user = userEvent.setup()
 

@@ -114,6 +114,37 @@ test('reports every broken skill with its path and a clear message', async () =>
   })
 })
 
+test('an example mixing text and a picture is rejected, since one side would render empty', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nelcota-mixed-'))
+
+  try {
+    const skill = join(root, 'skills', 'mixed')
+    const example = join(root, 'showcase', 'mixed', 'exemplo')
+
+    await mkdir(skill, { recursive: true })
+    await mkdir(example, { recursive: true })
+    await writeFile(
+      join(skill, 'SKILL.md'),
+      '---\nname: mixed\ndescription: Mixed\n---\nbody\n',
+    )
+    await writeFile(join(example, 'showcase.md'), '---\ntitle: T\nprompt: P\n---\n')
+    await writeFile(join(example, 'antes.md'), 'texto')
+    await writeFile(join(example, 'depois.png'), new Uint8Array([0x89, 0x50, 0x4e, 0x47]))
+
+    expect(await readSkills(join(root, 'skills'))).toEqual({
+      ok: false,
+      issues: [
+        {
+          path: 'showcase/mixed/exemplo',
+          message: 'antes and depois must be the same kind: both text, pictures or recordings',
+        },
+      ],
+    })
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test('a missing skills folder means an empty catalog', async () => {
   expect(await readSkills(join(fixtures, 'does-not-exist'))).toEqual({ ok: true, value: [] })
 })

@@ -6,8 +6,20 @@ import { Logo } from './logo'
 import { sectionLink } from './section-link'
 import { usePageWidth } from './use-page-width'
 
-/** Read once when the module loads: the site is built and served statically. */
-const CURRENT_YEAR = new Date().getFullYear()
+/**
+ * The year the site was built, set by Vite. Reading the clock here would give the visitor's year,
+ * which differs from the prerendered page after New Year and breaks hydration. Tests run without
+ * Vite, so they fall back to the clock.
+ */
+const readBuildYear = () => {
+  const year = Number(import.meta.env['BUILD_YEAR'])
+
+  if (!Number.isInteger(year) || year <= 0) return new Date().getFullYear()
+
+  return year
+}
+
+const CURRENT_YEAR = readBuildYear()
 
 const LINK = 'text-label text-text-muted transition-colors hover:text-text'
 

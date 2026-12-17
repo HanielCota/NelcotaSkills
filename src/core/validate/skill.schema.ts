@@ -8,8 +8,11 @@ const MAX_DESCRIPTION_LENGTH = 1024
 const requiredText = (field: string) => {
   return z
     .string({
+      // `name:` with no value reads as null in YAML: the field is missing, not of the wrong type.
       error: (issue) =>
-        issue.input === undefined ? `${field} is required` : `${field} must be text`,
+        issue.input === undefined || issue.input === null
+          ? `${field} is required`
+          : `${field} must be text`,
     })
     .trim()
     .min(1, `${field} is required`)
