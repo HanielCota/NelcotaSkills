@@ -4,12 +4,12 @@
 
 # NelcotaSkills
 
-**Skills para assistentes de IA, com prova de que funcionam.**
+**Skills for AI assistants, with proof that they work.**
 
-Cada skill tem página própria, download em `.zip` e um **antes e depois** real:
-o mesmo pedido feito ao assistente sem e com a skill.
+Every skill has its own page, a `.zip` download and a real **before and after**:
+the same request sent to the assistant without and with the skill.
 
-[**skills.nelcota.com**](https://skills.nelcota.com) · [Skills](#-skills) · [Começar](#-começar) · [Adicionar uma skill](#-adicionar-uma-skill) · [Deploy](#-deploy)
+[**skills.nelcota.com**](https://skills.nelcota.com) · [Skills](#-skills) · [Getting started](#-getting-started) · [Adding a skill](#-adding-a-skill) · [Deploy](#-deploy)
 
 <br />
 
@@ -25,154 +25,158 @@ o mesmo pedido feito ao assistente sem e com a skill.
 
 ---
 
-## ✦ O que é
+## ✦ What it is
 
-Um catálogo estático das skills deste repositório. Elas seguem o formato `SKILL.md` e funcionam no **Claude**, no **Codex**, no **Gemini**, no **Cursor**, no **GitHub Copilot** e em qualquer agente que leia esse formato.
+A static catalog of the skills in this repository. They follow the `SKILL.md` format and work in **Claude**, **Codex**, **Gemini**, **Cursor**, **GitHub Copilot** and any agent that reads that format.
 
-- **Uma página por skill**, gerada a partir da própria pasta em `skills/`
-- **Download em `.zip`** pronto para instalar, sem a pasta de demonstração
-- **Antes e depois** com slider de comparação, vídeos lado a lado ou texto sendo digitado
-- **Zero código para publicar**: criou a pasta, o build faz o resto
-- **Estático de ponta a ponta**: todas as rotas são prerenderizadas e servidas pelo Caddy
+- **One page per skill**, generated from the skill's own folder in `skills/`
+- **`.zip` download** ready to install, without the demo folder
+- **Before and after** with a comparison slider, side-by-side videos or text being typed out
+- **No code to publish**: create the folder and the build does the rest
+- **Static end to end**: every route is prerendered and served by Caddy
+
+The site itself is in Brazilian Portuguese.
 
 ## ✦ Skills
 
-| Skill                                                                    | O que faz                                                                                                                                                    |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [**nelcota-sidebar**](https://skills.nelcota.com/skills/nelcota-sidebar) | Monta a barra lateral de um app com ícones, nomes e contadores alinhados em eixos comuns, aberta, recolhida, em trilho com painel ou como gaveta no celular. |
-| [**nelcota-inkline**](https://skills.nelcota.com/skills/nelcota-inkline) | Mede no navegador onde ícones e texto realmente ficam, acha o que escapou da linha por poucos pixels e corrige a regra de CSS que causou o desvio.           |
+| Skill                                                                    | What it does                                                                                                                                     |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [**nelcota-sidebar**](https://skills.nelcota.com/skills/nelcota-sidebar) | Builds an app sidebar with icons, labels and counters aligned on shared axes: expanded, collapsed, as a rail with a panel or as a mobile drawer. |
+| [**nelcota-inkline**](https://skills.nelcota.com/skills/nelcota-inkline) | Measures in the browser where icons and text actually sit, finds what drifted off the line by a few pixels and fixes the CSS rule behind it.     |
 
 <details>
-<summary><b>Ver um antes e depois</b> (nelcota-sidebar)</summary>
+<summary><b>See a before and after</b> (nelcota-sidebar)</summary>
 <br />
 
-> Cria a sidebar de um app de gestão de tarefas, com workspace, itens com contadores, uma seção de projetos que recolhe e um botão para deixar só os ícones.
+> Create the sidebar for a task management app, with a workspace, items with counters, a collapsible projects section and a button to show only the icons.
 
-|                                               Sem a skill                                               |                                               Com a skill                                                |
-| :-----------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------: |
-| <img src="skills/nelcota-sidebar/showcase/sidebar-aberta/antes.png" alt="Sidebar gerada sem a skill" /> | <img src="skills/nelcota-sidebar/showcase/sidebar-aberta/depois.png" alt="Sidebar gerada com a skill" /> |
+|                                                Without the skill                                                 |                                                 With the skill                                                 |
+| :--------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------: |
+| <img src="skills/nelcota-sidebar/showcase/sidebar-aberta/antes.png" alt="Sidebar generated without the skill" /> | <img src="skills/nelcota-sidebar/showcase/sidebar-aberta/depois.png" alt="Sidebar generated with the skill" /> |
 
 </details>
 
-## ✦ Começar
+## ✦ Getting started
 
-**Requisitos:** [Bun](https://bun.sh) na versão de `engines.bun` do `package.json` e o **Node Current** (o Oxlint e o Oxfmt leem os configs `.ts` com ele).
+**Requirements:** [Bun](https://bun.sh) at the version in `engines.bun` of `package.json`, and **Node Current** (Oxlint and Oxfmt load their `.ts` configs with it).
 
 ```sh
 bun install
 bun run dev        # http://localhost:3000
 ```
 
-Sem nenhuma skill em `skills/`, dá para ver o site com as skills de teste:
+With no skills in `skills/`, you can still see the site with the test skills:
 
 ```sh
 SKILLS_DIR=src/core/__fixtures__/valid bun run dev
 ```
 
-### Comandos
+### Commands
 
-| Comando                   | O que faz                                                    |
-| ------------------------- | ------------------------------------------------------------ |
-| `bun run dev`             | Gera os `.zip` e sobe o servidor de desenvolvimento          |
-| `bun run build`           | Gera os `.zip` e o site estático em `dist/client`            |
-| `bun run preview`         | Serve o build como o Caddy faria, em `http://localhost:4173` |
-| `bun run check`           | Tudo o que o CI roda, na mesma ordem                         |
-| `bun run fmt`             | Formata, corrige o lint e ordena as classes do Tailwind      |
-| `bun run validate:skills` | Valida a pasta `skills/`                                     |
+| Command                   | What it does                                                     |
+| ------------------------- | ---------------------------------------------------------------- |
+| `bun run dev`             | Builds the `.zip` files and starts the dev server                |
+| `bun run build`           | Builds the `.zip` files and the static site in `dist/client`     |
+| `bun run preview`         | Serves the build the way Caddy would, at `http://localhost:4173` |
+| `bun run check`           | Everything CI runs, in the same order                            |
+| `bun run fmt`             | Formats, fixes lint and sorts Tailwind classes                   |
+| `bun run validate:skills` | Validates the `skills/` folder                                   |
 
 <details>
-<summary>O que o <code>bun run check</code> cobre</summary>
+<summary>What <code>bun run check</code> covers</summary>
 <br />
 
-| Etapa                                          | Ferramenta                  |
-| ---------------------------------------------- | --------------------------- |
-| Estrutura de pastas e código morto             | `check:structure` + Knip    |
-| Formatação                                     | Oxfmt                       |
-| Lint type-aware, React, a11y e regras próprias | Oxlint + `tools/quality`    |
-| Saúde dos componentes                          | React Doctor                |
-| Classes do Tailwind                            | Oxlint + better-tailwindcss |
-| Tipos nos três perfis                          | tsrs + tsc                  |
-| Testes e testes das regras do lint             | Bun Test + Testing Library  |
-| Conteúdo das skills                            | `validate:skills` + Intent  |
+| Step                                       | Tool                        |
+| ------------------------------------------ | --------------------------- |
+| Folder structure and dead code             | `check:structure` + Knip    |
+| Formatting                                 | Oxfmt                       |
+| Type-aware lint, React, a11y and own rules | Oxlint + `tools/quality`    |
+| Component health                           | React Doctor                |
+| Tailwind classes                           | Oxlint + better-tailwindcss |
+| Types in all three profiles                | tsrs + tsc                  |
+| Tests and lint rule tests                  | Bun Test + Testing Library  |
+| Skill content                              | `validate:skills` + Intent  |
 
 </details>
 
-## ✦ Adicionar uma skill
+## ✦ Adding a skill
 
-Nenhum código muda. Só conteúdo.
+No code changes. Content only.
 
 ```
-skills/<nome>/
-├─ SKILL.md            ← obrigatório
-├─ references/ …       ← o que a skill usar (entra no .zip)
-└─ showcase/           ← opcional, nunca entra no .zip
-   ├─ pagina.md        ← headline e summary da página
-   └─ <exemplo>/
-      ├─ showcase.md   ← title e prompt
-      ├─ antes.(md|png|jpg|webp|webm)
-      └─ depois.(md|png|jpg|webp|webm)
+skills/<name>/
+├─ SKILL.md            ← required
+├─ references/ …       ← whatever the skill uses (goes into the .zip)
+└─ showcase/           ← optional, never goes into the .zip
+   ├─ pagina.md        ← page headline and summary
+   └─ <example>/
+      ├─ showcase.md   ← title and prompt
+      ├─ antes.(md|png|jpg|webp|webm)    ← before
+      └─ depois.(md|png|jpg|webp|webm)   ← after
 ```
 
-**1. Crie o `SKILL.md`** com o frontmatter. O `name` é igual ao nome da pasta (minúsculas, números e hífens) e vira a URL `/skills/<nome>`.
+The showcase file names (`pagina`, `antes`, `depois`) are in Portuguese and must be kept as they are.
+
+**1. Create `SKILL.md`** with the frontmatter. The `name` matches the folder name (lowercase letters, numbers and hyphens) and becomes the URL `/skills/<name>`.
 
 ```md
 ---
-name: nelcota-exemplo
-description: O que a skill faz e quando o agente deve usá-la.
+name: nelcota-example
+description: What the skill does and when the agent should use it.
 ---
 ```
 
-**2. (Opcional) Dê à página um título em linguagem simples** com `showcase/pagina.md`:
+**2. (Optional) Give the page a plain-language title** with `showcase/pagina.md`:
 
 ```md
 ---
-headline: Peça uma barra lateral. Ela já sai alinhada.
-summary: Esta skill ensina o seu assistente de IA a montar a barra lateral de um app.
+headline: Ask for a sidebar. It comes out aligned.
+summary: This skill teaches your AI assistant to build an app sidebar.
 ---
 ```
 
-**3. (Opcional) Adicione exemplos de antes e depois**, cada um numa pasta com `showcase.md`:
+**3. (Optional) Add before-and-after examples**, each in its own folder with a `showcase.md`:
 
 ```md
 ---
-title: Sidebar aberta
-prompt: Cria a sidebar de um app de gestão de tarefas…
+title: Expanded sidebar
+prompt: Create the sidebar for a task management app…
 ---
 ```
 
-| Arquivos     | Como aparece                                          |
-| ------------ | ----------------------------------------------------- |
-| Duas imagens | Slider de comparação                                  |
-| Dois `.webm` | Vídeos lado a lado, sem som                           |
-| Dois `.md`   | Dois painéis, com o resultado da skill sendo digitado |
+| Files       | How it shows up                                     |
+| ----------- | --------------------------------------------------- |
+| Two images  | Comparison slider                                   |
+| Two `.webm` | Side-by-side videos, muted                          |
+| Two `.md`   | Two panels, with the skill's result being typed out |
 
-**4. Valide:**
+**4. Validate:**
 
 ```sh
 bun run validate:skills
 ```
 
-Se faltar algo, a mensagem diz o arquivo e o campo.
+If something is missing, the message names the file and the field.
 
 > [!IMPORTANT]
-> Os exemplos precisam ser **reais**: o mesmo prompt rodado sem e com a skill. Nunca um resultado inventado.
+> Examples must be **real**: the same prompt run without and with the skill. Never a made-up result.
 
-## ✦ Como funciona
+## ✦ How it works
 
 ```mermaid
 flowchart LR
-    A["skills/"] --> B["src/core<br/>lê, valida e empacota"]
-    B --> C["tools/skills<br/>.zip e imagens"]
-    B --> D["server functions<br/>estáticas"]
-    D --> E["prerender<br/>de todas as rotas"]
+    A["skills/"] --> B["src/core<br/>reads, validates and bundles"]
+    B --> C["tools/skills<br/>.zip and images"]
+    B --> D["static<br/>server functions"]
+    D --> E["prerender<br/>of every route"]
     C --> F["dist/client"]
     E --> F
     F --> G["Caddy"]
 ```
 
-- **`src/core`** é TypeScript puro: não conhece React nem o roteador, e é usado tanto pelo site quanto pelos scripts de build.
-- **`src/modules`** é organizado por funcionalidade: `catalog`, `skill`, `showcase` e `download`.
-- **`src/routes`** só declara o `loader` e renderiza. Os dados são resolvidos no build, e o markdown é renderizado no build, nunca no navegador.
+- **`src/core`** is plain TypeScript: it knows nothing about React or the router, and is used by both the site and the build scripts.
+- **`src/modules`** is organized by feature: `catalog`, `skill`, `showcase` and `download`.
+- **`src/routes`** only declares the `loader` and renders. Data is resolved at build time, and markdown is rendered at build time, never in the browser.
 
 ```
 routes → modules → core
@@ -180,37 +184,37 @@ routes → modules → core
          shared
 ```
 
-A direção das dependências é garantida pelo Oxlint e pelo `check:structure`. As regras completas de código, nomenclatura e design estão no [`CLAUDE.md`](CLAUDE.md).
+The dependency direction is enforced by Oxlint and `check:structure`. The full code, naming and design rules are in [`CLAUDE.md`](CLAUDE.md) (in Portuguese).
 
 ## ✦ Design
 
-Tema escuro, tipografia **Geist** e **Geist Mono**, e todos os valores vindos de tokens em [`src/styles/tokens.css`](src/styles/tokens.css). O lado "sem a skill" usa tons neutros; o lado "com a skill" ganha o destaque em menta.
+Dark theme, **Geist** and **Geist Mono** type, and every value taken from the tokens in [`src/styles/tokens.css`](src/styles/tokens.css). The "without the skill" side uses neutral tones; the "with the skill" side gets the mint highlight.
 
-Todas as animações respeitam `prefers-reduced-motion`, e o slider, as abas e o menu funcionam com mouse, toque e teclado.
+Every animation respects `prefers-reduced-motion`, and the slider, tabs and menu work with mouse, touch and keyboard.
 
 ## ✦ Deploy
 
-A imagem em [`infra/Dockerfile`](infra/Dockerfile) é multi-stage: o `oven/bun` gera o build e o `caddy:alpine` serve `dist/client` na porta 80, com cache longo para assets com hash e sem cache para HTML.
+The image in [`infra/Dockerfile`](infra/Dockerfile) is multi-stage: `oven/bun` builds the site and `caddy:alpine` serves `dist/client` on port 80, with long caching for hashed assets and no caching for HTML.
 
-**No Dokploy**
+**On Dokploy**
 
-| Campo               | Valor              |
+| Field               | Value              |
 | ------------------- | ------------------ |
 | Build Type          | `Dockerfile`       |
 | Docker File         | `infra/Dockerfile` |
 | Docker Context Path | `.`                |
-| Porta               | `80`               |
+| Port                | `80`               |
 
-**Localmente**
+**Locally**
 
 ```sh
 docker build -f infra/Dockerfile -t nelcota-skills .
 docker run --rm -p 8080:80 nelcota-skills
 ```
 
-## ✦ Atualizações
+## ✦ Updates
 
-O projeto usa sempre a versão mais recente de tudo, não LTS. O Renovate abre as atualizações; para atualizar à mão:
+The project always uses the latest version of everything, not LTS. Renovate opens the updates; to update by hand:
 
 ```sh
 bun update --latest
@@ -221,5 +225,5 @@ bun run build
 <br />
 
 <div align="center">
-<sub>Feito por <a href="https://skills.nelcota.com">Nelcota</a></sub>
+<sub>Made by <a href="https://skills.nelcota.com">Nelcota</a></sub>
 </div>
