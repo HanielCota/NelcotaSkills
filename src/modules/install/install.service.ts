@@ -31,17 +31,24 @@ const MEGABYTE = KILOBYTE * 1024
 
 type SizeUnit = 'bytes' | 'kilobytes' | 'megabytes'
 
-/** Splits a byte count into a rounded value and the unit to show it in. */
+const roundToTenth = (value: number) => Math.round(value * 10) / 10
+
+/**
+ * Splits a byte count into a rounded value and the unit to show it in. The unit is chosen after
+ * rounding, so 1,048,575 bytes reads "1 MB" and not "1.024 kB".
+ */
 export const measureSize = (bytes: number): { value: number; unit: SizeUnit } => {
   if (!Number.isFinite(bytes) || bytes < 0) return { value: 0, unit: 'bytes' }
 
-  if (bytes < KILOBYTE) return { value: Math.round(bytes), unit: 'bytes' }
+  const wholeBytes = Math.round(bytes)
 
-  if (bytes < MEGABYTE) {
-    return { value: Math.round((bytes / KILOBYTE) * 10) / 10, unit: 'kilobytes' }
-  }
+  if (wholeBytes < KILOBYTE) return { value: wholeBytes, unit: 'bytes' }
 
-  return { value: Math.round((bytes / MEGABYTE) * 10) / 10, unit: 'megabytes' }
+  const kilobytes = roundToTenth(bytes / KILOBYTE)
+
+  if (kilobytes < KILOBYTE) return { value: kilobytes, unit: 'kilobytes' }
+
+  return { value: roundToTenth(bytes / MEGABYTE), unit: 'megabytes' }
 }
 
 /** The browser writes the number and its unit the Brazilian way, such as "1,5 kB". */

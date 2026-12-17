@@ -56,6 +56,15 @@ const readSide = async (example: Example, base: string): Promise<Result<Showcase
   return ok({ kind: 'image', file, source, extension: image, size })
 }
 
+/** Text, picture or recording: the page lays out both sides of an example the same way. */
+const mediaOf = (side: ShowcaseSide) => {
+  if (side.kind === 'markdown') return 'markdown'
+
+  if (side.extension === 'webm') return 'video'
+
+  return 'image'
+}
+
 const isValidSlug = (slug: string) => {
   return slug.length <= MAX_SLUG_LENGTH && SLUG_PATTERN.test(slug)
 }
@@ -85,6 +94,15 @@ const readExample = async (example: Example, slug: string): Promise<Result<Showc
   )
 
   if (!header.ok || !before.ok || !after.ok) return failMany(issues)
+
+  if (mediaOf(before.value) !== mediaOf(after.value)) {
+    return failMany([
+      {
+        path: example.label,
+        message: 'antes and depois must be the same kind: both text, pictures or recordings',
+      },
+    ])
+  }
 
   return ok({ slug, ...header.value.data, before: before.value, after: after.value })
 }
