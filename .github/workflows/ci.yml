@@ -67,3 +67,47 @@ jobs:
           printf '%s\n' "$headers" | grep -qi '^cross-origin-opener-policy: same-origin'
           printf '%s\n' "$headers" | grep -qi '^cross-origin-resource-policy: same-origin'
           printf '%s\n' "$headers" | grep -qi '^strict-transport-security: max-age=31536000'
+
+  # Production only gets a commit that passed every check above. Dokploy's own autodeploy is off.
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to Dokploy and wait for the result
+        env:
+          DOKPLOY_URL: ${{ vars.DOKPLOY_URL }}
+          DOKPLOY_APPLICATION_ID: ${{ vars.DOKPLOY_APPLICATION_ID }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          api() { curl --fail-with-body -sS -H "x-api-key: $DOKPLOY_API_KEY" -H 'Content-Type: application/json' "$@"; }
+          latest() { api "$DOKPLOY_URL/api/deployment.all?applicationId=$DOKPLOY_APPLICATION_ID" | jq -c 'sort_by(.createdAt) | last // {}'; }
+
+          previous="$(latest | jq -r '.deploymentId // ""')"
+          title="$(printf '%s' "$COMMIT_MESSAGE" | head -n 1 | cut -c 1-100)"
+          api -X POST "$DOKPLOY_URL/api/application.deploy" \
+            -d "$(jq -n --arg id "$DOKPLOY_APPLICATION_ID" --arg title "$title" --arg sha "$GITHUB_SHA" \
+              '{applicationId: $id, title: $title, description: ("CI " + $sha)}')" > /dev/null
+
+          deadline=$((SECONDS + 720))
+          while (( SECONDS < deadline )); do
+            sleep 10
+            deployment="$(latest)"
+            if [ "$(jq -r '.deploymentId // ""' <<< "$deployment")" = "$previous" ]; then continue; fi
+
+            status="$(jq -r '.status' <<< "$deployment")"
+            echo "Deployment status: $status"
+            if [ "$status" = done ]; then exit 0; fi
+            if [ "$status" = error ]; then
+              jq -r '.errorMessage // "Dokploy reported an error: see the deployment log in Dokploy."' <<< "$deployment"
+              exit 1
+            fi
+          done
+
+          echo 'Timed out waiting for the Dokploy deployment.'
+          exit 1
