@@ -87,15 +87,13 @@ export const HeroPreview = () => {
       aria-label={t('preview.label')}
       className="mx-auto max-w-5xl animate-rise rounded-window border border-border bg-surface p-2 shadow-[0_40px_80px_-40px_var(--color-bg)] [animation-delay:320ms]"
     >
-      <div className="art rounded-field p-3 sm:p-8">
-        <div className="overflow-hidden rounded-field border border-primary/12 bg-panel text-left">
-          <Chrome />
+      <div className="overflow-hidden rounded-field border border-primary/12 bg-panel text-left">
+        <Chrome />
 
-          <div className="flex min-h-72">
-            <Tree />
+        <div className="flex min-h-72">
+          <Tree />
 
-            <FileBody />
-          </div>
+          <FileBody />
         </div>
       </div>
     </figure>
