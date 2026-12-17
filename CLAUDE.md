@@ -1,89 +1,89 @@
 # NelcotaSkills
 
-Site que exibe as skills do Claude deste repositório, com página própria para cada skill, download em `.zip` e demonstração animada de **antes e depois** de usar a skill.
+Site that shows the Claude skills in this repository, with a page for each skill, a `.zip` download and an animated **before and after** demo of using the skill.
 
-O site é gerado de forma **estática** (prerender de todas as rotas no build) e roda num container Caddy numa VPS via Dokploy.
+The site is generated **statically** (every route is prerendered at build time) and runs in a Caddy container on a VPS through Dokploy.
 
 ---
 
 ## Stack
 
-- **TanStack Start** (React) com **TanStack Router**, file-based routing e prerender estático
-- **React 19.3+** (o `<ViewTransition>` dele não é usado: veja Animações)
-- **Vite 8** (Rolldown + Oxc) como build
-- **Tailwind CSS** (versão mais recente), com os tokens do design system em `@theme`
-- **TypeScript 7** (compilador nativo) em modo estrito, e **somente TypeScript** (veja abaixo)
-- **Bun** como runtime e gerenciador de pacotes
-- **Toolchain Oxc** para tudo que ela cobre:
-  - **Oxlint** para lint, com regras type-aware e plugins de React (`oxlint.config.ts`), e o **better-tailwindcss** pelo `jsPlugins` para as classes do Tailwind: forma canônica do próprio Tailwind, classe desconhecida, em conflito, repetida ou obsoleta, com correção no `lint:fix`
-  - **Oxfmt** para formatação, ordenação de imports e de classes Tailwind (`oxfmt.config.ts`)
-- **Bun Test** + Testing Library (DOM do happy-dom) para testes
-- Tooling de qualidade herdado da NelcotaEnterprise em `tools/`: plugin próprio do Oxlint (`tools/quality`), verificador de estrutura + Knip (`tools/structure`), React Doctor e typecheck com **tsrs** e **tsc** nos três perfis do TypeScript
-- **Solar Icons** (`@solar-icons/react`, estilo linear, um import por ícone) só pelo componente `Icon` de `src/shared/ui`
-- **Caddy** servindo o build em produção
+- **TanStack Start** (React) with **TanStack Router**, file-based routing and static prerendering
+- **React 19.3+** (its `<ViewTransition>` is not used: see Animations)
+- **Vite 8** (Rolldown + Oxc) as the build tool
+- **Tailwind CSS** (latest version), with the design system tokens in `@theme`
+- **TypeScript 7** (native compiler) in strict mode, and **TypeScript only** (see below)
+- **Bun** as runtime and package manager
+- **Oxc toolchain** for everything it covers:
+  - **Oxlint** for linting, with type-aware rules and React plugins (`oxlint.config.ts`), and **better-tailwindcss** through `jsPlugins` for Tailwind classes: Tailwind's own canonical form, unknown, conflicting, duplicate or deprecated classes, fixed by `lint:fix`
+  - **Oxfmt** for formatting, import sorting and Tailwind class sorting (`oxfmt.config.ts`)
+- **Bun Test** + Testing Library (happy-dom DOM) for tests
+- Quality tooling inherited from NelcotaEnterprise in `tools/`: our own Oxlint plugin (`tools/quality`), structure checker + Knip (`tools/structure`), React Doctor and typecheck with **tsrs** and **tsc** across the three TypeScript profiles
+- **Solar Icons** (`@solar-icons/react`, linear style, one import per icon) only through the `Icon` component in `src/shared/ui`
+- **Caddy** serving the build in production
 
-Use sempre `bun` / `bunx`. Nunca use npm, pnpm ou yarn, nem crie outro lockfile além do `bun.lock`.
+Always use `bun` / `bunx`. Never use npm, pnpm or yarn, and never create a lockfile other than `bun.lock`.
 
-Não adicione ESLint, Prettier, Biome, Babel, esbuild, Next.js, Redux, styled-components nem bibliotecas de UI prontas. Plugin no formato do ESLint carregado pelo `jsPlugins` do Oxlint (como o `better-tailwindcss`) é permitido: roda dentro do Oxlint, sem o ESLint. Se algo da stack não cobrir um caso, pergunte antes de trazer outra ferramenta.
-
----
-
-## Versões: sempre a mais recente
-
-Este projeto usa **a versão mais recente de tudo**, não LTS.
-
-- Ao instalar ou atualizar, use sempre a última versão estável publicada (`bun add <pacote>@latest`). Nunca escolha uma versão mais antiga por "segurança".
-- Antes de adicionar uma dependência ou escrever config, **confira a versão atual e a documentação atual** dela. Não confie em memória: APIs e nomes de opções mudam.
-- Node: versão **Current** mais recente (não LTS), também na máquina e no CI.
-- Imagens Docker: `caddy:alpine` e, no build, `oven/bun` na mesma versão de `engines.bun` do `package.json` (o Renovate sobe as duas juntas).
-- Patches de tipos de dependências ficam em `patches/` (necessários com `skipLibCheck: false`). Ao atualizar, confira se ainda se aplicam.
-- `bun.lock` versionado, para o build ser reproduzível entre atualizações.
-- Para atualizar tudo: `bun update --latest`, depois `bun run check` e `bun run build`.
-- Se uma versão nova quebrar algo, corrija o código para a versão nova. Só faça downgrade se for impossível, e explique o motivo.
-- Nunca use `@ts-ignore`, flags legadas ou APIs marcadas como deprecated para contornar uma atualização.
+Do not add ESLint, Prettier, Biome, Babel, esbuild, Next.js, Redux, styled-components or ready-made UI libraries. An ESLint-format plugin loaded through Oxlint's `jsPlugins` (like `better-tailwindcss`) is allowed: it runs inside Oxlint, without ESLint. If something in the stack does not cover a case, ask before bringing in another tool.
 
 ---
 
-## Somente TypeScript
+## Versions: always the latest
 
-- **Nenhum arquivo `.js`, `.jsx`, `.mjs` ou `.cjs`** no repositório. Código é `.ts` ou `.tsx`.
-- Configs em TS: `vite.config.ts`, `oxlint.config.ts`, `oxfmt.config.ts`, `knip.config.ts`. O plugin do Oxlint também é TS (`tools/quality/quality-plugin.ts`).
-- JSON só onde a ferramenta exige: `package.json`, `tsconfig*.json`, `doctor.config.json`, `renovate.json` e o catálogo de textos `src/shared/i18n/pt-BR.json`.
-- `tsconfig` com `allowJs: false`.
-- Scripts rodam direto com `bun`, sem etapa de compilação.
+This project uses **the latest version of everything**, not LTS.
+
+- When installing or updating, always use the latest published stable version (`bun add <package>@latest`). Never pick an older version "to be safe".
+- Before adding a dependency or writing config, **check its current version and current documentation**. Do not rely on memory: APIs and option names change.
+- Node: the latest **Current** version (not LTS), on the machine and in CI too.
+- Docker images: `caddy:alpine` and, for the build, `oven/bun` at the same version as `engines.bun` in `package.json` (Renovate bumps both together).
+- Type patches for dependencies live in `patches/` (needed with `skipLibCheck: false`). When updating, check whether they still apply.
+- `bun.lock` is versioned, so the build is reproducible across updates.
+- To update everything: `bun update --latest`, then `bun run check` and `bun run build`.
+- If a new version breaks something, fix the code for the new version. Only downgrade if it is impossible, and explain why.
+- Never use `@ts-ignore`, legacy flags or APIs marked as deprecated to work around an update.
 
 ---
 
-## Estrutura
+## TypeScript only
 
-Projeto único (sem monorepo). Só existe um app, então `apps/` e `packages/` seriam peso sem benefício.
+- **No `.js`, `.jsx`, `.mjs` or `.cjs` files** in the repository. Code is `.ts` or `.tsx`.
+- Configs in TS: `vite.config.ts`, `oxlint.config.ts`, `oxfmt.config.ts`, `knip.config.ts`. The Oxlint plugin is TS too (`tools/quality/quality-plugin.ts`).
+- JSON only where the tool requires it: `package.json`, `tsconfig*.json`, `doctor.config.json`, `renovate.json` and the text catalog `src/shared/i18n/pt-BR.json`.
+- `tsconfig` with `allowJs: false`.
+- Scripts run directly with `bun`, with no compile step.
+
+---
+
+## Structure
+
+Single project (no monorepo). There is only one app, so `apps/` and `packages/` would be weight with no benefit.
 
 ```
-skills/                       ← só conteúdo, nenhum código
-  <nome-da-skill>/
+skills/                       ← content only, no code
+  <skill-name>/
     SKILL.md
-    showcase/                 ← opcional, nunca entra no .zip
-      pagina.md               ← opcional: headline e summary da página
-      <exemplo>/
+    showcase/                 ← optional, never goes into the .zip
+      pagina.md               ← optional: page headline and summary
+      <example>/
         showcase.md           ← frontmatter: title, prompt
-        antes.md | antes.png
-        depois.md | depois.png
+        antes.md | antes.png      (before)
+        depois.md | depois.png    (after)
 
 src/
-  core/                       ← domínio puro: ler, validar, empacotar skills
+  core/                       ← pure domain: read, validate, bundle skills
     parse/  validate/  read/  bundle/  render/  result/  skill/
-    __fixtures__/             ← skills de teste (nunca em skills/)
+    __fixtures__/             ← test skills (never in skills/)
     index.ts
-  modules/                    ← funcionalidades do site
-    catalog/                  ← listagem, cards, busca
-    skill/                    ← página da skill
-    showcase/                 ← antes/depois, slider, toggle, digitação
-    download/                 ← geração e link dos .zip
+  modules/                    ← site features
+    catalog/                  ← listing, cards, search
+    skill/                    ← skill page
+    showcase/                 ← before/after, slider, toggle, typing
+    download/                 ← .zip generation and links
   shared/
-    ui/                       ← componentes base (ícone, cabeçalho, HTML confiável)
-    motion/                   ← utilitários de animação + reduced motion
+    ui/                       ← base components (icon, header, trusted HTML)
+    motion/                   ← animation utilities + reduced motion
     i18n/                     ← pt-BR.json + t()
-  routes/                     ← rotas do TanStack Router, finas
+  routes/                     ← TanStack Router routes, thin
     __root.tsx
     index.tsx
     skills.$name.tsx
@@ -93,10 +93,10 @@ src/
   router.tsx
 
 tools/
-  skills/                     ← validate-skills.ts e build-bundles.ts (importam de #core)
-  quality/                    ← plugin do Oxlint, testes das regras, typecheck
-  structure/                  ← onde cada arquivo pode ficar
-  testing/                    ← DOM dos testes e servidor estático do preview
+  skills/                     ← validate-skills.ts and build-bundles.ts (import from #core)
+  quality/                    ← Oxlint plugin, rule tests, typecheck
+  structure/                  ← where each file may live
+  testing/                    ← test DOM and the preview static server
 
 public/
 infra/
@@ -112,22 +112,22 @@ package.json
 bun.lock
 ```
 
-### Responsabilidades
+### Responsibilities
 
-- `skills/` é só conteúdo. Adicionar uma skill nunca deve exigir mudar código.
-- `src/core` **não conhece React, TanStack Router/Start nem UI**. É TypeScript puro, testável isolado, usado pelo site e por `tools/skills/`.
-- `src/modules` é organizado **por funcionalidade**, não por tipo de arquivo.
-- `src/routes` não tem lógica. A rota declara o `loader`, chama o módulo e renderiza componentes do módulo.
+- `skills/` is content only. Adding a skill must never require changing code.
+- `src/core` **knows nothing about React, TanStack Router/Start or UI**. It is pure TypeScript, testable in isolation, used by the site and by `tools/skills/`.
+- `src/modules` is organized **by feature**, not by file type.
+- `src/routes` has no logic. A route declares the `loader`, calls the module and renders the module's components.
 
-### Dados
+### Data
 
-- Leitura de arquivos acontece **só no servidor/build**. A server function (`createServerFn` com `.validator(schema)`) fica em `<modulo>.operations.ts` e importa direto `server/<modulo>.server.ts`, que chama o `core`: o compilador do Start troca o `handler` por uma chamada no navegador e tira esse import do bundle do cliente.
-- `SKILLS_DIR=src/core/__fixtures__/valid bun run build` gera o site com as skills de teste, útil enquanto `skills/` está vazia.
-- Como o site é estático, prefira as **static server functions** do TanStack Start, para que os dados sejam resolvidos no build.
-- Rotas carregam dados pelo `loader` e leem com `Route.useLoaderData()`. Nada de `useEffect` para buscar dados.
-- Todas as rotas são prerenderizadas, incluindo `/skills/<name>` para cada skill encontrada.
+- File reading happens **only on the server/at build time**. The server function (`createServerFn` with `.validator(schema)`) lives in `<module>.operations.ts` and imports `server/<module>.server.ts` directly, which calls `core`: the Start compiler replaces the `handler` with a call in the browser and removes that import from the client bundle.
+- `SKILLS_DIR=src/core/__fixtures__/valid bun run build` builds the site with the test skills, useful while `skills/` is empty.
+- Since the site is static, prefer TanStack Start's **static server functions**, so data is resolved at build time.
+- Routes load data through the `loader` and read it with `Route.useLoaderData()`. No `useEffect` to fetch data.
+- Every route is prerendered, including `/skills/<name>` for every skill found.
 
-### Direção das dependências
+### Dependency direction
 
 ```
 routes → modules → core
@@ -135,18 +135,18 @@ routes → modules → core
          shared
 ```
 
-- `core` não importa nada de `modules`, `shared`, `routes`, `react` nem do React, Router ou Start do TanStack (`@tanstack/react-*`, `router-*`, `start-*`). O TanStack Markdown e o Highlight não têm framework e podem ser usados.
-- `shared` não importa de `modules`.
-- Um módulo só importa outro pelo `index.ts`.
-- Código `.server.ts` nunca é importado por componente diretamente, só via server function.
-- Código do navegador não importa `node:*`, `bun`, `fflate` nem valores de `#core` (só tipos).
-- Markdown vira HTML no build com o **TanStack Markdown** (`src/core/render/markdown.ts`), e os blocos de código ganham cor com o **TanStack Highlight** (`src/core/render/highlight.ts`): classes `th-*`, coloridas com os tokens em `global.css`. O frontmatter usa o `Bun.YAML`, lido do runtime em `src/core/runtime/bun-parsers.ts`: importar de `'bun'` dentro de `src/` traz tipos que brigam com os do Vite.
+- `core` imports nothing from `modules`, `shared`, `routes`, `react` or from TanStack's React, Router or Start (`@tanstack/react-*`, `router-*`, `start-*`). TanStack Markdown and Highlight are framework-free and may be used.
+- `shared` does not import from `modules`.
+- A module only imports another through its `index.ts`.
+- `.server.ts` code is never imported by a component directly, only through a server function.
+- Browser code does not import `node:*`, `bun`, `fflate` or values from `#core` (types only).
+- Markdown becomes HTML at build time with **TanStack Markdown** (`src/core/render/markdown.ts`), and code blocks are colored with **TanStack Highlight** (`src/core/render/highlight.ts`): `th-*` classes, colored with the tokens in `global.css`. Frontmatter uses `Bun.YAML`, read from the runtime in `src/core/runtime/bun-parsers.ts`: importing from `'bun'` inside `src/` brings types that clash with Vite's.
 
-Essas regras são garantidas no `oxlint.config.ts` com `no-restricted-imports` (só o `.operations.ts` importa um módulo de `server/`) e, no build, pela proteção de imports do Start (`importProtection` no `vite.config.ts`), que falha se um `*.server.*` ou `server/` chegar ao navegador. O `bun run check:structure` confere onde cada arquivo pode ficar.
+These rules are enforced in `oxlint.config.ts` with `no-restricted-imports` (only `.operations.ts` imports a module from `server/`) and, at build time, by Start's import protection (`importProtection` in `vite.config.ts`), which fails if a `*.server.*` or `server/` file reaches the browser. `bun run check:structure` checks where each file may live.
 
 ### Imports
 
-Use **subpath imports** nativos (campo `imports` do `package.json`), nunca caminhos relativos longos (`../../..`):
+Use native **subpath imports** (the `imports` field in `package.json`), never long relative paths (`../../..`):
 
 ```json
 "imports": {
@@ -162,76 +162,76 @@ import { ShowcaseSection } from '#modules/showcase'
 import { t } from '#shared/i18n'
 ```
 
-Import relativo só dentro do próprio módulo.
+Relative imports only within the module itself.
 
 ---
 
-## Nomenclatura
+## Naming
 
-| O quê | Padrão | Exemplo |
+| What | Pattern | Example |
 |---|---|---|
-| Pastas | kebab-case, substantivo no singular | `showcase/`, `skill/` |
-| Arquivos `.ts` | kebab-case + sufixo de papel | `showcase.service.ts` |
-| Componentes | arquivo kebab-case `.tsx`, componente PascalCase | `compare-slider.tsx` → `CompareSlider` |
-| Hooks | arquivo e nome com `use` | `use-reduced-motion.ts` → `useReducedMotion` |
-| Rotas | convenção do TanStack Router | `skills.$name.tsx` |
-| Testes | ao lado do arquivo, `.test.ts(x)` | `showcase.service.test.ts` |
-| Funções | camelCase, verbo primeiro | `findShowcase`, `parseSkill` |
-| Tipos | PascalCase, sem prefixo `I` | `Skill`, `Showcase` |
-| Props | `<Componente>Props` | `CompareSliderProps` |
-| Constantes globais | SCREAMING_SNAKE_CASE | `MAX_EXAMPLES` |
-| Booleanos | `is`, `has`, `should` | `hasShowcase` |
+| Folders | kebab-case, singular noun | `showcase/`, `skill/` |
+| `.ts` files | kebab-case + role suffix | `showcase.service.ts` |
+| Components | kebab-case `.tsx` file, PascalCase component | `compare-slider.tsx` → `CompareSlider` |
+| Hooks | file and name with `use` | `use-reduced-motion.ts` → `useReducedMotion` |
+| Routes | TanStack Router convention | `skills.$name.tsx` |
+| Tests | next to the file, `.test.ts(x)` | `showcase.service.test.ts` |
+| Functions | camelCase, verb first | `findShowcase`, `parseSkill` |
+| Types | PascalCase, no `I` prefix | `Skill`, `Showcase` |
+| Props | `<Component>Props` | `CompareSliderProps` |
+| Global constants | SCREAMING_SNAKE_CASE | `MAX_EXAMPLES` |
+| Booleans | `is`, `has`, `should` | `hasShowcase` |
 
-Sufixos de papel: `.service.ts` (lógica pura), `.operations.ts` (server functions), `server/*.server.ts` (código privado do build), `.schema.ts` (validação), `.types.ts` (tipos), `.test.ts` (teste).
+Role suffixes: `.service.ts` (pure logic), `.operations.ts` (server functions), `server/*.server.ts` (private build code), `.schema.ts` (validation), `.types.ts` (types), `.test.ts` (test).
 
 ---
 
-## Módulos
+## Modules
 
-Cada módulo segue a mesma anatomia:
+Every module has the same anatomy:
 
 ```
-modules/<modulo>/
+modules/<module>/
   components/
-    <componente>.tsx
-    <componente>.test.tsx
+    <component>.tsx
+    <component>.test.tsx
   hooks/
-  <modulo>.schema.ts
-  <modulo>.service.ts
-  <modulo>.service.test.ts
-  <modulo>.operations.ts     ← createServerFn
+  <module>.schema.ts
+  <module>.service.ts
+  <module>.service.test.ts
+  <module>.operations.ts     ← createServerFn
   server/
-    <modulo>.server.ts      ← lê arquivos, chama o core
-  <modulo>.types.ts
-  index.ts                  ← API pública do módulo
+    <module>.server.ts      ← reads files, calls core
+  <module>.types.ts
+  index.ts                  ← the module's public API
 ```
 
-- `index.ts` exporta só o que outros precisam. O resto é interno.
-- Lógica em `*.service.ts`, como funções puras. Componentes só apresentam.
-- Antes de criar um módulo novo, veja se a funcionalidade cabe num existente.
+- `index.ts` exports only what others need. The rest is internal.
+- Logic goes in `*.service.ts`, as pure functions. Components only present.
+- Before creating a new module, check whether the feature fits an existing one.
 
 ---
 
-## Estilo de código
+## Code style
 
-### Obrigatório
+### Required
 
-- **Nunca use `else`.** Use guard clauses e early return.
-- **Null checks explícitos** antes de usar qualquer valor opcional.
-- **Early return** para todo caso inválido ou vazio, no topo da função ou do componente.
-- **Linha em branco** separando guardas, lógica e retorno.
-- Funções de serviço **não lançam erro em caso esperado**: retornam `null` ou um `Result`. `throw` só para erro realmente inesperado.
-- **Código em inglês** (nomes, comentários, testes, logs). **Texto para o usuário em pt-BR**, sempre do catálogo `src/shared/i18n/pt-BR.json` via `t()`. A regra `quality/no-ui-literals` barra texto solto no JSX.
-- `curly` em modo `multi-line`: guarda de uma linha pode ficar sem chaves; o resto, com chaves.
-- Limites do lint: 300 linhas por arquivo, 50 por função, complexidade 8, aninhamento 3, 4 parâmetros, JSX com profundidade 5.
-- **Named exports** sempre. `default export` só onde a ferramenta exige (configs).
-- Funções pequenas, com nomes que dizem o que fazem, sempre como `const fn = () => {}` (regra `func-style`).
-- Sem asserção que estreita o tipo (`value as Foo`): estreite com um type guard (`value is Foo`).
-- Sem `any`. Use `unknown` e estreite o tipo.
-- Sem ternário aninhado.
-- `import type` para importar apenas tipos.
+- **Never use `else`.** Use guard clauses and early return.
+- **Explicit null checks** before using any optional value.
+- **Early return** for every invalid or empty case, at the top of the function or component.
+- **Blank line** separating guards, logic and return.
+- Service functions **do not throw on expected cases**: they return `null` or a `Result`. `throw` only for truly unexpected errors.
+- **Code in English** (names, comments, tests, logs). **User-facing text in pt-BR**, always from the catalog `src/shared/i18n/pt-BR.json` via `t()`. The `quality/no-ui-literals` rule blocks loose text in JSX.
+- `curly` in `multi-line` mode: a one-line guard may go without braces; everything else gets braces.
+- Lint limits: 300 lines per file, 50 per function, complexity 8, nesting 3, 4 parameters, JSX depth 5.
+- **Named exports** always. `default export` only where the tool requires it (configs).
+- Small functions with names that say what they do, always as `const fn = () => {}` (the `func-style` rule).
+- No type-narrowing assertions (`value as Foo`): narrow with a type guard (`value is Foo`).
+- No `any`. Use `unknown` and narrow the type.
+- No nested ternaries.
+- `import type` for type-only imports.
 
-### Exemplo
+### Example
 
 ```ts
 export const findShowcase = (skill: Skill): Showcase | null => {
@@ -257,10 +257,10 @@ export const findShowcase = (skill: Skill): Showcase | null => {
 }
 ```
 
-### Errado
+### Wrong
 
 ```ts
-// ❌ else, aninhamento, sem null check
+// ❌ else, nesting, no null check
 export const findShowcase = (skill: Skill) => {
   if (skill.showcase) {
     const entry = skill.showcase[0]
@@ -277,11 +277,11 @@ export const findShowcase = (skill: Skill) => {
 
 ### React
 
-- Só componentes de função, tipados com `type <Componente>Props`.
-- Early return também em componente: sem dado, retorne `null` ou o estado vazio no topo.
-- Nada de `useEffect` para derivar estado ou buscar dados. Derive no render; busque no `loader`.
-- Lógica de interação reutilizável vira hook em `hooks/`.
-- Acessibilidade não é opcional: HTML semântico, `aria-*` onde preciso, tudo operável por teclado.
+- Function components only, typed with `type <Component>Props`.
+- Early return in components too: with no data, return `null` or the empty state at the top.
+- No `useEffect` to derive state or fetch data. Derive during render; fetch in the `loader`.
+- Reusable interaction logic becomes a hook in `hooks/`.
+- Accessibility is not optional: semantic HTML, `aria-*` where needed, everything keyboard-operable.
 
 ```tsx
 type SkillCardProps = {
@@ -309,7 +309,7 @@ export const SkillCard = ({ skill }: SkillCardProps) => {
 
 ### TypeScript
 
-`tsconfig.json` com, no mínimo:
+`tsconfig.json` with, at minimum:
 
 - `strict: true`
 - `noUncheckedIndexedAccess: true`
@@ -320,150 +320,150 @@ export const SkillCard = ({ skill }: SkillCardProps) => {
 
 ### Oxlint
 
-Manter ligadas, no mínimo:
+Keep on, at minimum:
 
 - `no-else-return`, `curly`, `eqeqeq`, `no-nested-ternary`
 - `typescript/no-explicit-any`, `typescript/consistent-type-imports`
-- plugins `react`, `react-hooks` e `jsx-a11y`
-- `no-restricted-imports` garantindo a direção das dependências
-- as regras type-aware e `options.typeCheck`, que mostra os erros do TypeScript junto do lint
+- the `react`, `react-hooks` and `jsx-a11y` plugins
+- `no-restricted-imports` enforcing the dependency direction
+- the type-aware rules and `options.typeCheck`, which shows TypeScript errors alongside lint
 
-A categoria `correctness` já liga as regras básicas: liste no config só a regra que está fora dela ou que precisa de opções.
+The `correctness` category already turns on the basic rules: list in the config only rules outside it or that need options.
 
-Não desligue regra com comentário sem explicar o motivo na mesma linha.
+Do not disable a rule with a comment without explaining why on the same line.
 
-As regras do plugin `quality` têm testes de unidade com o `RuleTester` do Oxlint (`tools/quality/quality-rules.test.ts`); o `test:rules` confere as mesmas amostras pelo config inteiro.
+The `quality` plugin rules have unit tests with Oxlint's `RuleTester` (`tools/quality/quality-rules.test.ts`); `test:rules` checks the same samples through the whole config.
 
 ---
 
 ## Design
 
-**Tema escuro apenas.** Os tokens ficam em `src/styles/tokens.css`, no `@theme` do Tailwind. Use somente eles: nada de cor, tamanho ou fonte solta no código.
+**Dark theme only.** Tokens live in `src/styles/tokens.css`, in Tailwind's `@theme`. Use only them: no loose color, size or font in code.
 
-### Tipografia: Geist
+### Typography: Geist
 
-Geist para a interface e Geist Mono para códigos, hex, nomes de arquivo e trechos técnicos.
+Geist for the interface and Geist Mono for code, hex values, file names and technical snippets.
 
-| Token | Tamanho | Peso | Uso |
+| Token | Size | Weight | Use |
 |---|---|---|---|
-| `title` | 64px | 300 | títulos de página (fluido com `clamp` no mobile) |
-| `heading` | 38px | 400 | títulos de seção (fluido no mobile) |
-| `headline` | 20px | 400 | títulos de card |
-| `subtitle` | 24px | 400 | subtítulos |
-| `body` | 15–16px | 300 | texto corrido, line-height 1.5 |
-| `label` | 14px | 400 | rótulos, metadados, selos |
-| `button` | 13,5px | 500 | botões: 40px de altura, canto de 7px (`rounded-button`), principal com `button-primary` |
-| `note` | 13px | 300 | notas; nada no site fica abaixo de 13px |
+| `title` | 64px | 300 | page titles (fluid with `clamp` on mobile) |
+| `heading` | 38px | 400 | section titles (fluid on mobile) |
+| `headline` | 20px | 400 | card titles |
+| `subtitle` | 24px | 400 | subtitles |
+| `body` | 15–16px | 300 | running text, line-height 1.5 |
+| `label` | 14px | 400 | labels, metadata, badges |
+| `button` | 13.5px | 500 | buttons: 40px tall, 7px corner (`rounded-button`), primary with `button-primary` |
+| `note` | 13px | 300 | notes; nothing on the site goes below 13px |
 
-Larguras: `page` (72rem) é a coluna do site; `wide` (90rem) é a da página da skill, para o antes e depois ter espaço. Navbar e rodapé seguem a largura da página aberta.
+Widths: `page` (72rem) is the site column; `wide` (90rem) is the skill page's, so the before and after has room. The navbar and footer follow the width of the open page.
 
-### Cores
+### Colors
 
-| Token | Hex | Uso |
+| Token | Hex | Use |
 |---|---|---|
-| `bg` | `#0E0E10` | texto do botão principal e detalhes mais escuros sobre imagens |
-| `card` | `#141416` | fundo da página e blocos de código dentro de cards |
-| `surface` | `#18181B` | cards, campos, janelas e avisos |
-| `panel` | `#131315` | fundo do painel e do menu |
-| `border` | `#2A2A2F` | divisões |
-| `border-strong` | `#35353B` | campos, botões secundários |
-| `line` | branco a 16% | divisórias finas: listas, abas, rótulos de seção, antes e depois, rodapé |
-| `edge` | branco a 10% | contorno de cards, janelas e pílulas |
-| `tint` | branco a 7% | preenchimento discreto: balão do pedido, selos neutros |
-| `scrim` | `bg` a 45% | véu sob texto ou botões em cima de foto |
-| `text-soft` | `text` a 85% | texto de apoio em cima de foto |
-| `mint-tint` / `mint-edge` | menta a 10% / 40% | preenchimento e contorno do lado "com a skill" e da seleção |
-| `text` | `#EDEDF2` | títulos e corpo |
-| `text-muted` | `#9C9CA5` | texto de apoio |
-| `primary` | `#FFFFFF` | botão principal (texto em `#0E0E10`) |
-| `error` | `#FF9BB5` | mensagens de erro |
-| `success` | `#3FCF8E` | confirmações |
-| `mint` | `#7CF5C8` | destaque principal: foco, links, lado "com a skill" |
-| `pink` | `#FFB3D1` | destaque secundário |
-| `warning` | `#FFC457` | avisos e atenção |
+| `bg` | `#0E0E10` | primary button text and darkest details over images |
+| `card` | `#141416` | page background and code blocks inside cards |
+| `surface` | `#18181B` | cards, fields, windows and notices |
+| `panel` | `#131315` | panel and menu background |
+| `border` | `#2A2A2F` | dividers |
+| `border-strong` | `#35353B` | fields, secondary buttons |
+| `line` | white at 16% | thin dividers: lists, tabs, section labels, before and after, footer |
+| `edge` | white at 10% | outline of cards, windows and pills |
+| `tint` | white at 7% | subtle fill: prompt bubble, neutral badges |
+| `scrim` | `bg` at 45% | veil under text or buttons on top of a photo |
+| `text-soft` | `text` at 85% | supporting text on top of a photo |
+| `mint-tint` / `mint-edge` | mint at 10% / 40% | fill and outline of the "with the skill" side and of the selection |
+| `text` | `#EDEDF2` | titles and body |
+| `text-muted` | `#9C9CA5` | supporting text |
+| `primary` | `#FFFFFF` | primary button (text in `#0E0E10`) |
+| `error` | `#FF9BB5` | error messages |
+| `success` | `#3FCF8E` | confirmations |
+| `mint` | `#7CF5C8` | main accent: focus, links, "with the skill" side |
+| `pink` | `#FFB3D1` | secondary accent |
+| `warning` | `#FFC457` | warnings and attention |
 
-### Regras de cor
+### Color rules
 
-- Nada de opacidade solta (`text-text/80`, `border-primary/12`): use os tokens acima.
-- Profundidade só com `shadow-window` (janelas apoiadas na página) e `shadow-float` (barras que flutuam).
+- No loose opacity (`text-text/80`, `border-primary/12`): use the tokens above.
+- Depth only with `shadow-window` (windows resting on the page) and `shadow-float` (floating bars).
 
-- Contraste mínimo AA para todo texto.
-- No antes e depois: o lado "sem a skill" usa tons neutros (`text-muted`, `border`); o lado "com a skill" ganha o destaque em `mint`.
-- O anel de foco usa `mint` e é sempre visível.
-- Molduras estreladas (`art`) e janelas escuras (`glass`) ficam em `global.css` e só misturam tokens, no estilo da referência visual hyzecloud.com. O topo das páginas usa a ilustração `public/hero/hero.webp` pelo componente `HeroBackdrop`, e as seções de baixo da página inicial têm o jardim com o sábio lendo, `public/hero/garden.webp`, espelhado e bem apagado ao fundo (`GardenBackdrop`).
-
----
-
-## Skills e showcase
-
-- Todo `SKILL.md` precisa de frontmatter com `name` e `description`. O build **falha com mensagem clara** se faltar.
-- O `validate:skills` roda também o `intent maintainer validate` do **TanStack Intent**: `SKILL.md` com até 500 linhas, links relativos que existem e arquivos de `references/` linkados direto do `SKILL.md`.
-- O `name` da skill define a URL: `/skills/<name>`.
-- O `.zip` de download contém a pasta da skill **sem** `showcase/`, com o `SKILL.md` no topo. Gerado por `tools/skills/build-bundles.ts` antes do build, junto com as imagens do showcase em `public/showcase/`.
-- O `name` precisa ser igual ao nome da pasta, com letras minúsculas, números e hífens.
-- `showcase/pagina.md` (opcional) dá à página da skill um título e uma frase em linguagem simples, no frontmatter: `headline` e `summary`. Sem ele, a página usa um título genérico e a `description`.
-- Showcase é opcional. Skill sem showcase funciona normalmente, só sem a seção de antes e depois.
-- `antes` e `depois` podem ser markdown, imagem (`.png`, `.jpg`, `.webp`) ou uma gravação curta sem som (`.webm`) do resultado real sendo usado, com os mesmos gestos nos dois lados.
-- Markdown é renderizado **no build**, nunca no navegador.
-- Os exemplos de antes e depois devem ser **reais**: o mesmo prompt rodado sem e com a skill. Nunca invente um resultado.
-- Sem skills, o site mostra um estado vazio bem desenhado.
+- Minimum AA contrast for all text.
+- In the before and after: the "without the skill" side uses neutral tones (`text-muted`, `border`); the "with the skill" side gets the `mint` accent.
+- The focus ring uses `mint` and is always visible.
+- Starry frames (`art`) and dark windows (`glass`) live in `global.css` and only mix tokens, in the style of the visual reference hyzecloud.com. The top of the pages uses the illustration `public/hero/hero.webp` through the `HeroBackdrop` component, and the lower sections of the home page have the garden with the reading sage, `public/hero/garden.webp`, mirrored and heavily faded in the background (`GardenBackdrop`).
 
 ---
 
-## Animações
+## Skills and showcase
 
-- Ordem de preferência: **CSS** (incluindo view transitions) → hook próprio em TypeScript. Biblioteca de animação só se os dois não resolverem, e perguntando antes.
-- Transição card → página da skill pela view transition do TanStack Router (`viewTransition` no `Link` do card) e `view-transition-name` igual no título do card e na pílula do cabeçalho. O `<ViewTransition>` do React não dispara aqui: o roteador atualiza o estado fora de uma transição que o React consiga animar.
-- Seções não animam ao entrar na tela: o conteúdo aparece pronto. A única entrada é a do topo da página (hero e cabeçalho da skill), com escalonamento de no máximo 30ms por item.
-- **Sempre** respeite `prefers-reduced-motion`: mostre o estado final, sem efeito.
-- Interações (slider, toggle) funcionam com mouse, toque e teclado.
-- Utilitários de animação ficam em `src/shared/motion/`.
+- Every `SKILL.md` needs frontmatter with `name` and `description`. The build **fails with a clear message** if either is missing.
+- `validate:skills` also runs **TanStack Intent**'s `intent maintainer validate`: `SKILL.md` up to 500 lines, relative links that exist and `references/` files linked directly from `SKILL.md`.
+- The skill's `name` defines the URL: `/skills/<name>`.
+- The download `.zip` contains the skill folder **without** `showcase/`, with `SKILL.md` at the top. Generated by `tools/skills/build-bundles.ts` before the build, together with the showcase images in `public/showcase/`.
+- The `name` must match the folder name, with lowercase letters, numbers and hyphens.
+- `showcase/pagina.md` (optional) gives the skill page a plain-language title and sentence, in the frontmatter: `headline` and `summary`. Without it, the page uses a generic title and the `description`.
+- Showcase is optional. A skill without a showcase works normally, just without the before-and-after section.
+- `antes` (before) and `depois` (after) can be markdown, an image (`.png`, `.jpg`, `.webp`) or a short silent recording (`.webm`) of the real result being used, with the same gestures on both sides.
+- Markdown is rendered **at build time**, never in the browser.
+- Before-and-after examples must be **real**: the same prompt run without and with the skill. Never make up a result.
+- With no skills, the site shows a well-designed empty state.
 
 ---
 
-## Comandos
+## Animations
+
+- Order of preference: **CSS** (including view transitions) → our own TypeScript hook. An animation library only if neither works, and ask first.
+- Card → skill page transition through TanStack Router's view transition (`viewTransition` on the card's `Link`) and the same `view-transition-name` on the card title and the header pill. React's `<ViewTransition>` does not fire here: the router updates state outside a transition React can animate.
+- Sections do not animate when entering the screen: content appears ready. The only entrance is at the top of the page (hero and skill header), with a stagger of at most 30ms per item.
+- **Always** respect `prefers-reduced-motion`: show the final state, with no effect.
+- Interactions (slider, toggle) work with mouse, touch and keyboard.
+- Animation utilities live in `src/shared/motion/`.
+
+---
+
+## Commands
 
 ```sh
-bun install                # instala dependências
-bun run dev                # servidor de desenvolvimento
-bun run build              # bundles + build com prerender
-bun run preview            # serve o build localmente
+bun install                # install dependencies
+bun run dev                # development server
+bun run build              # bundles + build with prerender
+bun run preview            # serve the build locally
 
-bun run lint               # oxlint (type-aware, erros do TypeScript + plugin quality)
-bun run lint:fix           # oxlint com auto-fix
-bun run fmt                # oxfmt + lint:fix (corrige também as classes do Tailwind) + oxfmt
+bun run lint               # oxlint (type-aware, TypeScript errors + quality plugin)
+bun run lint:fix           # oxlint with auto-fix
+bun run fmt                # oxfmt + lint:fix (also fixes Tailwind classes) + oxfmt
 bun run fmt:check          # oxfmt --check
-bun run typecheck          # tsrs e tsc nos três perfis
+bun run typecheck          # tsrs and tsc across the three profiles
 bun run test               # bun test
-bun run test:rules         # confere que cada regra do lint dispara
-bun run check:structure    # localização dos arquivos + Knip
+bun run test:rules         # checks that each lint rule fires
+bun run check:structure    # file locations + Knip
 bun run check:react        # React Doctor
-bun run validate:skills    # valida a pasta skills/ (nosso validador + TanStack Intent)
+bun run validate:skills    # validate the skills/ folder (our validator + TanStack Intent)
 
-bun run check              # tudo acima, na ordem do CI
+bun run check              # everything above, in CI order
 ```
 
-`bun run preview` serve `dist/client` como o Caddy faria (arquivos, índices de pasta e 404).
+`bun run preview` serves `dist/client` the way Caddy would (files, folder indexes and 404).
 
-Os configs `oxlint.config.ts` e `oxfmt.config.ts` precisam de um Node que execute TypeScript instalado na máquina e no CI (use o Node Current mais recente).
+The `oxlint.config.ts` and `oxfmt.config.ts` configs need a Node that runs TypeScript installed on the machine and in CI (use the latest Node Current).
 
-Antes de dar uma tarefa como concluída, rode `bun run check` e `bun run build`. Os dois precisam passar.
+Before considering a task done, run `bun run check` and `bun run build`. Both must pass.
 
 ---
 
 ## Deploy
 
-- Imagem definida em `infra/Dockerfile`, multi-stage: build com `oven/bun` na versão de `engines.bun` (`bun ci` + `bun run build`), depois `caddy:alpine` servindo a saída estática do prerender na porta 80.
-- O contexto do build é a raiz do repositório (`.`).
-- No Dokploy: Build Type `Dockerfile`, Docker File `infra/Dockerfile`, contexto `.`, porta `80`.
-- `infra/Caddyfile` com cache longo para assets com hash, sem cache para HTML e página 404 personalizada.
-- Se um dia o site precisar de algo dinâmico (login, contador), troque a etapa final para rodar o servidor do TanStack Start com Bun. O resto do setup continua igual.
+- Image defined in `infra/Dockerfile`, multi-stage: build with `oven/bun` at the `engines.bun` version (`bun ci` + `bun run build`), then `caddy:alpine` serving the static prerender output on port 80.
+- The build context is the repository root (`.`).
+- On Dokploy: Build Type `Dockerfile`, Docker File `infra/Dockerfile`, context `.`, port `80`.
+- `infra/Caddyfile` with long caching for hashed assets, no caching for HTML and a custom 404 page.
+- If the site ever needs something dynamic (login, counter), switch the final stage to run the TanStack Start server with Bun. The rest of the setup stays the same.
 
 ---
 
-## Ao trabalhar neste repositório
+## When working in this repository
 
-- Siga o estilo acima mesmo em arquivos pequenos e scripts.
-- Código novo de lógica vem com teste; componente com interação vem com teste de interação.
-- Não mude a estrutura de pastas nem adicione dependências sem necessidade clara; se precisar, explique o motivo.
-- Mensagens de commit, nomes de branch e textos de PR em **inglês**, curtos, no imperativo (`Add comparison slider`).
+- Follow the style above even in small files and scripts.
+- New logic code comes with a test; a component with interaction comes with an interaction test.
+- Do not change the folder structure or add dependencies without a clear need; if you must, explain why.
+- Commit messages, branch names and PR text in **English**, short, in the imperative (`Add comparison slider`).
