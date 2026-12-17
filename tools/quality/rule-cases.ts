@@ -58,7 +58,12 @@ export const cases: Record<string, [string, string]> = {
     'quality(require-validator)',
     "import {createServerFn as make} from '@tanstack/react-start'\nmake().middleware([]).handler(run)",
   ],
+  savedBuilder: [
+    'quality(require-validator)',
+    'const base = createServerFn()\n\nexport const read = base.handler(run)',
+  ],
   spacing: ['quality(spacing)', 'function f() { const n = 1\nreturn n }'],
+  trailingComment: ['quality(spacing)', 'function f() { const n = 1 // why\nreturn n }'],
   importGap: [
     'import(newline-after-import)',
     "import { z } from 'zod'\nexport const schema = z.string()",
@@ -236,6 +241,16 @@ export const throwTail = (value: number) => {
   }
 
   throw new RangeError('value')
+}
+
+// use_ is not a hook name: plain values keep no blank line between them.
+const use_total = (value: number) => value + 1
+
+export const notHook = (value: number) => {
+  const total = use_total(value)
+  const doubled = total * 2
+
+  return doubled
 }
 
 export const link = <a data-word="else" href="/else">https://example.com</a>
