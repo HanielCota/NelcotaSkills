@@ -113,6 +113,7 @@ No code changes. Content only.
 ```
 skills/<name>/          ← everything here is installed
 ├─ SKILL.md            ← required
+├─ LICENSE             ← a copy of the root LICENSE
 └─ references/ …       ← whatever the skill uses
 
 showcase/<name>/        ← optional, only the site reads it
@@ -131,8 +132,11 @@ The examples live outside the skill folder because the install copies that folde
 ---
 name: nelcota-example
 description: What the skill does and when the agent should use it.
+license: MIT
 ---
 ```
+
+Copy the root [`LICENSE`](LICENSE) into the skill folder too: the install takes only that folder, and the MIT license asks for its notice to travel with every copy.
 
 **2. (Optional) Give the page a plain-language title** with `showcase/<name>/pagina.md`:
 

@@ -15,6 +15,7 @@ description: >-
   files, dev servers and logged-in apps, never sending writes to the
   backend. Not for pixel alignment or redesigns. Ends with counts before and
   after, and screenshots.
+license: MIT
 ---
 
 # Nelcota Chaos

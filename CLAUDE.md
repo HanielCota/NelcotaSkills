@@ -402,6 +402,7 @@ Widths: `page` (72rem) is the site column; `wide` (90rem) is the skill page's, s
 - Every `SKILL.md` needs frontmatter with `name` and `description`. The build **fails with a clear message** if either is missing.
 - `validate:skills` also runs **TanStack Intent**'s `intent maintainer validate`: `SKILL.md` up to 500 lines, relative links that exist and `references/` files linked directly from `SKILL.md`.
 - The skill's `name` defines the URL: `/skills/<name>`.
+- Every skill carries the MIT license itself, since the install copies only its folder: a copy of the root `LICENSE` in `skills/<name>/LICENSE` and `license: MIT` in the `SKILL.md` frontmatter.
 - Skills install with the skills CLI: `npx skills add HanielCota/NelcotaSkills --skill <name>` (`installCommand` in `src/modules/install`). It clones the public repository and copies `skills/<name>/` whole, so the folder holds only what the user should get. There is no `.zip`.
 - Examples live in `showcase/<name>/`, outside the skill folder. A `showcase/` left inside a skill fails validation, and so does a `showcase/<name>/` with no skill. `tools/skills/build-assets.ts` copies the showcase images to `public/showcase/` before the build.
 - The `name` must match the folder name, with lowercase letters, numbers and hyphens.
