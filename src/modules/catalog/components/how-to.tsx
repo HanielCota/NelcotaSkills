@@ -1,72 +1,42 @@
-import type { ReactNode } from 'react'
-
 import { t, type TranslationKey } from '#shared/i18n'
-import { FeatureCard, SectionHeading } from '#shared/ui'
+import { SectionHeading } from '#shared/ui'
 
-import { AskArt, DownloadArt, ExtractArt } from './how-to-art'
+import { InstallWindow } from './install-window'
 
 type Step = {
   title: TranslationKey
   body: TranslationKey
-  art: ReactNode
-  detail?: ReactNode
-}
-
-const AGENT_FOLDERS: readonly { agent: TranslationKey; folder: TranslationKey }[] = [
-  { agent: 'howTo.agentClaudeCode', folder: 'howTo.folderClaudeCode' },
-  { agent: 'howTo.agentCodex', folder: 'howTo.folderCodex' },
-  { agent: 'howTo.agentGemini', folder: 'howTo.folderGemini' },
-  { agent: 'howTo.agentClaudeApp', folder: 'howTo.folderClaudeApp' },
-]
-
-/** Where each agent looks for skills, one per row so the paths are easy to copy. */
-const AgentFolders = () => {
-  return (
-    <dl className="mt-4 flex flex-col divide-y divide-border rounded-field border border-border bg-card text-note">
-      {AGENT_FOLDERS.map((row) => (
-        <div
-          key={row.agent}
-          className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-2"
-        >
-          <dt className="text-text-muted">{t(row.agent)}</dt>
-
-          <dd className="font-mono text-text">{t(row.folder)}</dd>
-        </div>
-      ))}
-    </dl>
-  )
 }
 
 const STEPS: readonly Step[] = [
-  { title: 'howTo.step1Title', body: 'howTo.step1Body', art: <DownloadArt /> },
-  {
-    title: 'howTo.step2Title',
-    body: 'howTo.step2Body',
-    art: <ExtractArt />,
-    detail: <AgentFolders />,
-  },
-  { title: 'howTo.step3Title', body: 'howTo.step3Body', art: <AskArt /> },
+  { title: 'howTo.step1Title', body: 'howTo.step1Body' },
+  { title: 'howTo.step2Title', body: 'howTo.step2Body' },
+  { title: 'howTo.step3Title', body: 'howTo.step3Body' },
 ]
 
-type StepCardProps = {
+type StepItemProps = {
   step: Step
   number: number
 }
 
-const StepCard = ({ step, number }: StepCardProps) => {
+/** A numbered step, joined to the next one by a thin line. */
+const StepItem = ({ step, number }: StepItemProps) => {
   return (
-    <li className="reveal">
-      <FeatureCard art={step.art}>
-        <span className="font-mono text-note text-mint">
-          {t('howTo.stepLabel', { number })}
-        </span>
+    <li className="relative flex reveal gap-5 pb-10 last:pb-0">
+      <span
+        aria-hidden="true"
+        className="absolute top-10 bottom-2 left-4 w-px bg-border in-[li:last-child]:hidden"
+      />
 
-        <h3 className="mt-2 text-headline text-text">{t(step.title)}</h3>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-mint/30 bg-mint/8 font-mono text-note text-mint">
+        {number}
+      </span>
 
-        <p className="mt-2 text-body text-text-muted">{t(step.body)}</p>
+      <div className="pt-1">
+        <h3 className="text-headline text-text">{t(step.title)}</h3>
 
-        {step.detail}
-      </FeatureCard>
+        <p className="mt-2 max-w-md text-body text-text-muted">{t(step.body)}</p>
+      </div>
     </li>
   )
 }
@@ -84,15 +54,21 @@ export const HowTo = () => {
         hint={t('howTo.hint')}
       />
 
-      <ol className="mt-12 grid gap-4 md:grid-cols-3">
-        {STEPS.map((step, index) => (
-          <StepCard
-            key={step.title}
-            step={step}
-            number={index + 1}
-          />
-        ))}
-      </ol>
+      <div className="mt-12 grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-16">
+        <ol>
+          {STEPS.map((step, index) => (
+            <StepItem
+              key={step.title}
+              step={step}
+              number={index + 1}
+            />
+          ))}
+        </ol>
+
+        <div className="min-w-0 reveal">
+          <InstallWindow />
+        </div>
+      </div>
     </section>
   )
 }

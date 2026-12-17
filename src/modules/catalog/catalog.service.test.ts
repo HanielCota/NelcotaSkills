@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { filterSkills, toSummary } from './catalog.service'
+import { filterSkills, nextTabIndex, toSummary } from './catalog.service'
 
 const writer = toSummary({
   name: 'email-writer',
@@ -38,4 +38,20 @@ test('search ignores case and accents and matches name words or description', ()
 
 test('every word must match', () => {
   expect(filterSkills([writer, designer], 'email telas')).toEqual([])
+})
+
+test('arrow keys move between tabs and wrap around the ends', () => {
+  expect(nextTabIndex(0, 'ArrowRight', 4)).toBe(1)
+  expect(nextTabIndex(3, 'ArrowRight', 4)).toBe(0)
+  expect(nextTabIndex(0, 'ArrowLeft', 4)).toBe(3)
+})
+
+test('Home and End jump to the first and last tab', () => {
+  expect(nextTabIndex(2, 'Home', 4)).toBe(0)
+  expect(nextTabIndex(1, 'End', 4)).toBe(3)
+})
+
+test('other keys and an empty row of tabs move nothing', () => {
+  expect(nextTabIndex(1, 'Enter', 4)).toBeNull()
+  expect(nextTabIndex(0, 'ArrowRight', 0)).toBeNull()
 })
