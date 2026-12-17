@@ -3,7 +3,7 @@
 import { findCause, toCause, type Culprit } from './cause.ts'
 import { makeFinding } from './finding.ts'
 import { midX, midY, round2, toBox } from './geometry.ts'
-import { iconFrame, svgCentroid, svgInk } from './ink.ts'
+import { iconFrame, paintedShapes, svgCentroid, svgInk } from './ink.ts'
 import { describe, signature } from './selector.ts'
 import { ownTextNodes, textInk } from './text.ts'
 import { classify } from './truth.ts'
@@ -16,8 +16,6 @@ const MAX_UNIT_GAP = 24
 const TOP_ALIGNED = /^(?:flex-)?start$|baseline/
 const TEXT_HINT = 'label and icon centers differ by font metrics: trim the label with text-box: trim-both cap alphabetic'
 
-const contains = (unit: Element, el: Element) => unit === el || unit.contains(el)
-
 const textCenter = (texts: Element[]) => {
   const inks = texts.map(textInk).filter((ink) => ink !== null)
 
@@ -28,16 +26,47 @@ const textCenter = (texts: Element[]) => {
   return { center: (Math.min(...inks.map((ink) => ink.capTop)) + Math.max(...inks.map((ink) => ink.lastBaseline))) / 2, lines: inks.reduce((sum, ink) => sum + ink.lines, 0) }
 }
 
-const unitsOf = (row: Element, items: Item[]) =>
-  composedChildren(row)
-    .filter(hasArea)
-    .map((unit) => ({
-      unit,
-      icons: items.filter((item) => item.kind === 'icon' && contains(unit, item.el)).map((item) => item.el),
-      texts: items.filter((item) => item.kind === 'text' && contains(unit, item.el)).map((item) => item.el),
-    }))
+type UnitItems = { icons: Element[]; texts: Element[] }
+type Unit = UnitItems & { unit: Element }
 
-type Unit = ReturnType<typeof unitsOf>[number]
+// Built once per measurement, not once per row: the icons and texts inside each row child,
+// and the first icon straight inside each element.
+type RowIndex = { units: Map<Element, UnitItems>; iconByParent: Map<Element, Element> }
+
+const rowUnits = (row: Element) => composedChildren(row).filter(hasArea)
+
+// An item belongs to every row child above it, found in one walk up from the item. The walk follows
+// parentElement, as Element.contains does: it stays within one tree.
+const addToUnits = (units: Map<Element, UnitItems>, item: Item) => {
+  for (let el: Element | null = item.el; el !== null; el = el.parentElement) {
+    const unit = units.get(el)
+
+    if (unit === undefined) continue
+
+    if (item.kind === 'icon') unit.icons.push(item.el)
+
+    if (item.kind === 'text') unit.texts.push(item.el)
+  }
+}
+
+export const indexRows = (unitsByRow: Element[][], items: Item[]): RowIndex => {
+  const units = new Map<Element, UnitItems>()
+  const iconByParent = new Map<Element, Element>()
+
+  for (const unit of unitsByRow.flat()) units.set(unit, { icons: [], texts: [] })
+
+  for (const item of items) {
+    const parent = item.el.parentElement
+
+    addToUnits(units, item)
+
+    if (item.kind === 'icon' && parent !== null && !iconByParent.has(parent)) iconByParent.set(parent, item.el)
+  }
+
+  return { units, iconByParent }
+}
+
+const unitsOf = (units: Element[], index: RowIndex): Unit[] => units.map((unit) => ({ unit, ...(index.units.get(unit) ?? { icons: [], texts: [] }) }))
 
 // An icon-only unit followed, close by, by a text-only unit.
 const iconThenText = (units: Unit[]) => {
@@ -56,8 +85,8 @@ const iconThenText = (units: Unit[]) => {
 }
 
 // A button or link with the icon and the words straight inside it: <button><svg>Salvar</button>.
-const ownIconAndText = (row: Element, items: Item[]): RowPair | null => {
-  const icon = items.find((item) => item.kind === 'icon' && item.el.parentElement === row)?.el
+const ownIconAndText = (row: Element, index: RowIndex): RowPair | null => {
+  const icon = index.iconByParent.get(row)
   const text = textCenter([row])
 
   if (icon === undefined || text === null || text.lines > 1 || ownTextNodes(row).length === 0) return null
@@ -66,11 +95,11 @@ const ownIconAndText = (row: Element, items: Item[]): RowPair | null => {
   return { row, icon, text: [row], iconUnit: icon, textUnit: row, delta: midY(iconFrame(icon)) - text.center }
 }
 
-const pairOf = (row: Element, items: Item[]): RowPair | null => {
-  const units = iconThenText(unitsOf(row, items))
+const pairOf = (row: Element, children: Element[], index: RowIndex): RowPair | null => {
+  const units = iconThenText(unitsOf(children, index))
   const icon = units?.iconUnit.icons[0]
 
-  if (units === null || icon === undefined) return ownIconAndText(row, items)
+  if (units === null || icon === undefined) return ownIconAndText(row, index)
 
 
   const { iconUnit, textUnit } = units
@@ -126,12 +155,27 @@ const rowCulprit = (pair: RowPair, reference: RowPair | undefined, base: number 
   return fromText ?? fromIcon ?? rowCause(pair, base)
 }
 
+// The first aligned row of each component: the reference a crooked row of the same component is compared with.
+const firstBySignature = (aligned: RowPair[]) => {
+  const bySignature = new Map<string, RowPair>()
+
+  for (const pair of aligned) {
+    const sig = signature(pair.row)
+
+    if (!bySignature.has(sig)) bySignature.set(sig, pair)
+  }
+
+  return { count: aligned.length, bySignature }
+}
+
 export const runRowChecks = (rows: Element[], items: Item[], context: CheckContext, output: CheckOutput) => {
   const { subpixel, miss } = context.options
-  const pairs = rows.map((row) => pairOf(row, items)).filter((pair) => pair !== null)
-  const aligned = pairs.filter((pair) => Math.abs(pair.delta) <= subpixel)
+  const unitsByRow = rows.map(rowUnits)
+  const index = indexRows(unitsByRow, items)
+  const pairs = rows.map((row, at) => pairOf(row, unitsByRow[at] ?? [], index)).filter((pair) => pair !== null)
+  const aligned = firstBySignature(pairs.filter((pair) => Math.abs(pair.delta) <= subpixel))
 
-  output.ok += aligned.length
+  output.ok += aligned.count
 
   for (const pair of pairs) {
     const sev = classify(pair.delta, subpixel, miss)
@@ -139,7 +183,7 @@ export const runRowChecks = (rows: Element[], items: Item[], context: CheckConte
     if (sev === null) continue
 
 
-    const reference = aligned.find((candidate) => signature(candidate.row) === signature(pair.row))
+    const reference = aligned.bySignature.get(signature(pair.row))
     const culprit = rowCulprit(pair, reference, context.scale.base)
     const hint = culprit === null && sev === 'warn' ? TEXT_HINT : null
 
@@ -179,7 +223,8 @@ const boxCause = (box: Element, icon: Element, isX: boolean, base: number | null
 
 // Ink off-center while the frame is centered: legitimate when the glyph's mass (centroid) is the part centered.
 const inkFinding = (icon: SVGSVGElement, center: { x: number; y: number }, context: CheckContext): { sev: Severity; delta: number; is: string } | null => {
-  const ink = svgInk(icon)
+  const shapes = paintedShapes(icon)
+  const ink = svgInk(icon, shapes)
 
   if (ink === null) return null
 
@@ -191,7 +236,7 @@ const inkFinding = (icon: SVGSVGElement, center: { x: number; y: number }, conte
 
 
   // The glyph's mass is compared on the same axis the ink is off on.
-  const centroid = svgCentroid(icon)
+  const centroid = svgCentroid(icon, shapes)
   const offset = centroid === null ? Number.POSITIVE_INFINITY : axisOffset(centroid, center, isX)
   const isOptical = Math.abs(offset) <= context.options.subpixel + 0.5 && Math.abs(offset) < Math.abs(delta) / 2
 

@@ -162,13 +162,33 @@ const viteFileOf = async (cdp: Cdp, header: Record<string, unknown>) => {
 
 const shortPath = (url: string) => url.replace(/^(?:https?|file):\/\/[^/]*/, '').replace(/\?.*$/, '').replace(/^\/+/, '')
 
-const locate = async (cdp: Cdp, rule: Rule, sheets: ReturnType<typeof watchSheets>): Promise<string | null> => {
-  const header = rule.sheetId === null ? undefined : sheets.get(rule.sheetId)?.header
+type Sheets = ReturnType<typeof watchSheets>
 
-  if (header === undefined) return null
+// What one enrichment asks the browser once: the Vite file of each stylesheet and the matched rules of each node.
+// Promises are kept, so clusters traced at the same time share one call.
+type Lookups = { cdp: Cdp; sheets: Sheets; viteFiles: Map<string, Promise<string | null>>; matched: Map<number, ReturnType<typeof matchedRules>> }
+
+const remember = <K, V>(cache: Map<K, Promise<V>>, key: K, load: () => Promise<V>) => {
+  const known = cache.get(key)
+
+  if (known !== undefined) return known
 
 
-  const vite = await viteFileOf(cdp, header)
+  const loading = load()
+
+  cache.set(key, loading)
+
+  return loading
+}
+
+const locate = async (lookups: Lookups, rule: Rule): Promise<string | null> => {
+  const { sheetId } = rule
+  const header = sheetId === null ? undefined : lookups.sheets.get(sheetId)?.header
+
+  if (sheetId === null || header === undefined) return null
+
+
+  const vite = await remember(lookups.viteFiles, sheetId, () => viteFileOf(lookups.cdp, header))
 
   if (vite !== null) return `${shortPath(vite)}:${String(rule.line + 1)}`
 
@@ -232,25 +252,48 @@ const applyWinner = (cluster: Cluster, cause: NonNullable<Cluster['cause']>, won
   if (cause.offScale === true) cluster.fix = 'token'
 }
 
-const enrichOne = async (cdp: Cdp, cluster: Cluster, sheets: ReturnType<typeof watchSheets>) => {
+const enrichOne = async (lookups: Lookups, cluster: Cluster) => {
   const { cause } = cluster
 
   if (cause === null || cause.prop === 'artwork') return
 
 
+  const { cdp } = lookups
   const nodeId = await nodeOfCulprit(cdp, cluster.id)
-  const won = nodeId === null ? null : winningDeclaration(await matchedRules(cdp, nodeId), cause.prop)
+  const won = nodeId === null ? null : winningDeclaration(await remember(lookups.matched, nodeId, () => matchedRules(cdp, nodeId)), cause.prop)
 
   if (won === null) return
 
 
-  const at = won.rule === null ? null : await locate(cdp, won.rule, sheets)
+  const at = won.rule === null ? null : await locate(lookups, won.rule)
 
   applyWinner(cluster, cause, won, at)
 }
 
-export const enrichCauses = async (cdp: Cdp, clusters: Cluster[], sheets: ReturnType<typeof watchSheets>) => {
+// Clusters are traced a few at a time: each takes several round trips, and each cluster writes only its own cause.
+const CONCURRENT_CLUSTERS = 4
+
+// Runs the task on every value, at most limit at a time; a task that fails does not stop the others.
+export const eachLimited = async <T>(values: T[], limit: number, task: (value: T) => Promise<void>) => {
+  const queue = { next: 0 }
+
+  const worker = async () => {
+    while (queue.next < values.length) {
+      const value = values[queue.next]
+
+      queue.next += 1
+
+      if (value !== undefined) await task(value).catch(() => undefined)
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, values.length)) }, worker))
+}
+
+export const enrichCauses = async (cdp: Cdp, clusters: Cluster[], sheets: Sheets) => {
   await cdp.send('DOM.getDocument', { depth: 0 })
 
-  for (const cluster of clusters) await enrichOne(cdp, cluster, sheets).catch(() => undefined)
+  const lookups: Lookups = { cdp, sheets, viteFiles: new Map(), matched: new Map() }
+
+  await eachLimited(clusters, CONCURRENT_CLUSTERS, (cluster) => enrichOne(lookups, cluster))
 }

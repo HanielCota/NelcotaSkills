@@ -1,7 +1,7 @@
 // Column axes: icon centers, label starts and ends, and trailing edges that nearly share a line.
 
 import { findCause } from './cause.ts'
-import { toBox, type Box, midX } from './geometry.ts'
+import { toBox, midX } from './geometry.ts'
 import { iconFrame } from './ink.ts'
 import { hasVisibleBox } from './items.ts'
 import { makeFinding } from './finding.ts'
@@ -9,7 +9,7 @@ import { signature } from './selector.ts'
 import { hasOwnText, textInk } from './text.ts'
 import { classify, lineGroups, pickTruth } from './truth.ts'
 import type { CheckContext, CheckOutput, Item, Sample } from './types.ts'
-import { ancestorsOf, composedChildren, hasArea, regionOf } from './walk.ts'
+import { composedChildren, hasArea, nearestAncestors, regionOf } from './walk.ts'
 
 // A trailing item sits apart from the rest of its row: pushed by a wide gap, auto margin or growing label.
 const TRAILING_GAP = 16
@@ -36,12 +36,6 @@ const isTrailing = (last: Element, previous: Element, row: Element) => {
   return gapBefore(last, previous, isRtl(row)) >= TRAILING_GAP
 }
 
-const trailingEdge = (el: Element) => {
-  const rect = el.getBoundingClientRect()
-
-  return isRtl(el) ? rect.left : rect.right
-}
-
 export const trailingOf = (rows: Element[]): Element[] =>
   rows.flatMap((row) => {
     const children = composedChildren(row).filter(hasArea)
@@ -54,7 +48,17 @@ export const trailingOf = (rows: Element[]): Element[] =>
     return [last]
   })
 
-const iconSample = (item: Item): Sample => ({ axis: 'icon-x', el: item.el, value: midX(iconFrame(item.el)), region: item.region })
+const iconSample = (item: Item): Sample => {
+  const frame = iconFrame(item.el)
+
+  return { axis: 'icon-x', el: item.el, value: midX(frame), region: item.region, box: frame }
+}
+
+const trailingSample = (el: Element): Sample => {
+  const rect = el.getBoundingClientRect()
+
+  return { axis: 'trail-x', el, value: isRtl(el) ? rect.left : rect.right, region: regionOf(el), box: toBox(rect) }
+}
 
 // An inline box with a visible background or border (a pill, a chip) lines up by the box, not by its glyphs.
 // Block boxes such as table cells keep the text edge: their border is a divider, not a frame around the text.
@@ -130,14 +134,15 @@ const textSample = (item: Item): Sample | null => {
 
 
   const edges = edgesOf(item.el, ink)
+  const box = { l: ink.l, t: ink.capTop, r: ink.r, b: ink.baseline }
 
-  if (isEndAligned(ink.align, isRtl(item.el))) return { axis: 'label-end', el: item.el, value: edges.r, region: item.region }
+  if (isEndAligned(ink.align, isRtl(item.el))) return { axis: 'label-end', el: item.el, value: edges.r, region: item.region, box }
 
 
-  return { axis: 'label-x', el: item.el, value: edges.l, region: item.region }
+  return { axis: 'label-x', el: item.el, value: edges.l, region: item.region, box }
 }
 
-const isInsideAny = (el: Element, set: Set<Element>) => ancestorsOf(el, null).slice(0, 4).some((ancestor) => set.has(ancestor))
+const isInsideAny = (el: Element, set: Set<Element>) => nearestAncestors(el, 4).some((ancestor) => set.has(ancestor))
 
 export const columnSamples = (items: Item[], trailing: Element[]): Sample[] => {
   const trailingSet = new Set(trailing)
@@ -151,46 +156,69 @@ export const columnSamples = (items: Item[], trailing: Element[]): Sample[] => {
 
     return sample === null ? [] : [sample]
   })
-  const fromTrailing = trailing.map((el): Sample => ({ axis: 'trail-x', el, value: trailingEdge(el), region: regionOf(el) }))
 
-  return [...fromItems, ...fromTrailing]
-}
-
-export const sampleBox = (sample: Sample): Box => {
-  if (sample.axis === 'icon-x') return iconFrame(sample.el)
+  for (const el of trailing) fromItems.push(trailingSample(el))
 
 
-  const ink = sample.axis === 'trail-x' ? null : textInk(sample.el)
-
-  return ink === null ? toBox(sample.el.getBoundingClientRect()) : { l: ink.l, t: ink.capTop, r: ink.r, b: ink.baseline }
+  return fromItems
 }
 
 // Signatures of an element and its first ancestors, nearest first.
 const REFERENCE_DEPTH = 4
 
-const lineage = (el: Element) => ancestorsOf(el, null).slice(0, REFERENCE_DEPTH).map(signature)
+// Lineages are remembered for one measurement: every deviant of a group compares against the same members.
+type Lineages = Map<Element, string[]>
+type ColumnRun = { context: CheckContext; output: CheckOutput; lineages: Lineages }
+
+const lineage = (el: Element, lineages: Lineages) => {
+  const known = lineages.get(el)
+
+  if (known !== undefined) return known
+
+
+  const line = nearestAncestors(el, REFERENCE_DEPTH).map(signature)
+
+  lineages.set(el, line)
+
+  return line
+}
+
+// The first value with the highest score, each score computed once: what a stable sort, best first, puts first.
+export const firstBest = <T>(values: T[], score: (value: T) => number): T | undefined => {
+  const best = { index: -1, score: Number.NEGATIVE_INFINITY }
+
+  values.forEach((value, index) => {
+    const current = score(value)
+
+    if (best.index !== -1 && current <= best.score) return
+
+    best.index = index
+    best.score = current
+  })
+
+  return values[best.index]
+}
 
 // The aligned member most like the deviant: the most matching signatures, level by level, from the element up.
-const chooseReference = (deviant: Sample, members: Sample[]) => {
-  const target = lineage(deviant.el)
+const chooseReference = (deviant: Sample, members: Sample[], lineages: Lineages) => {
+  const target = lineage(deviant.el, lineages)
 
-  const score = (member: Sample) => {
-    const line = lineage(member.el)
+  return firstBest(members, (member) => {
+    const line = lineage(member.el, lineages)
     const firstMismatch = target.findIndex((sig, index) => line[index] !== sig)
 
     return firstMismatch === -1 ? target.length : firstMismatch
-  }
-
-  return [...members].sort((a, b) => score(b) - score(a))[0]
+  })
 }
 
 const addGuide = (group: Sample[], truth: number, output: CheckOutput) => {
-  const boxes = group.map(sampleBox)
+  const boxes = group.map((sample) => sample.box)
 
   output.guides.push({ x1: truth, y1: Math.min(...boxes.map((box) => box.t)), x2: truth, y2: Math.max(...boxes.map((box) => box.b)) })
 }
 
-const checkGroup = (group: Sample[], context: CheckContext, output: CheckOutput) => {
+const checkGroup = (group: Sample[], run: ColumnRun) => {
+  const { context, output } = run
   const { subpixel, miss } = context.options
   const truth = pickTruth(group.map((sample) => sample.value), subpixel)
 
@@ -201,15 +229,16 @@ const checkGroup = (group: Sample[], context: CheckContext, output: CheckOutput)
   }
 
   const members = group.filter((sample) => Math.abs(sample.value - truth) <= subpixel)
+  const memberSet = new Set(members)
 
   output.ok += members.length
-  members.forEach((sample) => output.marks.push({ box: sampleBox(sample), tone: 'ok', key: null }))
+  members.forEach((sample) => output.marks.push({ box: sample.box, tone: 'ok', key: null }))
   addGuide(group, truth, output)
 
-  for (const deviant of group.filter((sample) => !members.includes(sample))) {
+  for (const deviant of group.filter((sample) => !memberSet.has(sample))) {
     const delta = deviant.value - truth
     const sev = classify(delta, subpixel, miss)
-    const reference = chooseReference(deviant, members)
+    const reference = chooseReference(deviant, members, run.lineages)
 
     if (sev === null || reference === undefined) continue
 
@@ -217,7 +246,7 @@ const checkGroup = (group: Sample[], context: CheckContext, output: CheckOutput)
     const culprit = findCause(deviant.el, reference.el, { axis: deviant.axis, delta }, context.scale.base)
 
     output.findings.push(makeFinding({ axis: deviant.axis, sev, delta, el: deviant.el, size: group.length, culprit, hint: null }, context))
-    output.marks.push({ box: sampleBox(deviant), tone: sev, key: context.keyOf(deviant.el) })
+    output.marks.push({ box: deviant.box, tone: sev, key: context.keyOf(deviant.el) })
   }
 }
 
@@ -245,12 +274,22 @@ const tableColumnOf = (sample: Sample, context: CheckContext) => {
   return `${sample.axis}|table ${String(context.keyOf(table))}|${String(columnIndex(cell))}`
 }
 
-const addTo = (buckets: Map<string, Sample[]>, key: string, sample: Sample) => buckets.set(key, [...(buckets.get(key) ?? []), sample])
+const addTo = (buckets: Map<string, Sample[]>, key: string, sample: Sample) => {
+  const bucket = buckets.get(key)
 
-const checkBuckets = (buckets: Map<string, Sample[]>, window: number, context: CheckContext, output: CheckOutput) => {
+  if (bucket === undefined) {
+    buckets.set(key, [sample])
+
+    return
+  }
+
+  bucket.push(sample)
+}
+
+const checkBuckets = (buckets: Map<string, Sample[]>, window: number, run: ColumnRun) => {
   for (const bucket of buckets.values()) {
-    for (const group of lineGroups(bucket, window, context.options.subpixel)) {
-      if (group.length >= MIN_GROUP) checkGroup(group, context, output)
+    for (const group of lineGroups(bucket, window, run.context.options.subpixel)) {
+      if (group.length >= MIN_GROUP) checkGroup(group, run)
     }
   }
 }
@@ -271,6 +310,8 @@ export const runColumnChecks = (samples: Sample[], context: CheckContext, output
     addTo(buckets, `${sample.axis}|${sample.region === null ? 0 : context.keyOf(sample.region)}`, sample)
   }
 
-  checkBuckets(buckets, context.options.window, context, output)
-  checkBuckets(tableBuckets, Math.max(context.options.window, TABLE_WINDOW), context, output)
+  const run: ColumnRun = { context, output, lineages: new Map() }
+
+  checkBuckets(buckets, context.options.window, run)
+  checkBuckets(tableBuckets, Math.max(context.options.window, TABLE_WINDOW), run)
 }

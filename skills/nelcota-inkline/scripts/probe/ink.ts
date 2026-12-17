@@ -59,13 +59,14 @@ const project = (box: Box, matrix: DOMMatrix): Box => {
   return { l: Math.min(...xs), t: Math.min(...ys), r: Math.max(...xs), b: Math.max(...ys) }
 }
 
-const paintedShapes = (svg: SVGSVGElement) => [...svg.querySelectorAll<SVGGraphicsElement>(DRAWABLE)].filter(isPainted)
+// Shared by svgInk and svgCentroid: an icon checked for both reads its shapes once.
+export const paintedShapes = (svg: SVGSVGElement) => [...svg.querySelectorAll<SVGGraphicsElement>(DRAWABLE)].filter(isPainted)
 
 // The union of every painted shape, clipped to the icon's own box (an svg hides its overflow).
-export const svgInk = (svg: SVGSVGElement): Box | null => {
+export const svgInk = (svg: SVGSVGElement, shapes = paintedShapes(svg)): Box | null => {
   const boxes: Box[] = []
 
-  for (const shape of paintedShapes(svg)) {
+  for (const shape of shapes) {
     const local = localBox(shape)
     const matrix = shape.getScreenCTM()
 
@@ -117,10 +118,10 @@ export const polygonCentroid = (points: Point[]): Weighted | null => {
 }
 
 // Where the glyph's visual mass sits: the area-weighted centroid of its shapes.
-export const svgCentroid = (svg: SVGSVGElement): Point | null => {
+export const svgCentroid = (svg: SVGSVGElement, shapes = paintedShapes(svg)): Point | null => {
   const parts: Weighted[] = []
 
-  for (const shape of paintedShapes(svg)) {
+  for (const shape of shapes) {
     const matrix = shape.getScreenCTM()
 
     if (!(shape instanceof SVGGeometryElement) || matrix === null) continue

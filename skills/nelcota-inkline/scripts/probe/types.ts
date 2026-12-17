@@ -22,7 +22,8 @@ export type ProbeOptions = {
 
 export type Item = { el: Element; kind: 'icon' | 'text'; region: Element | null }
 
-export type Sample = { axis: Axis; el: Element; value: number; region: Element | null }
+// box: what the overlay draws for the sample, measured once with its value.
+export type Sample = { axis: Axis; el: Element; value: number; region: Element | null; box: Box }
 
 export type Cause = {
   el: string

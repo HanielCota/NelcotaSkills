@@ -1,6 +1,7 @@
 // The probe's entry: measure, check every axis, group by root cause, optionally draw the overlay.
 // The CLI injects all probe files as one script that exposes globalThis.__inkline.
 
+import { resetPeers } from './cause.ts'
 import { runBoxChecks, runRowChecks } from './checks-row.ts'
 import { columnSamples, runColumnChecks, trailingOf } from './checks-column.ts'
 import { buildClusters, summarize } from './cluster.ts'
@@ -8,6 +9,7 @@ import { collect } from './items.ts'
 import { drawOverlay, removeOverlay } from './overlay.ts'
 import { detectScale } from './scale.ts'
 import type { CheckContext, CheckOutput, ProbeOptions, ProbeResult } from './types.ts'
+import { resetRegions } from './walk.ts'
 
 export const PROBE_DEFAULTS: ProbeOptions = { scope: 'body', ignore: [], subpixel: 0.75, miss: 2, window: 6, overlay: false }
 
@@ -28,10 +30,13 @@ const keyOf = (el: Element) => {
   return key
 }
 
+// Keys and the memos of one measurement start empty: a page can change between runs (a menu opened, a theme switched).
 const resetRegistry = () => {
   registry.keys = new WeakMap()
   registry.els.clear()
   registry.culprits.clear()
+  resetRegions()
+  resetPeers()
 }
 
 export const culpritById = (id: string) => registry.culprits.get(id) ?? null

@@ -250,24 +250,51 @@ export const findCause = (dev: Element, ref: Element, shift: { axis: Axis; delta
   return fallback === undefined ? null : { cause: toCause(fallback, base, true), el: fallback.el }
 }
 
-const peersOf = (el: Element) => {
-  const root = el.getRootNode()
-  const selector = [el.localName, ...stableClasses(el).map((name) => `.${CSS.escape(name)}`)].join('')
+type PeerValues = { count: number; values: Set<string> }
 
-  return root instanceof Document || root instanceof ShadowRoot ? [...root.querySelectorAll(selector)] : [el]
+// The instances of a component and their values of one property, remembered per selector for one measurement:
+// many findings share a culprit component, and each would query the whole document and read every style again.
+const peerMemo = { byRoot: new WeakMap<Node, Map<string, PeerValues>>() }
+
+export const resetPeers = () => {
+  peerMemo.byRoot = new WeakMap()
+}
+
+const peerValues = (el: Element, prop: string): PeerValues => {
+  const root = el.getRootNode()
+
+  if (!(root instanceof Document || root instanceof ShadowRoot)) return { count: 1, values: new Set([valueOf(el, prop)]) }
+
+
+  const selector = [el.localName, ...stableClasses(el).map((name) => `.${CSS.escape(name)}`)].join('')
+  const key = `${selector}|${prop}`
+  const memo = peerMemo.byRoot.get(root) ?? new Map<string, PeerValues>()
+  const known = memo.get(key)
+
+  if (known !== undefined) return known
+
+
+  const peers = [...root.querySelectorAll(selector)]
+  const found = { count: peers.length, values: new Set(peers.map((peer) => valueOf(peer, prop))) }
+
+  memo.set(key, found)
+  peerMemo.byRoot.set(root, memo)
+
+  return found
 }
 
 // Token when the value comes from a variable (the CLI knows), container for a one-off wrapper,
 // component when the variant or every instance carries it, local for a single hand-tuned instance.
 export const fixLevel = (el: Element, prop: string): Fix => {
-  const peers = peersOf(el)
+  const peers = peerValues(el, prop)
 
-  if (peers.length <= 1) return 'container'
+  if (peers.count <= 1) return 'container'
 
   if (classesOf(el).length > stableClasses(el).length || el.hasAttribute('aria-current')) return 'component'
 
 
+  // The element is one of its peers, so every peer shares its value when the peers hold that one value only.
   const value = valueOf(el, prop)
 
-  return peers.every((peer) => valueOf(peer, prop) === value) ? 'component' : 'local'
+  return peers.values.size === 1 && peers.values.has(value) ? 'component' : 'local'
 }

@@ -49,11 +49,15 @@ export const hasVisibleBox = (style: CSSStyleDeclaration) => {
 // An avatar with initials: a small square with a visible box and one to three letters stands where an icon would.
 const MAX_INITIALS = 3
 
+// Most elements have children: they are ruled out before their text is gathered or their box measured.
 const isMonogram = (el: Element) => {
+  if (el.children.length > 0) return false
+
+
   const text = el.textContent.trim()
   const rect = el.getBoundingClientRect()
 
-  if (el.children.length > 0 || text.length === 0 || text.length > MAX_INITIALS) return false
+  if (text.length === 0 || text.length > MAX_INITIALS) return false
 
   if (!isSmall(el) || Math.abs(rect.width - rect.height) > 2) return false
 

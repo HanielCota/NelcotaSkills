@@ -24,8 +24,8 @@ const FREEZE_ID = 'inkline-freeze'
 const FREEZE_CSS = '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition-duration:0s!important;transition-delay:0s!important;caret-color:transparent!important}'
 const NAVIGATION_TIMEOUT = 30_000
 const WAIT_FOR_TIMEOUT = 5_000
-const POLL_INTERVAL = 100
-const SETTLE_DELAY = 120
+// Running animations get this long to finish before the page is measured anyway.
+const SETTLE_CAP = 1_000
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
@@ -70,12 +70,26 @@ const pointAt = async (evaluate: Page['evaluate'], selector: string) => {
   return point
 }
 
-const waitFor = async (evaluate: Page['evaluate'], selector: string) => {
-  for (let waited = 0; waited < WAIT_FOR_TIMEOUT; waited += POLL_INTERVAL) {
-    if ((await evaluate(`document.querySelector(${JSON.stringify(selector)}) !== null`)) === true) return
+// One call that resolves as soon as the element exists: the page watches its own changes instead of being polled.
+const appears = (selector: string) => `new Promise((resolve) => {
+  const selector = ${JSON.stringify(selector)}
+  if (document.querySelector(selector) !== null) return resolve(true)
+  const observer = new MutationObserver(() => {
+    if (document.querySelector(selector) === null) return
+    observer.disconnect()
+    clearTimeout(timer)
+    resolve(true)
+  })
+  const timer = setTimeout(() => {
+    observer.disconnect()
+    resolve(false)
+  }, ${String(WAIT_FOR_TIMEOUT)})
+  observer.observe(document, { childList: true, subtree: true, attributes: true })
+})`
 
-    await sleep(POLL_INTERVAL)
-  }
+const waitFor = async (evaluate: Page['evaluate'], selector: string) => {
+  if ((await evaluate(appears(selector))) === true) return
+
 
   throw new Error(`waitFor: ${selector} did not appear in ${String(WAIT_FOR_TIMEOUT)} ms`)
 }
@@ -109,6 +123,16 @@ const actWith = (cdp: Cdp, evaluate: Page['evaluate']) => async (step: Step): Pr
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: step.press })
 }
 
+// Fonts loaded, then the finite animations still running on the document timeline finished (capped: one may stall),
+// then two frames, so the styles and layout of the last change are painted.
+const SETTLE_SCRIPT = `document.fonts.ready.then(() => Promise.race([
+  Promise.all(document.getAnimations()
+    .filter((animation) => animation.playState === 'running' && animation.timeline === document.timeline && Number.isFinite(animation.effect?.getComputedTiming().endTime))
+    .map((animation) => animation.finished.catch(() => undefined)))
+    .then(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))),
+  new Promise((resolve) => setTimeout(resolve, ${String(SETTLE_CAP)})),
+]))`
+
 const freeze = (evaluate: Page['evaluate']) =>
   evaluate(`(() => {
     if (document.getElementById('${FREEZE_ID}') !== null) return
@@ -118,13 +142,32 @@ const freeze = (evaluate: Page['evaluate']) =>
     document.head.append(style)
   })()`)
 
+// Settled once after whatever changed the page: a navigation settles, and a later settle with nothing in between is free.
+const settlerOf = (evaluate: Page['evaluate']) => {
+  const state = { settled: false }
+
+  return {
+    settle: async () => {
+      if (state.settled) return
+
+      await freeze(evaluate)
+      await evaluate(SETTLE_SCRIPT)
+      state.settled = true
+    },
+    unsettle: () => {
+      state.settled = false
+    },
+  }
+}
+
 const screenshotWith = (cdp: Cdp, evaluate: Page['evaluate']) => async (path: string, maxHeight: number) => {
   const size = await evaluate('({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight })')
 
   if (!isSize(size)) throw new Error('could not read the page size')
 
   const clip = { x: 0, y: 0, width: size.width, height: Math.min(size.height, maxHeight), scale: 1 }
-  const response = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip })
+  // A faster PNG encoding: the same pixels in a larger file, so the report's screenshots look the same.
+  const response = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, optimizeForSpeed: true, clip })
   const data = isRecord(response) ? response['data'] : undefined
 
   if (typeof data !== 'string') throw new Error('Page.captureScreenshot returned no image')
@@ -182,6 +225,17 @@ const emulateTouch = async (cdp: Cdp, isPhone: boolean) => {
   await cdp.send('Emulation.setEmitTouchEventsForMouse', { enabled: isPhone, configuration: 'mobile' })
 }
 
+const emulateViewport = async (cdp: Cdp, width: number, height: number) => {
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: width < PHONE_WIDTH })
+  await emulateTouch(cdp, width < PHONE_WIDTH)
+}
+
+const emulateMedia = async (cdp: Cdp, colorScheme: string | null) => {
+  const features = [{ name: 'prefers-reduced-motion', value: 'reduce' }, ...(colorScheme === null ? [] : [{ name: 'prefers-color-scheme', value: colorScheme }])]
+
+  await cdp.send('Emulation.setEmulatedMedia', { features })
+}
+
 export const openPage = async (cdp: Cdp): Promise<Page> => {
   await Promise.all(['Page.enable', 'Runtime.enable', 'DOM.enable', 'Network.enable'].map((method) => cdp.send(method)))
   await cdp.send('CSS.enable')
@@ -189,18 +243,15 @@ export const openPage = async (cdp: Cdp): Promise<Page> => {
   acceptDialogs(cdp)
 
   const evaluate = evaluateWith(cdp)
-
-  const settle = async () => {
-    await freeze(evaluate)
-    await evaluate(`document.fonts.ready.then(() => new Promise((resolve) => setTimeout(resolve, ${String(SETTLE_DELAY)})))`)
-  }
-
+  const act = actWith(cdp, evaluate)
+  const { settle, unsettle } = settlerOf(evaluate)
   const status = watchDocumentStatus(cdp)
 
   const navigate = async (url: string) => {
     const loaded = cdp.once('Page.loadEventFired', NAVIGATION_TIMEOUT)
 
     status.reset()
+    unsettle()
 
     try {
       await load(cdp, url)
@@ -223,18 +274,21 @@ export const openPage = async (cdp: Cdp): Promise<Page> => {
     evaluate,
     navigate,
     setViewport: async (width, height) => {
-      await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: width < PHONE_WIDTH })
-      await emulateTouch(cdp, width < PHONE_WIDTH)
+      unsettle()
+      await emulateViewport(cdp, width, height)
     },
     setMedia: async (colorScheme) => {
-      const features = [{ name: 'prefers-reduced-motion', value: 'reduce' }, ...(colorScheme === null ? [] : [{ name: 'prefers-color-scheme', value: colorScheme }])]
-
-      await cdp.send('Emulation.setEmulatedMedia', { features })
+      unsettle()
+      await emulateMedia(cdp, colorScheme)
     },
-    act: actWith(cdp, evaluate),
+    act: async (step) => {
+      unsettle()
+      await act(step)
+    },
     settle,
     screenshot: screenshotWith(cdp, evaluate),
     reset: async () => {
+      unsettle()
       await evaluate(`document.getElementById('${FREEZE_ID}')?.remove()`)
       await cdp.send('Emulation.clearDeviceMetricsOverride')
       await emulateTouch(cdp, false)
