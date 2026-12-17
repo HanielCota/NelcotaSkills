@@ -15,20 +15,26 @@ import { runPersist, runReducedMotion, runShortcut, runShots, startsSlowly } fro
 
 type Track = { maxDrift: number; maxJump: number; progressAfterOneFrame: string; changed?: boolean; error?: string }
 
+// Defined in the page by the snippets of measure.md; they exist only there.
+declare global {
+  var armCollapseTracker: (toggle?: string, column?: string) => void
+  var collapseTracker: Promise<Track>
+}
+
 const DENSITIES = ['1.75rem', '2rem', '2.5rem']
 const COLUMNS = '.sidebar, .rail, .panel'
 
 // Arm the tracker in the page, click like a user, then collect what the tracker saw.
 const track = async (page: Page, toggle: string, column: string): Promise<Track> => {
   await page.evaluate(
-    ([t, c]) => (globalThis as unknown as { armCollapseTracker: (t?: string, c?: string) => void }).armCollapseTracker(t, c),
+    ([t, c]) => globalThis.armCollapseTracker(t, c),
     [toggle, column],
   )
   const clickError = await clickToggle(page, toggle)
 
   if (clickError !== null) return { maxDrift: 0, maxJump: 0, progressAfterOneFrame: '', error: clickError }
 
-  const result = await page.evaluate(() => (globalThis as unknown as { collapseTracker: Promise<Track> }).collapseTracker, null)
+  const result = await page.evaluate(() => globalThis.collapseTracker, null)
   await settle(page)
 
   return result

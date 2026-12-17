@@ -107,12 +107,12 @@ const createClient = (socket: WebSocket): Cdp => {
           reject(new Error(`${method}: no answer from the browser after ${String(CALL_TIMEOUT)} ms`))
         }, CALL_TIMEOUT)
 
-        const settle = (finish: () => void) => {
+        const complete = (finish: () => void) => {
           clearTimeout(timer)
           finish()
         }
 
-        pending.set(id, { resolve: (value) => settle(() => resolve(value)), reject: (error) => settle(() => reject(error)), method })
+        pending.set(id, { resolve: (value) => complete(() => resolve(value)), reject: (error) => complete(() => reject(error)), method })
         socket.send(JSON.stringify({ id, method, params }))
       }),
     on,

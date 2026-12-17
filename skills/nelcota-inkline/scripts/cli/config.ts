@@ -28,6 +28,14 @@ const PHONE_HEIGHT = 844
 const PHONE_WIDTH = 600
 const STEP_KEYS = ['click', 'hover', 'focus', 'press', 'wait', 'waitFor']
 
+const STRING_STEPS: Record<string, (target: string) => Step> = {
+  click: (target) => ({ click: target }),
+  hover: (target) => ({ hover: target }),
+  focus: (target) => ({ focus: target }),
+  press: (target) => ({ press: target }),
+  waitFor: (target) => ({ waitFor: target }),
+}
+
 export const parseSize = (value: string): { width: number; height: number } | null => {
   const match = /^(\d+)\s*[x×]\s*(\d+)$/.exec(value.trim())
 
@@ -78,6 +86,12 @@ const stepKeyOf = (value: unknown) => {
   return keys.length === 1 && key !== undefined && STEP_KEYS.includes(key) ? key : null
 }
 
+const readStringStep = (key: string, step: unknown, where: string): Result<Step> => {
+  const build = STRING_STEPS[key]
+
+  return typeof step === 'string' && step !== '' && build !== undefined ? ok(build(step)) : fail(`${where}.${key} must be a non-empty string`)
+}
+
 const readStep = (value: unknown, where: string): Result<Step> => {
   const key = stepKeyOf(value)
 
@@ -89,7 +103,7 @@ const readStep = (value: unknown, where: string): Result<Step> => {
   if (key === 'wait') return typeof step === 'number' && step >= 0 ? ok({ wait: step }) : fail(`${where}.wait must be milliseconds`)
 
 
-  return typeof step === 'string' && step !== '' ? ok({ [key]: step } as Step) : fail(`${where}.${key} must be a non-empty string`)
+  return readStringStep(key, step, where)
 }
 
 const readSteps = (value: unknown, where: string): Result<Step[]> => {

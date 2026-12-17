@@ -47,10 +47,12 @@ const withoutWarnings = <T>(run: () => T): T => {
   }
 }
 
-const stripTypes = (source: string) => {
-  const bun = (globalThis as { Bun?: BunRuntime }).Bun
+const isBunRuntime = (value: unknown): value is BunRuntime => typeof value === 'object' && value !== null && 'Transpiler' in value
 
-  if (bun !== undefined) return new bun.Transpiler({ loader: 'ts' }).transformSync(source)
+const stripTypes = (source: string) => {
+  const bun: unknown = Reflect.get(globalThis, 'Bun')
+
+  if (isBunRuntime(bun)) return new bun.Transpiler({ loader: 'ts' }).transformSync(source)
 
 
   return withoutWarnings(() => nodeModule.stripTypeScriptTypes(source))

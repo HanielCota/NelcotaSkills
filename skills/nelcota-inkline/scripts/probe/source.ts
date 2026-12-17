@@ -16,6 +16,8 @@ const MAX_CLIMB = 12
 
 const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null
 
+const isFiber = (value: unknown): value is Fiber => isObject(value) && 'return' in value && 'type' in value
+
 const fiberOf = (el: Element): Fiber | null => {
   const key = Object.keys(el).find((name) => name.startsWith('__reactFiber$'))
 
@@ -24,7 +26,7 @@ const fiberOf = (el: Element): Fiber | null => {
 
   const value: unknown = Reflect.get(el, key)
 
-  return isObject(value) ? (value as Fiber) : null
+  return isFiber(value) ? value : null
 }
 
 const nameOfFunction = (type: { displayName?: string; name?: string }) => {

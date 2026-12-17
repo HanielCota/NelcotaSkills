@@ -2,6 +2,7 @@
 
 import type { Cluster, ProbeResult, Scale, Summary } from '../probe/types.ts'
 import type { FailOn } from './args.ts'
+import { isRecord } from './result.ts'
 
 export type RunReport = {
   run: string
@@ -16,6 +17,9 @@ export type RunReport = {
 export type Total = { miss: number; warn: number; optical: number; clusters: number; errors: number }
 
 export type Report = { v: 1; tool: 'inkline'; target: string; total: Total; runs: RunReport[] }
+
+// A parsed report.json written by this tool.
+export const isReport = (value: unknown): value is Report => isRecord(value) && value['tool'] === 'inkline' && Array.isArray(value['runs'])
 
 export const runName = (scenario: string, breakpoint: string) => (scenario === 'default' ? breakpoint : `${scenario}@${breakpoint}`)
 

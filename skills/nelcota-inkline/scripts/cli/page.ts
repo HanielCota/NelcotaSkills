@@ -7,7 +7,7 @@ import { isRecord } from './result.ts'
 
 export type Page = {
   cdp: Cdp
-  evaluate: <T>(expression: string) => Promise<T>
+  evaluate: (expression: string) => Promise<unknown>
   navigate: (url: string) => Promise<void>
   setViewport: (width: number, height: number) => Promise<void>
   setMedia: (colorScheme: string | null) => Promise<void>
@@ -29,7 +29,7 @@ const SETTLE_DELAY = 120
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-const evaluateWith = (cdp: Cdp) => async <T>(expression: string): Promise<T> => {
+const evaluateWith = (cdp: Cdp) => async (expression: string): Promise<unknown> => {
   const response = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
 
   if (!isRecord(response)) throw new Error('Runtime.evaluate returned nothing')
@@ -46,8 +46,12 @@ const evaluateWith = (cdp: Cdp) => async <T>(expression: string): Promise<T> => 
 
   const result = response['result']
 
-  return (isRecord(result) ? result['value'] : undefined) as T
+  return isRecord(result) ? result['value'] : undefined
 }
+
+const isPoint = (value: unknown): value is { x: number; y: number } => isRecord(value) && typeof value['x'] === 'number' && typeof value['y'] === 'number'
+
+const isSize = (value: unknown): value is { width: number; height: number } => isRecord(value) && typeof value['width'] === 'number' && typeof value['height'] === 'number'
 
 const centerOf = (selector: string) => `(() => {
   const el = document.querySelector(${JSON.stringify(selector)})
@@ -58,9 +62,9 @@ const centerOf = (selector: string) => `(() => {
 })()`
 
 const pointAt = async (evaluate: Page['evaluate'], selector: string) => {
-  const point = await evaluate<{ x: number; y: number } | null>(centerOf(selector))
+  const point = await evaluate(centerOf(selector))
 
-  if (point === null) throw new Error(`no element matches ${selector}`)
+  if (!isPoint(point)) throw new Error(`no element matches ${selector}`)
 
 
   return point
@@ -68,7 +72,7 @@ const pointAt = async (evaluate: Page['evaluate'], selector: string) => {
 
 const waitFor = async (evaluate: Page['evaluate'], selector: string) => {
   for (let waited = 0; waited < WAIT_FOR_TIMEOUT; waited += POLL_INTERVAL) {
-    if (await evaluate<boolean>(`document.querySelector(${JSON.stringify(selector)}) !== null`)) return
+    if ((await evaluate(`document.querySelector(${JSON.stringify(selector)}) !== null`)) === true) return
 
     await sleep(POLL_INTERVAL)
   }
@@ -115,7 +119,10 @@ const freeze = (evaluate: Page['evaluate']) =>
   })()`)
 
 const screenshotWith = (cdp: Cdp, evaluate: Page['evaluate']) => async (path: string, maxHeight: number) => {
-  const size = await evaluate<{ width: number; height: number }>('({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight })')
+  const size = await evaluate('({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight })')
+
+  if (!isSize(size)) throw new Error('could not read the page size')
+
   const clip = { x: 0, y: 0, width: size.width, height: Math.min(size.height, maxHeight), scale: 1 }
   const response = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip })
   const data = isRecord(response) ? response['data'] : undefined

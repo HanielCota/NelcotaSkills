@@ -43,7 +43,8 @@ const Page = () => {
 }
 
 const renderHeader = async () => {
-  globalThis.IntersectionObserver = FakeObserver as unknown as typeof IntersectionObserver
+  // The fake covers only what the header calls, so it is installed without its type.
+  Reflect.set(globalThis, 'IntersectionObserver', FakeObserver)
 
   const router = createRouter({
     routeTree: createRootRoute({ component: Page }),

@@ -226,7 +226,8 @@ modules/<modulo>/
 - `curly` em modo `multi-line`: guarda de uma linha pode ficar sem chaves; o resto, com chaves.
 - Limites do lint: 300 linhas por arquivo, 50 por função, complexidade 8, aninhamento 3, 4 parâmetros, JSX com profundidade 5.
 - **Named exports** sempre. `default export` só onde a ferramenta exige (configs).
-- Funções pequenas, com nomes que dizem o que fazem. Prefira `const fn = () => {}`.
+- Funções pequenas, com nomes que dizem o que fazem, sempre como `const fn = () => {}` (regra `func-style`).
+- Sem asserção que estreita o tipo (`value as Foo`): estreite com um type guard (`value is Foo`).
 - Sem `any`. Use `unknown` e estreite o tipo.
 - Sem ternário aninhado.
 - `import type` para importar apenas tipos.
@@ -326,9 +327,13 @@ Manter ligadas, no mínimo:
 - `typescript/no-explicit-any`, `typescript/consistent-type-imports`
 - plugins `react`, `react-hooks` e `jsx-a11y`
 - `no-restricted-imports` garantindo a direção das dependências
-- as regras type-aware
+- as regras type-aware e `options.typeCheck`, que mostra os erros do TypeScript junto do lint
+
+A categoria `correctness` já liga as regras básicas: liste no config só a regra que está fora dela ou que precisa de opções.
 
 Não desligue regra com comentário sem explicar o motivo na mesma linha.
+
+As regras do plugin `quality` têm testes de unidade com o `RuleTester` do Oxlint (`tools/quality/quality-rules.test.ts`); o `test:rules` confere as mesmas amostras pelo config inteiro.
 
 ---
 
@@ -424,7 +429,7 @@ bun run dev                # servidor de desenvolvimento
 bun run build              # bundles + build com prerender
 bun run preview            # serve o build localmente
 
-bun run lint               # oxlint (type-aware + plugin quality)
+bun run lint               # oxlint (type-aware, erros do TypeScript + plugin quality)
 bun run lint:fix           # oxlint com auto-fix
 bun run fmt                # oxfmt + lint:fix + classes do Tailwind + oxfmt
 bun run fmt:check          # oxfmt --check

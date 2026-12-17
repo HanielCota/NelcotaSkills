@@ -99,7 +99,19 @@ export default defineConfig({
     'typescript/prefer-readonly': 'error',
     'typescript/require-await': 'error',
     'typescript/return-await': 'error',
-    'typescript/only-throw-error': 'error',
+    // TanStack Router stops a loader by throwing notFound() or redirect(), which are not Errors.
+    'typescript/only-throw-error': [
+      'error',
+      {
+        allow: [
+          {
+            from: 'package',
+            package: '@tanstack/router-core',
+            name: ['NotFoundError', 'Redirect'],
+          },
+        ],
+      },
+    ],
     'typescript/switch-exhaustiveness-check': 'error',
     'typescript/no-unnecessary-condition': 'error',
     'typescript/no-unsafe-assignment': 'error',

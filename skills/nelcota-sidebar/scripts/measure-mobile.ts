@@ -16,11 +16,16 @@ export type DrawerState = { isModal: boolean; hasFocus: boolean; expanded: strin
 
 type Phone = { page: Page; menu: string; isRtl: boolean; found: string[] }
 
+// Defined in the page by the snippets of measure.md; they exist only there.
+declare global {
+  var SELECTORS: Record<string, string>
+}
+
 // The width the columns still take beside the content, outside any drawer.
 const readInline = (page: Page) =>
   page.evaluate(
     (drawer) => {
-      const selectors = (globalThis as unknown as { SELECTORS: Record<string, string> }).SELECTORS
+      const selectors = globalThis.SELECTORS
       const columns = [...document.querySelectorAll(selectors['columns'] ?? '.sidebar')].filter((el) => el.closest(drawer) === null && el.checkVisibility())
 
       // Only the part on screen counts: a column moved off-canvas takes no room from the content.
@@ -42,7 +47,7 @@ const readDrawer = (page: Page, menu: string) =>
 
       if (dialog === null) return null
 
-      const selectors = (globalThis as unknown as { SELECTORS: Record<string, string> }).SELECTORS
+      const selectors = globalThis.SELECTORS
       const active = document.activeElement
       const heights = [...dialog.querySelectorAll(selectors['targets'] ?? 'a, button')]
         .filter((el) => el.checkVisibility() && el.getBoundingClientRect().width > 0)

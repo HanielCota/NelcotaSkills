@@ -130,7 +130,7 @@ export const tailwindDiagnostics = async (documents: TailwindDocument[]) => {
     '@tailwindcss/language-server/bin/tailwindcss-language-server',
     import.meta.dir,
   )
-  let failure: unknown
+  let failure: Error | undefined
 
   const child = Bun.spawn(['node', binary, '--node-ipc'], {
     windowsHide: true,
@@ -141,7 +141,7 @@ export const tailwindDiagnostics = async (documents: TailwindDocument[]) => {
       try {
         receive(input, server)
       } catch (error) {
-        failure = error
+        failure = error instanceof Error ? error : new Error(String(error))
         server.kill()
       }
     },

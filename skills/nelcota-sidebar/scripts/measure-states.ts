@@ -93,11 +93,16 @@ const recordWidths = (column: string) => {
   requestAnimationFrame(sample)
 }
 
+// Defined in the page by the snippets of measure.md; they exist only there.
+declare global {
+  var __sbWidths: number[]
+}
+
 const collectWidths = (page: Page) =>
   page.evaluate(
     () =>
       new Promise<number[]>((done) => {
-        const widths = (globalThis as unknown as { __sbWidths: number[] }).__sbWidths
+        const widths = globalThis.__sbWidths
 
         const wait = () => (widths.length >= 30 || performance.now() > 5000 ? done(widths) : requestAnimationFrame(wait))
 
@@ -201,7 +206,11 @@ export const runShortcut = async (session: Session, failures: string[]) => {
 // finishes what is left.
 export const shoot = async (page: Page, path: string, view: { width: number; height: number; isRtl: boolean }) => {
   await page.mouse.move(view.isRtl ? 0 : view.width - 1, view.height - 1)
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur(), null)
+  await page.evaluate(() => {
+    const active = document.activeElement
+
+    if (active instanceof HTMLElement) active.blur()
+  }, null)
   await settle(page)
   await page.screenshot({ path, animations: 'disabled', caret: 'hide' })
 }

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 
 import type { Cluster } from './probe/types.ts'
 import { findBrowser } from './cli/browser.ts'
-import type { Report } from './cli/report.ts'
+import { isReport } from './cli/report.ts'
 
 const CLI = fileURLToPath(new URL('./inkline.ts', import.meta.url))
 const EXAMPLES = fileURLToPath(new URL('../examples/', import.meta.url))
@@ -25,7 +25,10 @@ const cli = (...args: string[]) => {
 
 const audit = (example: string, out: string, ...flags: string[]) => {
   const result = cli('audit', join(EXAMPLES, example), '--out', out, ...flags)
-  const report = JSON.parse(readFileSync(join(work, out, 'report.json'), 'utf8')) as Report
+  const report: unknown = JSON.parse(readFileSync(join(work, out, 'report.json'), 'utf8'))
+
+  if (!isReport(report)) throw new Error(`${out}/report.json is not an inkline report`)
+
 
   return { ...result, report, clusters: report.runs[0]?.clusters ?? [] }
 }

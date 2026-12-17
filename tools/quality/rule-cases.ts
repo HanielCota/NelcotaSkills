@@ -153,6 +153,22 @@ export const cases: Record<string, [string, string]> = {
   anyType: ['typescript(no-explicit-any)', 'export type Value = any'],
   assertion: ['typescript(no-non-null-assertion)', 'export const result = value!'],
   suppression: ['typescript(ban-ts-comment)', '// @ts-ignore\nrun()'],
+  declaration: ['eslint(func-style)', 'export function named() { return 1 }'],
+  narrowing: [
+    'typescript(no-unsafe-type-assertion)',
+    'export const read = (value: string | number) => value as string',
+  ],
+  thrownText: ['typescript(only-throw-error)', "throw 'failed'"],
+  partialSwitch: [
+    'typescript(switch-exhaustiveness-check)',
+    "export const size = (kind: 'a' | 'b') => { switch (kind) { case 'a': return 1 } }",
+  ],
+  shadowed: [
+    'eslint(no-shadow)',
+    'const value = 1\nexport const twice = (value: number) => value * 2',
+  ],
+  lonelyIf: ['eslint(no-lonely-if)', 'if (a) { run() } else { if (b) { stop() } }'],
+  uselessFragment: ['react(jsx-no-useless-fragment)', '<>{value}</>'],
 }
 
 export const valid = `import { createServerFn } from '@tanstack/react-start'

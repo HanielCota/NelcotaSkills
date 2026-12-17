@@ -17,6 +17,11 @@ export type MapRow = {
 }
 export type MapColumn = { name: string; width: number; rtl: boolean; header: number | null; rows: MapRow[] }
 export type MapResult = { rootFont: number; topbar: number | null; columns: MapColumn[] }
+
+// Defined in the page by the snippets of measure.md; they exist only there.
+declare global {
+  var mapSidebar: (column: string | null) => MapResult
+}
 export type Knobs = { row: number; pad: number; icon: number; gap: number; radius: number }
 
 const RAIL = 100
@@ -148,7 +153,7 @@ export const runMap = async (session: Session) => {
   const { columns, hasOwnColumns } = session.options
   const result = await withPage(session, { row: null, settings: {} }, (page) =>
     page.evaluate(
-      (selector) => (globalThis as unknown as { mapSidebar: (column: string | null) => MapResult }).mapSidebar(selector),
+      (selector) => globalThis.mapSidebar(selector),
       hasOwnColumns ? columns.join(', ') : null,
     ),
   )

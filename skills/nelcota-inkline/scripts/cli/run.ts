@@ -10,7 +10,7 @@ import type { Breakpoint, Scenario } from './config.ts'
 import { openPage, type Page } from './page.ts'
 import type { Plan } from './plan.ts'
 import { buildReport, failedRun, runName, toRunReport, type Report, type RunReport } from './report.ts'
-import { fail, firstLine, ok, type Result } from './result.ts'
+import { fail, firstLine, isRecord, ok, type Result } from './result.ts'
 import { enrichCauses, watchSheets } from './rules.ts'
 import { buildSnippet } from './snippet.ts'
 
@@ -95,10 +95,14 @@ const openSession = async (plan: Plan): Promise<Result<Session>> => {
 }
 
 const ensureProbe = async (page: Page, snippet: string) => {
-  const present = await page.evaluate<boolean>('typeof globalThis.__inkline === "object"')
+  const present = (await page.evaluate('typeof globalThis.__inkline === "object"')) === true
 
   if (!present) await page.evaluate(snippet)
 }
+
+// The parts of the probe's answer the audit reads before it trusts the rest.
+const isProbeResult = (value: unknown): value is ProbeResult =>
+  isRecord(value) && value['v'] === 1 && typeof value['items'] === 'number' && Array.isArray(value['clusters']) && isRecord(value['sum']) && isRecord(value['scale'])
 
 // A scenario URL can be relative to the audited page ("/settings") or a full URL.
 const scenarioUrl = (url: string, base: string | null) => {
@@ -127,7 +131,10 @@ const measure = async (session: Session, plan: Plan, name: string, screenHeight:
 
   await ensureProbe(session.page, buildSnippet())
 
-  const result = await session.page.evaluate<ProbeResult>(`globalThis.__inkline.run(${JSON.stringify(options)})`)
+  const result = await session.page.evaluate(`globalThis.__inkline.run(${JSON.stringify(options)})`)
+
+  if (!isProbeResult(result)) throw new Error('the probe returned no result')
+
   // A blank page or a login wall has no icon or text to measure: that is a failed run, not a clean one.
   if (result.items === 0) throw new Error(`nothing to measure in ${plan.probe.scope}: the page may be empty, still loading, or behind a login`)
 

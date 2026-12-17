@@ -38,9 +38,14 @@ type Chromium = { launch: (settings?: object) => Promise<Browser> }
 export type Session = { browser: Browser; options: Options; source: string; errors: string[] }
 export type Measure = { pass?: boolean; failures?: string[]; error?: string }
 
+// Defined in the page by the snippets of measure.md; they exist only there.
+declare global {
+  var measureSidebar: () => Measure
+}
+
 // Runs measureSidebar from measure.md in the page.
 export const measure = (page: Page) =>
-  page.evaluate(() => (globalThis as unknown as { measureSidebar: () => Measure }).measureSidebar(), null)
+  page.evaluate(() => globalThis.measureSidebar(), null)
 
 // The first line of an error, which is the part a person needs.
 export const firstLine = (error: unknown) => (error instanceof Error ? error.message : String(error)).split('\n')[0] ?? ''

@@ -8,8 +8,8 @@ import type { Cluster, Summary } from '../probe/types.ts'
 import { findBrowser, launchBrowser, listTargets, pickTarget } from './browser.ts'
 import { connectCdp } from './cdp.ts'
 import { openPage } from './page.ts'
-import type { Report } from './report.ts'
-import { fail, isRecord, ok, type Result } from './result.ts'
+import { isReport, type Report } from './report.ts'
+import { fail, ok, type Result } from './result.ts'
 
 export type Diff = { run: string; before: Summary | null; after: Summary; added: Cluster[]; beforeShot: string | null; afterShot: string | null; error: string | null }
 
@@ -23,7 +23,7 @@ export const readReport = (dir: string): Result<Report> => {
 
   const raw: unknown = JSON.parse(readFileSync(file, 'utf8'))
 
-  return isRecord(raw) && raw['tool'] === 'inkline' && Array.isArray(raw['runs']) ? ok(raw as Report) : fail(`${file} is not an inkline report`)
+  return isReport(raw) ? ok(raw) : fail(`${file} is not an inkline report`)
 }
 
 // A cluster is "the same" across runs when the same style on the same component causes it.

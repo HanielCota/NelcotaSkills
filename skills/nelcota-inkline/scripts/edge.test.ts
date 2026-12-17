@@ -6,13 +6,12 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { findBrowser } from './cli/browser.ts'
-import type { Report } from './cli/report.ts'
+import { isReport, type Report } from './cli/report.ts'
 
 const CLI = fileURLToPath(new URL('./inkline.ts', import.meta.url))
 const TIMEOUT = 90_000
@@ -83,7 +82,11 @@ const work = mkdtempSync(join(tmpdir(), 'inkline-edge-'))
 beforeAll(async () => {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
 
-  site.origin = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`
+  const address = server.address()
+
+  if (address === null || typeof address === 'string') throw new Error('the test server has no port')
+
+  site.origin = `http://127.0.0.1:${String(address.port)}`
 })
 
 // Windows can hold the folder for a moment after the last browser exits; a leftover temp folder is harmless.
@@ -100,7 +103,9 @@ const audit = (out: string, ...args: string[]) =>
     child.once('exit', (code) => {
       const file = join(work, out, 'report.json')
 
-      resolve({ code, report: existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Report) : null })
+      const parsed: unknown = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
+
+      resolve({ code, report: isReport(parsed) ? parsed : null })
     })
   })
 

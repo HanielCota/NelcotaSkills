@@ -25,6 +25,10 @@ export const allOk = <T>(results: Result<T>[]): Result<T[]> => {
 
 type Values<T extends Record<string, Result<unknown>>> = { [K in keyof T]: T[K] extends Result<infer V> ? V : never }
 
+// Every key of results was copied from a successful result of the matching type.
+const hasEveryField = <T extends Record<string, Result<unknown>>>(values: Record<string, unknown>, results: T): values is Values<T> =>
+  Object.keys(results).every((key) => Object.hasOwn(values, key))
+
 // The same for named results: one object of values, or the first error in key order.
 export const allFields = <T extends Record<string, Result<unknown>>>(results: T): Result<Values<T>> => {
   const values: Record<string, unknown> = {}
@@ -35,6 +39,7 @@ export const allFields = <T extends Record<string, Result<unknown>>>(results: T)
     values[key] = result.value
   }
 
-  // Each key was copied from a successful result of the matching type.
-  return ok(values as Values<T>)
+  if (!hasEveryField(values, results)) return fail('a field was lost while reading the results')
+
+  return ok(values)
 }
