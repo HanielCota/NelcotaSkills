@@ -1,5 +1,5 @@
 import { t, type TranslationKey } from '#shared/i18n'
-import { Icon, SectionHeading } from '#shared/ui'
+import { SectionHeading } from '#shared/ui'
 
 import { useTabs } from '../hooks/use-tabs'
 import { InstallWindow, STEP_COUNT } from './install-window'
@@ -22,15 +22,12 @@ type StepMarkerProps = {
   isDone: boolean
 }
 
-/** The step number, or a check once the visitor has moved past it. */
+/** The step number: filled when active, outlined in mint once the visitor has moved past it. */
 const StepMarker = ({ number, isDone }: StepMarkerProps) => {
   if (isDone) {
     return (
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-mint/40 text-mint">
-        <Icon
-          name="check"
-          className="size-4"
-        />
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-mint/40 font-mono text-note text-mint">
+        {number}
       </span>
     )
   }

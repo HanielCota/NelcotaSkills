@@ -6,14 +6,7 @@ import { GlassWindow, Icon } from '#shared/ui'
 const FolderPreview = () => {
   return (
     <GlassWindow className="font-mono text-label leading-7 text-text/70">
-      <span className="flex items-center gap-2 text-text">
-        <Icon
-          name="file"
-          className="size-4"
-        />
-
-        {t('catalog.emptyPath')}
-      </span>
+      <span className="block text-text">{t('catalog.emptyPath')}</span>
 
       <span className="mt-3 block">{t('catalog.frontmatterFence')}</span>
 

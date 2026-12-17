@@ -22,27 +22,15 @@ const FolderPicture = ({ skill }: SkillCardProps) => {
   const otherFiles = skill.fileCount - 1
 
   return (
-    <GlassWindow className="flex flex-col gap-2.5 font-mono text-note">
-      <span className="flex items-center gap-2 text-text">
-        <Icon
-          name="folder"
-          className="size-4 shrink-0 text-mint"
-        />
-
-        <span className="truncate">{t('catalog.folderName', { name: skill.name })}</span>
+    <GlassWindow className="flex flex-col gap-1.5 font-mono text-note">
+      <span className="truncate text-mint">
+        {t('catalog.folderName', { name: skill.name })}
       </span>
 
-      <span className="flex items-center gap-2 pl-6 text-text/80">
-        <Icon
-          name="file"
-          className="size-4 shrink-0"
-        />
-
-        {t('catalog.skillFile')}
-      </span>
+      <span className="pl-4 text-text">{t('catalog.skillFile')}</span>
 
       {otherFiles > 0 && (
-        <span className="pl-6 text-text-muted">{countMoreFiles(otherFiles)}</span>
+        <span className="pl-4 text-text-muted">{countMoreFiles(otherFiles)}</span>
       )}
     </GlassWindow>
   )

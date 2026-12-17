@@ -14,16 +14,7 @@ type AgentSceneProps = {
 export const DownloadScene = () => {
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-field border border-mint/25 bg-mint/8 text-mint">
-          <Icon
-            name="zip"
-            className="size-5"
-          />
-        </span>
-
-        <p className="font-mono text-label text-text">{t('howTo.zipName')}</p>
-      </div>
+      <p className="font-mono text-label text-text">{t('howTo.zipName')}</p>
 
       <div className="rounded-field border border-border bg-card px-4 py-3 font-mono text-note leading-7">
         <p className="font-sans text-text-muted">{t('howTo.zipContents')}</p>
@@ -38,13 +29,8 @@ export const DownloadScene = () => {
       <Link
         to="/"
         hash="skills"
-        className="inline-flex h-button w-fit items-center gap-2 rounded-button button-primary px-3.5 text-button transition-opacity hover:opacity-90"
+        className="inline-flex h-button w-fit items-center rounded-button button-primary px-3.5 text-button transition-opacity hover:opacity-90"
       >
-        <Icon
-          name="download"
-          className="size-4"
-        />
-
         {t('howTo.pickSkill')}
       </Link>
     </div>
@@ -137,9 +123,7 @@ export const ChatScene = ({ agent }: AgentSceneProps) => {
         />
 
         <div className="flex flex-col items-start gap-2">
-          <p className="inline-flex items-center gap-2 rounded-pill border border-mint/30 bg-mint/6 px-3 py-1 font-mono text-note text-mint">
-            <span className="size-1.5 rounded-full bg-mint" />
-
+          <p className="inline-flex items-center rounded-pill border border-mint/30 bg-mint/6 px-3 py-1 font-mono text-note text-mint">
             {t('howTo.usingSkill')}
           </p>
 

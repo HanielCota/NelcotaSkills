@@ -1,5 +1,5 @@
 import { t } from '#shared/i18n'
-import { Icon, TrustedHtml } from '#shared/ui'
+import { TrustedHtml } from '#shared/ui'
 
 type SkillInstructionsProps = {
   html: string
@@ -13,11 +13,6 @@ export const SkillInstructions = ({ html }: SkillInstructionsProps) => {
       className="min-w-0 overflow-hidden rounded-window border border-border bg-surface"
     >
       <div className="flex items-center gap-2 border-b border-border px-5 py-3">
-        <Icon
-          name="file"
-          className="size-4 text-text-muted"
-        />
-
         <h2
           id="instructions-title"
           className="font-mono text-note text-text"

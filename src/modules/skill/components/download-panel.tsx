@@ -28,26 +28,14 @@ export const DownloadPanel = ({ skill }: DownloadPanelProps) => {
       <div className="flex flex-col gap-3 [&>a]:w-full">
         <DownloadButton name={skill.name} />
 
-        <p className="flex items-center justify-center gap-1.5 text-note text-text-muted">
-          <Icon
-            name="zip"
-            className="size-4"
-          />
-
-          {totals(skill)}
-        </p>
+        <p className="text-center text-note text-text-muted">{totals(skill)}</p>
       </div>
 
       <div className="border-t border-primary/10 pt-4">
         <h2
           id="install-title"
-          className="flex items-center gap-2 text-label text-text"
+          className="text-label text-text"
         >
-          <Icon
-            name="folder"
-            className="size-4 text-mint"
-          />
-
           {t('skill.installTitle')}
         </h2>
 

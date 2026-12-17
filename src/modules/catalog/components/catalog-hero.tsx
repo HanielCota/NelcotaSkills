@@ -23,11 +23,7 @@ const countLabel = (count: number) => {
 const Badge = ({ count, hasShowcase }: CatalogHeroProps) => {
   return (
     <p className="mx-auto inline-flex animate-rise items-center gap-3 rounded-pill border border-primary/10 bg-bg/40 px-4 py-1.5 text-note text-text backdrop-blur">
-      <span className="flex items-center gap-2">
-        <span className="size-1.5 rounded-full bg-mint" />
-
-        {countLabel(count)}
-      </span>
+      <span>{countLabel(count)}</span>
 
       {hasShowcase && <span className="hidden h-3 w-px bg-primary/20 sm:block" />}
 
@@ -47,11 +43,6 @@ const HeroActions = () => {
         className="inline-flex h-button items-center gap-2 rounded-button button-primary px-3.5 text-button transition-opacity hover:opacity-90"
       >
         {t('catalog.browse')}
-
-        <Icon
-          name="arrow"
-          className="size-4"
-        />
       </Link>
 
       <Link

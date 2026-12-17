@@ -31,6 +31,19 @@
     outline: 2px solid var(--color-mint);
     outline-offset: 3px;
   }
+
+  /* Tailwind leaves buttons on the arrow cursor: whatever acts on a click shows the hand. */
+  :is(button, [role='button'], [role='tab'], summary, select, label[for]):not(
+    :disabled,
+    [aria-disabled='true']
+  ) {
+    cursor: pointer;
+  }
+
+  :is(button, input, select, textarea):disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
 }
 
 /* Shared names for the card → skill page transition. */
@@ -133,8 +146,10 @@
       list-style: none;
     }
 
+    /* A read-only mark in the text, not a control. */
     & input[type='checkbox'] {
       position: absolute;
+      cursor: default;
       top: 0.4em;
       left: 0;
       appearance: none;

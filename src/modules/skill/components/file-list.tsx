@@ -1,6 +1,5 @@
 import { formatSize } from '#modules/download'
 import { t } from '#shared/i18n'
-import { Icon } from '#shared/ui'
 
 import type { SkillFileEntry } from '../skill.types'
 
@@ -35,11 +34,6 @@ export const FileList = ({ files, hasShowcase }: FileListProps) => {
             key={file.path}
             className="flex items-center gap-3 px-5 py-2"
           >
-            <Icon
-              name="file"
-              className="size-4 shrink-0 text-text-muted"
-            />
-
             <span className="min-w-0 grow truncate font-mono text-note text-text">
               {file.path}
             </span>
