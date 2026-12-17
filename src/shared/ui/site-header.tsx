@@ -4,41 +4,60 @@ import { t } from '#shared/i18n'
 
 import { Logo } from './logo'
 
-export const SiteHeader = () => {
+const NavLinks = () => {
   return (
-    <header className="fixed inset-x-0 top-3 z-40 px-4">
-      <div className="mx-auto flex h-12 max-w-4xl items-center justify-between gap-4 rounded-nav border border-primary/8 bg-panel/70 pr-1.5 pl-4 shadow-[0_8px_24px_-10px_var(--color-bg)] backdrop-blur-xl backdrop-saturate-150">
+    <ul className="hidden items-center gap-1 md:flex">
+      <li>
         <Link
           to="/"
-          className="flex items-center gap-2 rounded-field text-label font-medium tracking-tight text-text"
+          hash="skills"
+          className="flex h-8.5 items-center rounded-field px-3 text-label text-text/80 transition-colors hover:bg-primary/6 hover:text-text"
+        >
+          {t('app.catalogLink')}
+        </Link>
+      </li>
+
+      <li>
+        <Link
+          to="/"
+          hash="como-usar"
+          className="flex h-8.5 items-center rounded-field px-3 text-label text-text/80 transition-colors hover:bg-primary/6 hover:text-text"
+        >
+          {t('app.howToLink')}
+        </Link>
+      </li>
+    </ul>
+  )
+}
+
+/** A wide clear row at the top of the page that settles into a floating bar on scroll. */
+export const SiteHeader = () => {
+  return (
+    <header className="fixed inset-x-0 top-0 z-40 px-4">
+      <nav
+        aria-label={t('app.primaryNavigation')}
+        className="mx-auto nav-bar grid h-14 grid-cols-[1fr_auto_1fr] items-center rounded-nav border px-3"
+      >
+        <Link
+          to="/"
           aria-label={t('app.home')}
+          className="flex w-fit items-center gap-2 rounded-field px-1 text-body font-semibold tracking-tight text-text"
         >
           <Logo className="size-5" />
 
           {t('app.name')}
         </Link>
 
-        <nav
-          aria-label={t('app.primaryNavigation')}
-          className="flex items-center gap-1"
-        >
-          <Link
-            to="/"
-            hash="como-usar"
-            className="hidden rounded-button px-3 py-2 text-label text-text-muted transition-colors hover:text-text sm:block"
-          >
-            {t('app.howToLink')}
-          </Link>
+        <NavLinks />
 
-          <Link
-            to="/"
-            hash="skills"
-            className="inline-flex h-9 items-center rounded-button button-primary px-3.5 text-button transition-opacity hover:opacity-90"
-          >
-            {t('app.catalogLink')}
-          </Link>
-        </nav>
-      </div>
+        <Link
+          to="/"
+          hash="skills"
+          className="col-start-3 inline-flex h-8.5 items-center justify-self-end rounded-button button-primary px-3.5 text-button transition-opacity hover:opacity-90"
+        >
+          {t('app.navAction')}
+        </Link>
+      </nav>
     </header>
   )
 }

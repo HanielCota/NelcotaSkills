@@ -8,8 +8,9 @@
     "home": "Início",
     "primaryNavigation": "Principal",
     "catalogLink": "Skills",
-    "howToLink": "Como usar",
-    "footerNote": "Skills do Claude mantidas neste repositório."
+    "howToLink": "Como instalar",
+    "footerNote": "Skills do Claude mantidas neste repositório.",
+    "navAction": "Baixar uma skill"
   },
   "errors": {
     "unexpected": "Algo deu errado. Tente novamente.",

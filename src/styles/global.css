@@ -243,3 +243,36 @@
     0 0 0 1px --alpha(var(--color-primary) / 10%),
     0 1px 2px --alpha(var(--color-bg) / 40%);
 }
+
+/*
+ * The site navigation. At the top of the page it is a wide, clear row over the illustration;
+ * after the first 96px of scroll it settles into a narrow floating bar. Without scroll timelines,
+ * or with reduced motion, it stays a floating bar.
+ */
+@utility nav-bar {
+  max-width: 56rem;
+  margin-top: 0.75rem;
+  border-color: --alpha(var(--color-primary) / 8%);
+  background-color: --alpha(var(--color-panel) / 72%);
+  box-shadow: 0 8px 24px -10px --alpha(var(--color-bg) / 90%);
+  backdrop-filter: blur(16px) saturate(1.6);
+
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: nav-settle linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 96px;
+    }
+  }
+}
+
+@keyframes nav-settle {
+  from {
+    max-width: var(--container-page);
+    margin-top: 0;
+    border-color: transparent;
+    background-color: transparent;
+    box-shadow: 0 8px 24px -10px transparent;
+    backdrop-filter: blur(0) saturate(1);
+  }
+}
