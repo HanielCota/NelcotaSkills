@@ -20,7 +20,7 @@ const SECTION_IDS = SECTIONS.map((section) => section.id)
 
 const MENU_ID = 'site-menu'
 
-const DIVIDER = 'border-primary/16'
+const DIVIDER = 'border-line'
 
 const Brand = () => {
   return (
@@ -35,7 +35,7 @@ const Brand = () => {
   )
 }
 
-/** One cell per section, split by hairlines. The current one is underlined on the bar's lower line. */
+/** One link per section. The current one is underlined at the foot of the bar. */
 const NavLinks = () => {
   const { pathname } = useLocation()
   const active = useActiveSection(SECTION_IDS, pathname)
@@ -43,14 +43,11 @@ const NavLinks = () => {
   return (
     <ul className="flex h-full max-sm:hidden">
       {SECTIONS.map((section) => (
-        <li
-          key={section.id}
-          className={`border-r ${DIVIDER}`}
-        >
+        <li key={section.id}>
           <a
             href={`/#${section.id}`}
             aria-current={active === section.id ? 'location' : undefined}
-            className="relative flex h-full items-center px-6 text-label text-text/70 transition-colors after:absolute after:inset-x-6 after:-bottom-px after:h-px after:bg-transparent hover:text-text aria-[current=location]:text-text aria-[current=location]:after:bg-text"
+            className="relative flex h-full items-center px-3 text-label text-text/70 transition-colors after:absolute after:inset-x-3 after:-bottom-px after:h-px after:bg-transparent hover:text-text aria-[current=location]:text-text aria-[current=location]:after:bg-text"
           >
             {t(section.label)}
           </a>
@@ -70,7 +67,7 @@ const MenuRows = () => {
       {SECTIONS.map((section, index) => (
         <li
           key={section.id}
-          className="border-b border-border"
+          className={`border-b ${DIVIDER}`}
         >
           <a
             href={`/#${section.id}`}
@@ -108,7 +105,7 @@ const PhoneMenu = () => {
             type="button"
             popoverTarget={MENU_ID}
             popoverTargetAction="hide"
-            className={`border-l ${DIVIDER} pl-5 text-label text-text`}
+            className="text-label text-text"
           >
             {t('app.closeMenu')}
           </button>
@@ -130,23 +127,24 @@ const PhoneMenu = () => {
   )
 }
 
-/** A full-width bar split into cells by hairlines. Clear over the photo, filled once the page scrolls. */
+/**
+ * A full-width bar lined up with the content column. Clear over the photo, filled once the
+ * page scrolls. The current section is underlined.
+ */
 export const SiteHeader = () => {
   return (
-    <header className={`fixed inset-x-0 top-0 z-40 nav-surface border-b ${DIVIDER}`}>
+    <header className="fixed inset-x-0 top-0 z-40 nav-surface">
       <nav
         aria-label={t('app.primaryNavigation')}
-        className="mx-auto flex h-14 max-w-page items-stretch px-4 sm:px-6"
+        className="mx-auto flex h-14 max-w-page items-stretch gap-3 px-6"
       >
-        <div
-          className={`flex items-center border-r ${DIVIDER} pr-6 max-sm:grow max-sm:border-r-0`}
-        >
+        <div className="flex items-center pr-3 max-sm:grow">
           <Brand />
         </div>
 
         <NavLinks />
 
-        <div className={`ml-auto flex items-center border-l ${DIVIDER} pl-6 max-sm:hidden`}>
+        <div className="ml-auto flex items-center max-sm:hidden">
           <Link
             to="/"
             hash="skills"
@@ -160,7 +158,7 @@ export const SiteHeader = () => {
         <button
           type="button"
           popoverTarget={MENU_ID}
-          className={`border-l ${DIVIDER} pl-5 text-label text-text sm:hidden`}
+          className="text-label text-text sm:hidden"
         >
           {t('app.menu')}
         </button>

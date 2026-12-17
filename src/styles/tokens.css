@@ -7,6 +7,8 @@
   --color-panel: #131315;
   --color-border: #2a2a2f;
   --color-border-strong: #35353b;
+  /* Thin dividers: a faint white, so they read on the flat background and over photos. */
+  --color-line: color-mix(in oklab, #ffffff 16%, transparent);
   --color-text: #ededf2;
   --color-text-muted: #9c9ca5;
   --color-primary: #ffffff;

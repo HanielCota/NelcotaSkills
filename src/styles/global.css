@@ -19,8 +19,6 @@
     font-weight: var(--text-body--font-weight);
     line-height: var(--text-body--line-height);
     -webkit-font-smoothing: antialiased;
-    /* Full-bleed rules reach 100vw, which counts the scrollbar; clip keeps sticky working. */
-    overflow-x: clip;
   }
 
   /*
@@ -120,36 +118,6 @@
       animation-timeline: view();
       animation-range: entry 0% entry 55%;
     }
-  }
-}
-
-/*
- * Guide lines. Two rails run down the whole page just outside the content column, and
- * rule-top draws a line from edge to edge of the screen above a section, crossing them.
- * A faint white rather than the border token, so they still read over the photos.
- */
-@utility page-rails {
-  pointer-events: none;
-  position: absolute;
-  inset-block: 0;
-  left: 50%;
-  width: min(100% - 1.5rem, var(--container-page) + 6rem);
-  translate: -50% 0;
-  border-inline: 1px solid color-mix(in oklab, var(--color-primary) 16%, transparent);
-}
-
-@utility rule-top {
-  position: relative;
-
-  &::before {
-    content: '';
-    pointer-events: none;
-    position: absolute;
-    top: -1px;
-    left: 50%;
-    width: 100vw;
-    translate: -50% 0;
-    border-top: 1px solid color-mix(in oklab, var(--color-primary) 16%, transparent);
   }
 }
 

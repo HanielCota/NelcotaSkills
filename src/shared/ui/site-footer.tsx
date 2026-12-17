@@ -50,7 +50,7 @@ const FooterLinks = () => {
 
 export const SiteFooter = () => {
   return (
-    <footer className="mt-24 border-t border-primary/16">
+    <footer className="mt-32 border-t border-line">
       <div className="mx-auto flex max-w-page flex-col gap-8 px-6 py-12 md:flex-row md:items-start md:justify-between">
         <div className="max-w-sm">
           <p className="flex items-center gap-2 text-body font-semibold tracking-tight text-text">
@@ -65,7 +65,7 @@ export const SiteFooter = () => {
         <FooterLinks />
       </div>
 
-      <div className="border-t border-border">
+      <div className="border-t border-line">
         <div className="mx-auto flex max-w-page flex-col gap-2 px-6 py-5 text-note text-text-muted sm:flex-row sm:justify-between">
           <p>{t('app.copyright', { year: CURRENT_YEAR })}</p>
 

@@ -13,7 +13,7 @@ export const FileList = ({ files, hasShowcase }: FileListProps) => {
   return (
     <section
       aria-labelledby="files-title"
-      className="border-t border-text pt-4"
+      className="border-t border-line pt-4"
     >
       <div>
         <h2
@@ -32,7 +32,7 @@ export const FileList = ({ files, hasShowcase }: FileListProps) => {
         {files.map((file) => (
           <li
             key={file.path}
-            className="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0"
+            className="flex items-center gap-3 border-b border-line py-2.5 last:border-b-0"
           >
             <span className="min-w-0 grow truncate font-mono text-note text-text">
               {file.path}

@@ -359,6 +359,7 @@ Geist para a interface e Geist Mono para códigos, hex, nomes de arquivo e trech
 | `panel` | `#131315` | fundo do painel e do menu |
 | `border` | `#2A2A2F` | divisões |
 | `border-strong` | `#35353B` | campos, botões secundários |
+| `line` | branco a 16% | divisórias finas: listas, abas, rótulos de seção, antes e depois, rodapé |
 | `text` | `#EDEDF2` | títulos e corpo |
 | `text-muted` | `#9C9CA5` | texto de apoio |
 | `primary` | `#FFFFFF` | botão principal (texto em `#0E0E10`) |

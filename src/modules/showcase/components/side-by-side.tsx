@@ -21,7 +21,7 @@ const TextPair = ({ showcase }: SideBySideProps) => {
 
       <div
         aria-hidden="true"
-        className="self-stretch bg-border max-lg:hidden"
+        className="self-stretch bg-line max-lg:hidden"
       />
 
       <SidePanel
@@ -55,7 +55,7 @@ export const SideBySide = ({ showcase }: SideBySideProps) => {
 
       <div
         aria-hidden="true"
-        className="self-stretch bg-border max-lg:hidden"
+        className="self-stretch bg-line max-lg:hidden"
       />
 
       <ImageTile

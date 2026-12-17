@@ -43,7 +43,7 @@ export const SkillInstructions = ({ html }: SkillInstructionsProps) => {
     <section
       ref={section}
       aria-labelledby="instructions-title"
-      className="min-w-0 scroll-mt-24 border-t border-text pt-4"
+      className="min-w-0 scroll-mt-24 border-t border-line pt-4"
     >
       <div className="flex flex-col gap-1">
         <h2

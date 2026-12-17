@@ -8,7 +8,7 @@ export const InstallCard = () => {
   return (
     <section
       aria-labelledby="install-title"
-      className="border-t border-text pt-4"
+      className="border-t border-line pt-4"
     >
       <h2
         id="install-title"

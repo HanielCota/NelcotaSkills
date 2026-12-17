@@ -17,10 +17,10 @@ export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
     <article className="flex flex-col gap-6 px-6">
       <SkillHeader skill={skill} />
 
-      <div className="mx-auto flex w-full max-w-page flex-col gap-24 pb-8">
+      <div className="mx-auto flex w-full max-w-[calc(var(--container-page)-3rem)] flex-col gap-24 pb-8">
         {showcase}
 
-        <div className="rule-top grid items-start gap-12 pt-24 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16">
+        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16">
           <SkillInstructions html={skill.html} />
 
           <aside className="flex flex-col gap-12 max-lg:order-first lg:sticky lg:top-24">

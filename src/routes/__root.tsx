@@ -38,21 +38,14 @@ const Layout = () => {
 
       <SiteHeader />
 
-      <div className="relative">
-        <main
-          id="content"
-          className="isolate min-h-dvh"
-        >
-          <Outlet />
-        </main>
+      <main
+        id="content"
+        className="isolate min-h-dvh"
+      >
+        <Outlet />
+      </main>
 
-        <SiteFooter />
-
-        <div
-          aria-hidden="true"
-          className="page-rails"
-        />
-      </div>
+      <SiteFooter />
     </>
   )
 }

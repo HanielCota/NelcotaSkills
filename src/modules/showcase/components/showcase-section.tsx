@@ -42,7 +42,7 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
         <p className="text-body text-text-muted">{t('showcase.hint')}</p>
       </div>
 
-      <div className="border-b border-border">
+      <div className="border-b border-line">
         <ExamplePicker
           showcases={showcases}
           value={current.slug}
