@@ -49,7 +49,7 @@ const isContained = (root: string, candidate: string) => {
 export const resolveStaticPath = (root: string, pathname: string): string | null => {
   const decoded = decodeURIComponent(pathname)
 
-  if (decoded.includes('\0') || decoded.includes('\\')) return null
+  if (decoded.includes('\0') || decoded.includes('\\') || decoded.includes(':')) return null
 
   const segments = decoded.split('/').filter((segment) => segment.length > 0)
 
