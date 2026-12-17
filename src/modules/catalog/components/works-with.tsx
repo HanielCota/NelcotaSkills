@@ -47,7 +47,7 @@ export const WorksWith = () => {
         {BRANDS.map((brand) => (
           <li
             key={brand.name}
-            className="flex items-center gap-2 text-label text-text/90"
+            className="flex items-center gap-2 text-label text-text-soft"
           >
             <BrandLogo brand={brand} />
 

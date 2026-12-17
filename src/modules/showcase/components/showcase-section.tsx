@@ -19,7 +19,7 @@ type RequestProps = {
 /** What was asked, as the visitor's own message in a chat. */
 const Request = ({ text }: RequestProps) => {
   return (
-    <figure className="flex flex-col gap-1.5 self-end rounded-card rounded-br-button bg-primary/8 px-4 py-3.5 sm:max-w-3xl sm:px-5 sm:py-4">
+    <figure className="mx-1 mt-1 flex flex-col gap-1.5 self-end rounded-card rounded-br-button bg-tint px-4 py-3.5 sm:max-w-3xl sm:px-5 sm:py-4">
       <figcaption className="text-note text-text-muted">{t('showcase.youAsked')}</figcaption>
 
       <blockquote className="text-body text-text">{text}</blockquote>
@@ -105,7 +105,7 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
   return (
     <section
       aria-labelledby="showcase-title"
-      className="group/showcase mx-auto flex w-full max-w-[calc(var(--container-wide)-3rem)] reveal flex-col gap-5"
+      className="group/showcase mx-auto flex w-full max-w-[120rem] reveal flex-col gap-5"
     >
       <PickerRow
         showcases={showcases}
@@ -125,7 +125,7 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
 
         <div
           key={current.slug}
-          className="flex flex-col gap-6 p-3 sm:p-6"
+          className="flex flex-col gap-4 p-2 sm:p-3"
         >
           <Request text={current.prompt} />
 

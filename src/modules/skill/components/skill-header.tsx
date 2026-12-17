@@ -21,7 +21,7 @@ type SummaryProps = {
 const Summary = ({ skill }: SummaryProps) => {
   if (skill.summary === null) return <SkillDescription text={skill.description} />
 
-  return <p className="max-w-2xl text-body text-text/90 sm:text-subtitle">{skill.summary}</p>
+  return <p className="max-w-2xl text-body text-text-soft sm:text-subtitle">{skill.summary}</p>
 }
 
 /**
@@ -30,9 +30,9 @@ const Summary = ({ skill }: SummaryProps) => {
  */
 export const SkillHeader = ({ skill, actionsRef }: SkillHeaderProps) => {
   return (
-    <header className="mx-auto flex max-w-4xl animate-rise flex-col items-center gap-5 pt-30 pb-14 text-center sm:pt-36">
+    <header className="mx-auto flex max-w-4xl animate-rise flex-col items-center gap-5 px-3 pt-30 pb-14 text-center sm:px-2 sm:pt-36">
       <ViewTransition name={`skill-${skill.name}`}>
-        <p className="max-w-full rounded-pill border border-line bg-bg/45 px-3 py-1.5 font-mono text-note wrap-break-word text-text">
+        <p className="max-w-full rounded-pill border border-line bg-scrim px-3 py-1.5 font-mono text-note wrap-break-word text-text">
           {skill.name}
         </p>
       </ViewTransition>
@@ -52,13 +52,13 @@ export const SkillHeader = ({ skill, actionsRef }: SkillHeaderProps) => {
 
           <a
             href="#instalar"
-            className="inline-flex h-button items-center rounded-button border border-primary/22 bg-bg/35 px-3.5 text-button text-text transition-colors hover:border-primary/40"
+            className="inline-flex h-button items-center rounded-button border border-line bg-scrim px-3.5 text-button text-text transition-colors hover:border-text-muted"
           >
             {t('skill.installLink')}
           </a>
         </div>
 
-        <p className="text-note text-text/75">{skillTotals(skill)}</p>
+        <p className="text-note text-text-soft">{skillTotals(skill)}</p>
       </div>
     </header>
   )

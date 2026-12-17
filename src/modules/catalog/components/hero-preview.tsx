@@ -23,7 +23,7 @@ const LINES: readonly Line[] = [
 const TONES = {
   plain: 'text-text-muted',
   heading: 'mt-4 text-text',
-  fence: 'text-text-muted/50',
+  fence: 'text-text-muted',
 } as const
 
 const LineText = ({ line }: { line: Line }) => {
@@ -44,9 +44,9 @@ export const HeroPreview = () => {
   return (
     <figure
       aria-label={t('preview.label')}
-      className="mx-auto max-w-3xl animate-rise overflow-hidden rounded-window border border-primary/10 bg-panel/85 text-left shadow-[0_40px_80px_-40px_var(--color-bg)] backdrop-blur-md [animation-delay:400ms]"
+      className="mx-auto max-w-3xl animate-rise overflow-hidden rounded-window border border-edge bg-panel/85 text-left shadow-window backdrop-blur-md [animation-delay:400ms]"
     >
-      <div className="relative flex h-10 items-center justify-center border-b border-primary/6 px-4">
+      <div className="relative flex h-10 items-center justify-center border-b border-edge px-4">
         <span className="absolute left-4 flex gap-1.5">
           <span className="size-2 rounded-full bg-border-strong" />
           <span className="size-2 rounded-full bg-border-strong" />

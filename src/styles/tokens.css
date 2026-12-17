@@ -9,6 +9,18 @@
   --color-border-strong: #35353b;
   /* Thin dividers: a faint white, so they read on the flat background and over photos. */
   --color-line: color-mix(in oklab, #ffffff 16%, transparent);
+  /* Faint white edge of cards and windows, below line. */
+  --color-edge: color-mix(in oklab, #ffffff 10%, transparent);
+  /* Faint white fill: chat bubbles, neutral labels, quiet rows. */
+  --color-tint: color-mix(in oklab, #ffffff 7%, transparent);
+  /* Dark veil under text or controls that sit on a photo. */
+  --color-scrim: color-mix(in oklab, #0e0e10 45%, transparent);
+  /* Supporting text on a photo: brighter than text-muted, softer than text. */
+  --color-text-soft: color-mix(in oklab, #ededf2 85%, transparent);
+  /* The side with the skill: fill and edge in mint. */
+  --color-mint-tint: color-mix(in oklab, #7cf5c8 10%, transparent);
+  --color-mint-edge: color-mix(in oklab, #7cf5c8 40%, transparent);
+
   --color-text: #ededf2;
   --color-text-muted: #9c9ca5;
   --color-primary: #ffffff;
@@ -54,6 +66,10 @@
   --text-note: 0.8125rem;
   --text-note--line-height: 1.45;
   --text-note--font-weight: 300;
+
+  /* Depth: windows rest on the page, floating bars hover over it. */
+  --shadow-window: 0 32px 80px -36px var(--color-bg);
+  --shadow-float: 0 12px 32px -12px var(--color-bg);
 
   --radius-*: initial;
   --radius-field: 0.75rem;

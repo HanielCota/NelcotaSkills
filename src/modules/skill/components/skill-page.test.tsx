@@ -46,7 +46,6 @@ test('the page shows the instructions, the files and a working download link', a
   expect(download?.getAttribute('download')).toBe('email-writer.zip')
   expect(screen.getAllByText('2 arquivos · 1,5 KB').length).toBeGreaterThan(0)
   expect(screen.getByText('templates/base.md')).toBeDefined()
-  expect(screen.getByText('Uma pergunta por mensagem.')).toBeDefined()
 })
 
 const renderPage = async (skill: SkillDetail) => {
@@ -82,16 +81,19 @@ test('a long description starts folded and opens on request', async () => {
   ).toBe('true')
 })
 
-test('the SKILL.md starts folded and unfolds whole', async () => {
+test('the SKILL.md stays closed until asked for, then shows whole', async () => {
   const user = userEvent.setup()
 
   await renderPage(SKILL)
+
+  expect(screen.queryByText('Uma pergunta por mensagem.')).toBeNull()
+
   await user.click(screen.getByRole('button', { name: 'Ler o SKILL.md inteiro' }))
 
-  const less = screen.getByRole('button', { name: 'Recolher o SKILL.md' })
-
-  expect(less.getAttribute('aria-expanded')).toBe('true')
-  expect(document.getElementById('skill-instructions')?.className).not.toContain('max-h')
+  expect(screen.getByText('Uma pergunta por mensagem.')).toBeDefined()
+  expect(
+    screen.getByRole('button', { name: 'Recolher o SKILL.md' }).getAttribute('aria-expanded'),
+  ).toBe('true')
 })
 
 test('a skill with its own headline and summary leads the page with them', async () => {
@@ -119,4 +121,16 @@ test('install lists the folder of every agent at once, and the app menu', async 
   expect(screen.getByRole('link', { name: 'Como instalar' }).getAttribute('href')).toBe(
     '#instalar',
   )
+})
+
+test('common questions show every answer at once, then a last call to download', async () => {
+  await renderPage(SKILL)
+
+  expect(screen.getByText('O que é uma skill?')).toBeDefined()
+  expect(screen.getByText(/Instalar é baixar um arquivo/)).toBeDefined()
+  expect(
+    screen.getByRole('heading', {
+      name: 'Gostou do resultado? Leve a skill para o seu assistente.',
+    }),
+  ).toBeDefined()
 })

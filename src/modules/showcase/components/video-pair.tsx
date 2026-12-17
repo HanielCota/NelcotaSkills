@@ -59,7 +59,7 @@ export const VideoPair = ({ title, before, after, isPlaying }: VideoPairProps) =
   const shouldPlay = isPlaying && !isReduced
 
   return (
-    <div className="grid animate-swap gap-4 lg:grid-cols-2">
+    <div className="grid animate-swap gap-2 sm:gap-3 xl:grid-cols-2">
       <VideoTile
         src={before}
         label={t('showcase.beforeImage', { title })}

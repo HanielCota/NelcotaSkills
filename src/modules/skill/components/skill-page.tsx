@@ -11,6 +11,7 @@ import { InstallSteps } from './install-steps'
 import { SkillDetails } from './skill-details'
 import { SkillFaq } from './skill-faq'
 import { SkillHeader } from './skill-header'
+import { SkillInvite } from './skill-invite'
 
 type SkillPageProps = {
   skill: SkillDetail
@@ -25,10 +26,13 @@ type SkillPageProps = {
 export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
   const top = useOnScreen<HTMLDivElement>()
   const install = useOnScreen<HTMLDivElement>()
+  const invite = useOnScreen<HTMLElement>()
+
+  const totals = skillTotals(skill)
 
   return (
     <article className="flex flex-col px-6">
-      <div className="relative isolate -mx-6 flex flex-col px-6 pb-8">
+      <div className="relative isolate -mx-6 flex flex-col px-3 pb-8 sm:px-4">
         <HeroBackdrop fit="section" />
 
         <SkillHeader
@@ -49,6 +53,12 @@ export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
 
         <SkillFaq />
 
+        <SkillInvite
+          name={skill.name}
+          totals={totals}
+          bandRef={invite.ref}
+        />
+
         <SkillDetails
           skill={skill}
           hasShowcase={Boolean(showcase)}
@@ -57,8 +67,8 @@ export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
 
       <DownloadBar
         name={skill.name}
-        totals={skillTotals(skill)}
-        isVisible={!top.isOnScreen && !install.isOnScreen}
+        totals={totals}
+        isVisible={!top.isOnScreen && !install.isOnScreen && !invite.isOnScreen}
       />
     </article>
   )

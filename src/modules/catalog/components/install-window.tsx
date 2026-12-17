@@ -20,7 +20,7 @@ const AgentTabs = ({ selected, onSelect, tabs }: AgentTabsProps) => {
     <div
       role="tablist"
       aria-label={t('howTo.agentsLabel')}
-      className="flex scrollbar-none gap-1 overflow-x-auto border-b border-primary/8 p-1.5"
+      className="flex scrollbar-none gap-1 overflow-x-auto border-b border-edge p-1.5"
     >
       {AGENTS.map((item, index) => (
         <button
@@ -34,7 +34,7 @@ const AgentTabs = ({ selected, onSelect, tabs }: AgentTabsProps) => {
           tabIndex={index === selected ? 0 : -1}
           onClick={() => onSelect(index)}
           onKeyDown={tabs.onKeyDown}
-          className="group inline-flex h-8 shrink-0 items-center gap-2 rounded-field px-3 text-note whitespace-nowrap text-text-muted transition-colors hover:text-text aria-selected:bg-primary/8 aria-selected:text-text"
+          className="group inline-flex h-8 shrink-0 items-center gap-2 rounded-field px-3 text-note whitespace-nowrap text-text-muted transition-colors hover:text-text aria-selected:bg-tint aria-selected:text-text"
         >
           <img
             src={item.logo}
@@ -105,7 +105,7 @@ export const InstallWindow = ({ step, onStepChange }: InstallWindowProps) => {
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-primary/8 px-4 py-3">
+      <div className="flex items-center justify-between gap-3 border-t border-edge px-4 py-3">
         <p className="font-mono text-note text-text-muted">
           {t('howTo.stepCount', { current: step + 1, total: STEP_COUNT })}
         </p>
@@ -113,7 +113,7 @@ export const InstallWindow = ({ step, onStepChange }: InstallWindowProps) => {
         <button
           type="button"
           onClick={() => onStepChange(isLast ? 0 : step + 1)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-button px-2.5 text-note text-text transition-colors hover:bg-primary/6"
+          className="inline-flex h-8 items-center gap-1.5 rounded-button px-2.5 text-note text-text transition-colors hover:bg-tint"
         >
           {t(isLast ? 'howTo.restart' : 'howTo.next')}
 

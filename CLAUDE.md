@@ -363,6 +363,11 @@ Larguras: `page` (72rem) é a coluna do site; `wide` (90rem) é a da página da 
 | `border` | `#2A2A2F` | divisões |
 | `border-strong` | `#35353B` | campos, botões secundários |
 | `line` | branco a 16% | divisórias finas: listas, abas, rótulos de seção, antes e depois, rodapé |
+| `edge` | branco a 10% | contorno de cards, janelas e pílulas |
+| `tint` | branco a 7% | preenchimento discreto: balão do pedido, selos neutros |
+| `scrim` | `bg` a 45% | véu sob texto ou botões em cima de foto |
+| `text-soft` | `text` a 85% | texto de apoio em cima de foto |
+| `mint-tint` / `mint-edge` | menta a 10% / 40% | preenchimento e contorno do lado "com a skill" e da seleção |
 | `text` | `#EDEDF2` | títulos e corpo |
 | `text-muted` | `#9C9CA5` | texto de apoio |
 | `primary` | `#FFFFFF` | botão principal (texto em `#0E0E10`) |
@@ -373,6 +378,9 @@ Larguras: `page` (72rem) é a coluna do site; `wide` (90rem) é a da página da 
 | `warning` | `#FFC457` | avisos e atenção |
 
 ### Regras de cor
+
+- Nada de opacidade solta (`text-text/80`, `border-primary/12`): use os tokens acima.
+- Profundidade só com `shadow-window` (janelas apoiadas na página) e `shadow-float` (barras que flutuam).
 
 - Contraste mínimo AA para todo texto.
 - No antes e depois: o lado "sem a skill" usa tons neutros (`text-muted`, `border`); o lado "com a skill" ganha o destaque em `mint`.

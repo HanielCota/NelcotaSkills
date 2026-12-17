@@ -20,7 +20,7 @@ type TextPairProps = {
 
 const TextPair = ({ showcase }: TextPairProps) => {
   return (
-    <div className="grid animate-swap gap-4 lg:grid-cols-2">
+    <div className="grid animate-swap gap-2 sm:gap-3 xl:grid-cols-2">
       <SidePanel
         side={showcase.before}
         isAfter={false}
@@ -60,7 +60,7 @@ export const SideBySide = ({ showcase, isPlaying }: SideBySideProps) => {
 
   return (
     <>
-      <div className="grid animate-swap gap-4 lg:grid-cols-2">
+      <div className="grid animate-swap gap-2 sm:gap-3 xl:grid-cols-2">
         <ImageTile
           {...images.before}
           isAfter={false}

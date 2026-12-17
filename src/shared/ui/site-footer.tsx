@@ -8,7 +8,7 @@ import { usePageWidth } from './use-page-width'
 /** Read once when the module loads: the site is built and served statically. */
 const CURRENT_YEAR = new Date().getFullYear()
 
-const LINK = 'text-label text-text/70 transition-colors hover:text-text'
+const LINK = 'text-label text-text-muted transition-colors hover:text-text'
 
 const FooterLinks = () => {
   return (

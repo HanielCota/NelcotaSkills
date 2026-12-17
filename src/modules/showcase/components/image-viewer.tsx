@@ -31,7 +31,7 @@ const SideSwitch = ({ side, onSide }: Pick<ImageViewerProps, 'side' | 'onSide'>)
           type="button"
           aria-pressed={option === side}
           onClick={() => onSide(option)}
-          className="h-8 rounded-pill px-3.5 text-note text-text-muted transition-colors hover:text-text aria-pressed:bg-primary/8 aria-pressed:text-text data-[after=true]:aria-pressed:text-mint"
+          className="h-8 rounded-pill px-3.5 text-note text-text-muted transition-colors hover:text-text aria-pressed:bg-tint aria-pressed:text-text data-[after=true]:aria-pressed:text-mint"
           data-after={option === 'after'}
         >
           {t(option === 'after' ? 'showcase.with' : 'showcase.without')}

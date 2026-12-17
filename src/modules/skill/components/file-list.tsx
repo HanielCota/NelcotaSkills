@@ -1,47 +1,29 @@
 import { formatSize } from '#modules/download'
-import { t } from '#shared/i18n'
 
 import type { SkillFileEntry } from '../skill.types'
 
 type FileListProps = {
   files: readonly SkillFileEntry[]
-  /** Whether the page has before and after examples, which the archive leaves out. */
-  hasShowcase: boolean
 }
 
-export const FileList = ({ files, hasShowcase }: FileListProps) => {
+/** Every file of the archive in two quiet columns. SKILL.md, the one the agent reads first, in mint. */
+export const FileList = ({ files }: FileListProps) => {
   return (
-    <section
-      aria-labelledby="files-title"
-      className="border-t border-line pt-4"
-    >
-      <div>
-        <h2
-          id="files-title"
-          className="text-label text-text"
+    <ul className="grid border-t border-line md:grid-cols-2 md:gap-x-10">
+      {files.map((file) => (
+        <li
+          key={file.path}
+          className="flex items-center gap-4 border-b border-line py-3"
         >
-          {t('skill.filesTitle')}
-        </h2>
-
-        <p className="mt-1 text-note text-text-muted">
-          {t(hasShowcase ? 'skill.filesHintShowcase' : 'skill.filesHint')}
-        </p>
-      </div>
-
-      <ul className="mt-3 flex flex-col">
-        {files.map((file) => (
-          <li
-            key={file.path}
-            className="flex items-center gap-3 border-b border-line py-2.5 last:border-b-0"
+          <span
+            className={`min-w-0 grow truncate font-mono text-note ${file.path === 'SKILL.md' ? 'text-mint' : 'text-text'}`}
           >
-            <span className="min-w-0 grow truncate font-mono text-note text-text">
-              {file.path}
-            </span>
+            {file.path}
+          </span>
 
-            <span className="shrink-0 text-note text-text-muted">{formatSize(file.size)}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+          <span className="shrink-0 text-note text-text-muted">{formatSize(file.size)}</span>
+        </li>
+      ))}
+    </ul>
   )
 }

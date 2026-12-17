@@ -83,7 +83,7 @@ test('next walks through the steps, the arrows too, and the last one starts over
   await user.click(stepTab('Extraia na pasta'))
   await user.keyboard('{ArrowDown}')
 
-  expect(document.activeElement).toBe(stepTab('Use o agente'))
+  expect(document.activeElement).toBe(stepTab('Peça como sempre'))
   expect(screen.getByText('Usando nome-da-skill')).toBeDefined()
 
   await user.click(screen.getByRole('button', { name: 'Ver de novo' }))

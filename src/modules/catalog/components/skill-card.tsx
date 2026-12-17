@@ -41,7 +41,7 @@ const Meta = ({ skill }: SkillCardProps) => {
     <div className="mt-5 flex items-center justify-between gap-3 text-note text-text-muted">
       <span>
         {skill.showcaseCount > 0 && (
-          <span className="rounded-pill border border-mint/30 bg-mint/10 px-2.5 py-0.5 text-mint">
+          <span className="rounded-pill border border-mint-edge bg-mint-tint px-2.5 py-0.5 text-mint">
             {t('catalog.showcase')}
           </span>
         )}

@@ -48,7 +48,7 @@ const NavLinks = () => {
           <a
             href={`/#${section.id}`}
             aria-current={active === section.id ? 'location' : undefined}
-            className="relative flex h-full items-center px-3 text-label text-text/70 transition-colors after:absolute after:inset-x-3 after:-bottom-px after:h-px after:bg-transparent hover:text-text aria-[current=location]:text-text aria-[current=location]:after:bg-text"
+            className="relative flex h-full items-center px-3 text-label text-text-muted transition-colors after:absolute after:inset-x-3 after:-bottom-px after:h-px after:bg-transparent hover:text-text aria-[current=location]:text-text aria-[current=location]:after:bg-text"
           >
             {t(section.label)}
           </a>

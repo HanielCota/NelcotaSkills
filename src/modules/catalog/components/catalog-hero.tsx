@@ -22,10 +22,10 @@ const countLabel = (count: number) => {
 
 const Badge = ({ count, hasShowcase }: CatalogHeroProps) => {
   return (
-    <p className="mx-auto inline-flex animate-rise items-center gap-3 rounded-pill border border-primary/10 bg-bg/40 px-4 py-1.5 text-note text-text backdrop-blur">
+    <p className="mx-auto inline-flex animate-rise items-center gap-3 rounded-pill border border-edge bg-scrim px-4 py-1.5 text-note text-text backdrop-blur">
       <span>{countLabel(count)}</span>
 
-      {hasShowcase && <span className="hidden h-3 w-px bg-primary/20 sm:block" />}
+      {hasShowcase && <span className="hidden h-3 w-px bg-line sm:block" />}
 
       {hasShowcase && (
         <span className="hidden text-text-muted sm:inline">{t('catalog.badge')}</span>
@@ -79,12 +79,12 @@ export const CatalogHero = ({ count, hasShowcase }: CatalogHeroProps) => {
 
         <h1
           id="hero-title"
-          className="mx-auto mt-7 max-w-3xl animate-rise text-title text-text [animation-delay:80ms]"
+          className="mx-auto mt-7 max-w-3xl animate-rise text-title text-balance text-text [animation-delay:80ms]"
         >
           {t('catalog.title')}
         </h1>
 
-        <p className="mx-auto mt-6 max-w-xl animate-rise text-body text-text/80 [animation-delay:160ms]">
+        <p className="mx-auto mt-6 max-w-xl animate-rise text-body text-text-soft [animation-delay:160ms]">
           {t('catalog.subtitle')}
         </p>
 

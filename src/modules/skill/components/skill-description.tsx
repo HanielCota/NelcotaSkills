@@ -20,7 +20,7 @@ export const SkillDescription = ({ text }: SkillDescriptionProps) => {
     <div className="mt-3">
       <p
         id="skill-description"
-        className={`text-body text-text/85 ${clamp}`}
+        className={`text-body text-text-soft ${clamp}`}
       >
         {text}
       </p>

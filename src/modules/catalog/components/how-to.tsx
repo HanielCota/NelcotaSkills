@@ -26,7 +26,7 @@ type StepMarkerProps = {
 const StepMarker = ({ number, isDone }: StepMarkerProps) => {
   if (isDone) {
     return (
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-mint/40 font-mono text-note text-mint">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-mint-edge font-mono text-note text-mint">
         {number}
       </span>
     )
@@ -64,7 +64,7 @@ const StepList = ({ tabs }: StepListProps) => {
           tabIndex={index === tabs.selected ? 0 : -1}
           onClick={() => tabs.setSelected(index)}
           onKeyDown={tabs.onKeyDown}
-          className="group flex w-full gap-4 rounded-card p-4 text-left transition-colors hover:bg-primary/3 aria-selected:bg-primary/5"
+          className="group flex w-full gap-4 rounded-card p-4 text-left transition-colors hover:bg-tint aria-selected:bg-tint"
         >
           <StepMarker
             number={index + 1}
@@ -74,7 +74,7 @@ const StepList = ({ tabs }: StepListProps) => {
           <span className="flex flex-col pt-1">
             <span className="text-headline text-text">{t(step.title)}</span>
 
-            <span className="mt-1.5 hidden text-body text-text/60 transition-colors group-aria-selected:block group-aria-selected:text-text/80 lg:block">
+            <span className="mt-1.5 hidden text-body text-text-muted transition-colors group-aria-selected:block group-aria-selected:text-text-soft lg:block">
               {t(step.body)}
             </span>
           </span>
@@ -99,7 +99,7 @@ export const HowTo = () => {
         hint={t('howTo.hint')}
       />
 
-      <div className="mt-12 reveal rounded-frame border border-primary/12 bg-primary/4 p-2 shadow-[0_24px_80px_-32px_var(--color-bg)] backdrop-blur-md">
+      <div className="mt-12 reveal rounded-frame border border-edge bg-tint p-2 shadow-window backdrop-blur-md">
         <div className="grid gap-6 rounded-window border border-border bg-card/95 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-8">
           <StepList tabs={tabs} />
 

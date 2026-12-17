@@ -7,30 +7,30 @@ const QUESTIONS: readonly (readonly [TranslationKey, TranslationKey])[] = [
   ['skill.faqEditedQuestion', 'skill.faqEditedAnswer'],
 ]
 
-/** The questions someone who never used a skill asks before installing one. */
+/** The questions someone who never used a skill asks, as cards already open: nothing to click. */
 export const SkillFaq = () => {
   return (
     <section
       aria-labelledby="faq-title"
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-8"
     >
       <h2
         id="faq-title"
-        className="text-heading text-text"
+        className="text-center text-heading text-text"
       >
         {t('skill.faqTitle')}
       </h2>
 
-      <div className="grid gap-x-12 md:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {QUESTIONS.map(([question, answer]) => (
-          <div
+          <article
             key={question}
-            className="flex flex-col gap-2 border-t border-line py-6"
+            className="flex flex-col gap-3 rounded-card border border-line bg-surface p-6"
           >
             <h3 className="text-headline text-text">{t(question)}</h3>
 
             <p className="text-body text-text-muted">{t(answer)}</p>
-          </div>
+          </article>
         ))}
       </div>
     </section>

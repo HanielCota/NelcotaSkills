@@ -61,7 +61,7 @@ const Command = ({ folder }: CommandProps) => {
         aria-label={t(isCopied ? 'howTo.copied' : 'howTo.copy')}
         title={t(isCopied ? 'howTo.copied' : 'howTo.copy')}
         onClick={() => void copy(command)}
-        className="flex size-9 shrink-0 items-center justify-center rounded-button border border-border-strong text-text transition-colors hover:bg-primary/6"
+        className="flex size-9 shrink-0 items-center justify-center rounded-button border border-border-strong text-text transition-colors hover:bg-tint"
       >
         <Icon
           name={isCopied ? 'check' : 'copy'}
@@ -110,7 +110,7 @@ export const FolderScene = ({ agent }: AgentSceneProps) => {
 export const ChatScene = ({ agent }: AgentSceneProps) => {
   return (
     <div className="flex flex-col gap-4">
-      <p className="max-w-80 self-end rounded-field rounded-br-none bg-primary/8 px-3.5 py-2.5 text-note text-text">
+      <p className="max-w-80 self-end rounded-field rounded-br-none bg-tint px-3.5 py-2.5 text-note text-text">
         {t('howTo.prompt')}
       </p>
 
@@ -124,7 +124,7 @@ export const ChatScene = ({ agent }: AgentSceneProps) => {
         />
 
         <div className="flex flex-col items-start gap-2">
-          <p className="inline-flex items-center rounded-pill border border-mint/30 bg-mint/6 px-3 py-1 font-mono text-note text-mint">
+          <p className="inline-flex items-center rounded-pill border border-mint-edge bg-mint-tint px-3 py-1 font-mono text-note text-mint">
             {t('howTo.usingSkill')}
           </p>
 
