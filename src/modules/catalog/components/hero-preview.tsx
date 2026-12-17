@@ -67,7 +67,7 @@ const Tree = () => {
 
 const FileBody = () => {
   return (
-    <pre className="min-w-0 grow overflow-hidden p-6 font-mono text-label leading-7 text-text-muted">
+    <pre className="min-w-0 grow overflow-hidden p-5 font-mono text-label leading-7 whitespace-pre-wrap text-text-muted sm:p-6 sm:whitespace-pre">
       <span className="block">{t('preview.fence')}</span>
       <span className="block text-mint">{t('preview.nameLine')}</span>
       <span className="block text-mint">{t('preview.descriptionLine')}</span>
@@ -85,14 +85,18 @@ export const HeroPreview = () => {
   return (
     <figure
       aria-label={t('preview.label')}
-      className="mx-auto max-w-5xl animate-rise overflow-hidden rounded-window border border-border-strong bg-panel text-left shadow-[0_40px_80px_-40px_var(--color-bg)] [animation-delay:320ms]"
+      className="mx-auto max-w-5xl animate-rise rounded-window border border-border bg-surface p-2 shadow-[0_40px_80px_-40px_var(--color-bg)] [animation-delay:320ms]"
     >
-      <Chrome />
+      <div className="art rounded-field p-3 sm:p-8">
+        <div className="overflow-hidden rounded-field border border-primary/12 bg-panel text-left">
+          <Chrome />
 
-      <div className="flex min-h-72">
-        <Tree />
+          <div className="flex min-h-72">
+            <Tree />
 
-        <FileBody />
+            <FileBody />
+          </div>
+        </div>
       </div>
     </figure>
   )
