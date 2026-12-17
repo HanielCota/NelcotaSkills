@@ -78,7 +78,7 @@ export const InstallWindow = () => {
   if (agent === undefined) return null
 
   return (
-    <div className="overflow-hidden rounded-window border border-primary/10 bg-panel/85 shadow-[0_24px_80px_-32px_var(--color-bg)] backdrop-blur-md">
+    <div className="overflow-hidden rounded-window border border-border-strong bg-surface shadow-[0_24px_80px_-32px_var(--color-bg)] backdrop-blur-md">
       <div
         role="tablist"
         aria-label={t('howTo.agentsLabel')}

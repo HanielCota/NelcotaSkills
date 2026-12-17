@@ -19,7 +19,7 @@ export const SectionHeading = ({ id, title, hint, aside }: SectionHeadingProps) 
           {title}
         </h2>
 
-        <p className="mt-4 text-body text-text-muted">{hint}</p>
+        <p className="mt-4 text-body text-text/80">{hint}</p>
       </div>
 
       {aside}

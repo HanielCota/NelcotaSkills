@@ -35,7 +35,7 @@ const StepItem = ({ step, number }: StepItemProps) => {
       <div className="pt-1">
         <h3 className="text-headline text-text">{t(step.title)}</h3>
 
-        <p className="mt-2 max-w-md text-body text-text-muted">{t(step.body)}</p>
+        <p className="mt-2 max-w-md text-body text-text/75">{t(step.body)}</p>
       </div>
     </li>
   )
@@ -54,7 +54,7 @@ export const HowTo = () => {
         hint={t('howTo.hint')}
       />
 
-      <div className="mt-12 grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-16">
+      <div className="mt-12 grid items-center gap-10 rounded-window border border-border bg-card/95 p-6 shadow-[0_24px_80px_-32px_var(--color-bg)] sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-14">
         <ol>
           {STEPS.map((step, index) => (
             <StepItem
