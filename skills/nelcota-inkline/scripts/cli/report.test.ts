@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 
 import type { Cluster, Summary } from '../probe/types.ts'
 import { diffReports, diffText, hasFailedRun, hasRegression } from './compare.ts'
-import { buildReport, exitCodeOf, failedRun, toJson, type RunReport } from './report.ts'
+import { buildReport, exitCodeOf, failedRun, fromJson, toJson, type RunReport } from './report.ts'
 import { splitValues, tokenOf } from './rules.ts'
 
 const summary = (miss: number, warn: number): Summary => ({ miss, warn, optical: 0, ok: 10, ambiguous: 0, clusters: miss + warn })
@@ -44,6 +44,20 @@ test('the JSON for the agent drops internal keys and empty fields', () => {
   expect(json).not.toContain('"key"')
   expect(json).not.toContain('null')
   expect(json).not.toContain('\n')
+})
+
+test('a report read back from disk can be compared even when a cluster has no cause', () => {
+  const uncaused: Cluster = { ...cluster('miss', 'padding-left'), cause: null }
+  const saved = fromJson(toJson(buildReport('page', [run(1, 0, [uncaused])])))
+  const after = fromJson(toJson(buildReport('page', [run(1, 0, [uncaused])])))
+
+  expect(saved?.runs[0]?.clusters[0]?.cause).toBeNull()
+
+  if (saved === null || after === null) return
+
+
+  expect(diffReports(saved, after)[0]?.added).toHaveLength(0)
+  expect(fromJson('{"tool":"other"}')).toBeNull()
 })
 
 test('compare reports fixed counts and flags a new miss as a regression', () => {

@@ -53,6 +53,28 @@ const dropEmpty = (key: string, value: unknown) => (key === 'key' || value === n
 
 export const toJson = (report: Report) => JSON.stringify(report, dropEmpty)
 
+// toJson leaves out the empty fields, so put them back before anything reads them.
+const restoreCluster = (cluster: unknown) => (isRecord(cluster) ? { cause: null, src: null, hint: null, key: -1, ...cluster } : cluster)
+
+const restoreRun = (run: unknown) => {
+  if (!isRecord(run) || !Array.isArray(run['clusters'])) return run
+
+
+  return { ...run, clusters: run['clusters'].map(restoreCluster) }
+}
+
+// A report.json read back from disk, or null when the text is not one.
+export const fromJson = (text: string): Report | null => {
+  const raw: unknown = JSON.parse(text)
+
+  if (!isRecord(raw) || !Array.isArray(raw['runs'])) return null
+
+
+  const restored: unknown = { ...raw, runs: raw['runs'].map(restoreRun) }
+
+  return isReport(restored) ? restored : null
+}
+
 const signed = (value: number) => `${value > 0 ? '+' : ''}${String(value)}px`
 
 type Cause = NonNullable<Cluster['cause']>

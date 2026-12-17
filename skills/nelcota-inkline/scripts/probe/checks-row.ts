@@ -5,7 +5,7 @@ import { makeFinding } from './finding.ts'
 import { midX, midY, round2, toBox } from './geometry.ts'
 import { iconFrame, svgCentroid, svgInk } from './ink.ts'
 import { describe, signature } from './selector.ts'
-import { textInk } from './text.ts'
+import { ownTextNodes, textInk } from './text.ts'
 import { classify } from './truth.ts'
 import type { CheckContext, CheckOutput, Item, Severity } from './types.ts'
 import { composedChildren, hasArea } from './walk.ts'
@@ -55,11 +55,22 @@ const iconThenText = (units: Unit[]) => {
   return gap > MAX_UNIT_GAP ? null : { iconUnit, textUnit }
 }
 
+// A button or link with the icon and the words straight inside it: <button><svg>Salvar</button>.
+const ownIconAndText = (row: Element, items: Item[]): RowPair | null => {
+  const icon = items.find((item) => item.kind === 'icon' && item.el.parentElement === row)?.el
+  const text = textCenter([row])
+
+  if (icon === undefined || text === null || text.lines > 1 || ownTextNodes(row).length === 0) return null
+
+
+  return { row, icon, text: [row], iconUnit: icon, textUnit: row, delta: midY(iconFrame(icon)) - text.center }
+}
+
 const pairOf = (row: Element, items: Item[]): RowPair | null => {
   const units = iconThenText(unitsOf(row, items))
   const icon = units?.iconUnit.icons[0]
 
-  if (units === null || icon === undefined) return null
+  if (units === null || icon === undefined) return ownIconAndText(row, items)
 
 
   const { iconUnit, textUnit } = units
@@ -91,6 +102,8 @@ const rowCause = (pair: RowPair, base: number | null): Culprit | null => {
   const style = getComputedStyle(pair.icon)
 
   if (pair.icon !== pair.iconUnit && style.display === 'inline' && style.verticalAlign === 'baseline') return culpritOf(pair.icon, 'vertical-align', 'middle', base)
+
+  if (style.marginTop !== style.marginBottom) return culpritOf(pair.icon, 'margin-top', style.marginBottom, base)
 
 
   return null

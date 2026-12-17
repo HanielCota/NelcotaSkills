@@ -60,6 +60,14 @@ const pairChains = (dev: Element[], ref: Element[]) => {
   return { pairs, leftDev: leftovers, leftRef: ref.filter((el) => !used.has(el)) }
 }
 
+// A sibling only pushes an element sideways when it sits before it on the same line, not above it.
+const isBeside = (sibling: Element, el: Element) => {
+  const a = sibling.getBoundingClientRect()
+  const b = el.getBoundingClientRect()
+
+  return a.top < b.bottom && b.top < a.bottom && a.left < b.left
+}
+
 const siblingPairs = (pairs: Matched[], props: string[]): Pair[] =>
   pairs.flatMap(({ dev, ref }) => {
     const devSibling = dev.previousElementSibling
@@ -67,9 +75,42 @@ const siblingPairs = (pairs: Matched[], props: string[]): Pair[] =>
 
     if (devSibling === null || refSibling === null || signature(devSibling) !== signature(refSibling)) return []
 
+    if (!isBeside(devSibling, dev)) return []
+
 
     return [{ dev: devSibling, ref: refSibling, props, signed: false }]
   })
+
+// The boxes drawn before an element's own text, such as the icon of <a><svg>Label</a>.
+const leadingChildren = (el: Element) => {
+  const firstText = [...el.childNodes].findIndex((node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim() !== '')
+  const before = firstText === -1 ? [] : [...el.childNodes].slice(0, firstText)
+
+  return before.filter((node): node is Element => node instanceof Element)
+}
+
+const LEADING = ['width', 'margin-left', 'margin-right']
+
+// A label starts after what comes before it in its own box: an icon of another width, or another gap.
+// The two sides are paired by position, so a logo and an icon in the same slot are compared too.
+const leadingPairs = (dev: Element, ref: Element, axis: Axis): Pair[] => {
+  if (axis !== 'label-x') return []
+
+
+  const devKids = leadingChildren(dev)
+  const refKids = leadingChildren(ref)
+
+  if (devKids.length === 0 || devKids.length !== refKids.length) return []
+
+
+  const kids = devKids.flatMap((kid, index) => {
+    const peer = refKids[index]
+
+    return peer === undefined ? [] : [{ dev: kid, ref: peer, props: LEADING, signed: false }]
+  })
+
+  return [...kids, { dev, ref, props: ['column-gap'], signed: true }]
+}
 
 const compare = (pair: Pair): Candidate[] =>
   pair.props.flatMap((prop) => {
@@ -173,7 +214,7 @@ const candidatesFor = (dev: Element, ref: Element, axis: Axis) => {
   const { pairs, leftDev, leftRef } = pairChains(ancestorsOf(dev, stop), ancestorsOf(ref, stop))
   const levels = [props.own, props.parent]
   const chain = pairs.map((pair): Pair => ({ dev: pair.dev, ref: pair.ref, props: levels[pair.depth] ?? props.up, signed: true }))
-  const paired = [...chain.slice(0, 1), ...siblingPairs(pairs, props.side), ...chain.slice(1)].flatMap(compare)
+  const paired = [...chain.slice(0, 1), ...leadingPairs(dev, ref, axis), ...siblingPairs(pairs, props.side), ...chain.slice(1)].flatMap(compare)
 
   return [...paired, ...leftoverCandidates(leftDev, leftRef, props.up)]
 }

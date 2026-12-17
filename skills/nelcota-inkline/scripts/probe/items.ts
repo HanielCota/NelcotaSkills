@@ -27,15 +27,6 @@ const isIconFont = (el: Element) => {
   return el.textContent.trim() === '' && isSmall(el)
 }
 
-export const isIcon = (el: Element) => {
-  if (el instanceof SVGSVGElement) return el.ownerSVGElement === null
-
-  if (el instanceof HTMLImageElement) return isSmall(el)
-
-
-  return isIconFont(el)
-}
-
 const isFlexRow = (el: Element, style: CSSStyleDeclaration) => {
   if (style.display !== 'flex' && style.display !== 'inline-flex') return false
 
@@ -53,6 +44,30 @@ export const hasVisibleBox = (style: CSSStyleDeclaration) => {
 
 
   return style.boxShadow !== 'none'
+}
+
+// An avatar with initials: a small square with a visible box and one to three letters stands where an icon would.
+const MAX_INITIALS = 3
+
+const isMonogram = (el: Element) => {
+  const text = el.textContent.trim()
+  const rect = el.getBoundingClientRect()
+
+  if (el.children.length > 0 || text.length === 0 || text.length > MAX_INITIALS) return false
+
+  if (!isSmall(el) || Math.abs(rect.width - rect.height) > 2) return false
+
+
+  return hasVisibleBox(getComputedStyle(el))
+}
+
+export const isIcon = (el: Element) => {
+  if (el instanceof SVGSVGElement) return el.ownerSVGElement === null
+
+  if (el instanceof HTMLImageElement) return isSmall(el)
+
+
+  return isIconFont(el) || isMonogram(el)
 }
 
 const isIconBox = (el: Element, style: CSSStyleDeclaration) => {

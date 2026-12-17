@@ -104,8 +104,24 @@ const isRunInText = (el: Element) => {
   return getComputedStyle(el).display === 'inline' && parent !== null && hasOwnText(parent)
 }
 
+// Text after other text in a flex row (a breadcrumb, a run of tabs) starts where its neighbor ends: not a column.
+const isAfterText = (el: Element) => {
+  const parent = el.parentElement
+  const previous = el.previousElementSibling
+
+  if (parent === null || previous === null || previous.textContent.trim() === '') return false
+
+
+  const style = getComputedStyle(parent)
+  const before = previous.getBoundingClientRect()
+  const rect = el.getBoundingClientRect()
+  const isSameLine = before.top < rect.bottom && rect.top < before.bottom
+
+  return style.display.endsWith('flex') && style.flexDirection.startsWith('row') && isSameLine
+}
+
 const textSample = (item: Item): Sample | null => {
-  if (isRunInText(item.el)) return null
+  if (isRunInText(item.el) || isAfterText(item.el)) return null
 
 
   const ink = textInk(item.el)
@@ -205,18 +221,56 @@ const checkGroup = (group: Sample[], context: CheckContext, output: CheckOutput)
   }
 }
 
-export const runColumnChecks = (samples: Sample[], context: CheckContext, output: CheckOutput) => {
-  const buckets = new Map<string, Sample[]>()
+// Cells of one table column are meant to share their edges: a header padded apart from its cells is a miss,
+// not another column. The wider window still leaves out deliberate indents, such as nested rows.
+const TABLE_WINDOW = 12
 
-  for (const sample of samples) {
-    const key = `${sample.axis}|${sample.region === null ? 0 : context.keyOf(sample.region)}`
+const columnIndex = (cell: HTMLTableCellElement) => {
+  const row = cell.parentElement
 
-    buckets.set(key, [...(buckets.get(key) ?? []), sample])
-  }
+  if (!(row instanceof HTMLTableRowElement)) return cell.cellIndex
 
+
+  return [...row.cells].slice(0, cell.cellIndex).reduce((sum, previous) => sum + previous.colSpan, 0)
+}
+
+// The table column a sample sits in, as a bucket key, or null outside a table.
+const tableColumnOf = (sample: Sample, context: CheckContext) => {
+  const cell = sample.el.closest('td, th')
+  const table = cell?.closest('table')
+
+  if (!(cell instanceof HTMLTableCellElement) || table === null || table === undefined) return null
+
+
+  return `${sample.axis}|table ${String(context.keyOf(table))}|${String(columnIndex(cell))}`
+}
+
+const addTo = (buckets: Map<string, Sample[]>, key: string, sample: Sample) => buckets.set(key, [...(buckets.get(key) ?? []), sample])
+
+const checkBuckets = (buckets: Map<string, Sample[]>, window: number, context: CheckContext, output: CheckOutput) => {
   for (const bucket of buckets.values()) {
-    for (const group of lineGroups(bucket, context.options.window, context.options.subpixel)) {
+    for (const group of lineGroups(bucket, window, context.options.subpixel)) {
       if (group.length >= MIN_GROUP) checkGroup(group, context, output)
     }
   }
+}
+
+export const runColumnChecks = (samples: Sample[], context: CheckContext, output: CheckOutput) => {
+  const buckets = new Map<string, Sample[]>()
+  const tableBuckets = new Map<string, Sample[]>()
+
+  for (const sample of samples) {
+    const column = sample.axis === 'trail-x' ? null : tableColumnOf(sample, context)
+
+    if (column !== null) {
+      addTo(tableBuckets, column, sample)
+
+      continue
+    }
+
+    addTo(buckets, `${sample.axis}|${sample.region === null ? 0 : context.keyOf(sample.region)}`, sample)
+  }
+
+  checkBuckets(buckets, context.options.window, context, output)
+  checkBuckets(tableBuckets, Math.max(context.options.window, TABLE_WINDOW), context, output)
 }
