@@ -31,6 +31,7 @@
     "@tanstack/react-start": "1.170.1",
     "@tanstack/start-static-server-functions": "1.167.45",
     "fflate": "0.8.4",
+    "marked": "18.4.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "yaml": "2.9.1",

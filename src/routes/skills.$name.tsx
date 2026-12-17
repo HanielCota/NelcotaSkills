@@ -1,18 +1,27 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { ViewTransition } from 'react'
+import { createFileRoute, notFound } from '@tanstack/react-router'
+
+import { getSkill, SkillPage } from '#modules/skill'
+import { t } from '#shared/i18n'
 
 const SkillRoute = () => {
-  const { name } = Route.useParams()
+  const skill = Route.useLoaderData()
 
-  return (
-    <section className="mx-auto max-w-page px-6 pt-24">
-      <ViewTransition name={`skill-${name}`}>
-        <h1 className="font-mono text-title text-text">{name}</h1>
-      </ViewTransition>
-    </section>
-  )
+  return <SkillPage skill={skill} />
 }
 
 export const Route = createFileRoute('/skills/$name')({
+  loader: async ({ params }) => {
+    const skill = await getSkill({ data: { name: params.name } })
+
+    if (skill === null) throw notFound()
+
+    return skill
+  },
+  head: ({ loaderData }) => ({
+    meta: [
+      { title: t('skill.pageTitle', { name: loaderData?.name ?? '' }) },
+      { name: 'description', content: loaderData?.description ?? '' },
+    ],
+  }),
   component: SkillRoute,
 })

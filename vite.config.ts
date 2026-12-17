@@ -3,6 +3,9 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+// Crawled links to files, such as /downloads/<name>.zip, are assets and stay as built.
+const isPage = (path: string) => !path.includes('#') && !/\.[a-z0-9]+$/i.test(path)
+
 // Every page is rendered at build time. Crawling the links from the catalog reaches each
 // /skills/<name> page, so a new skill folder needs no route list.
 export default defineConfig({
@@ -15,7 +18,7 @@ export default defineConfig({
         crawlLinks: true,
         autoStaticPathsDiscovery: true,
         failOnError: true,
-        filter: ({ path }) => !path.includes('#'),
+        filter: ({ path }) => isPage(path),
       },
     }),
     react(),

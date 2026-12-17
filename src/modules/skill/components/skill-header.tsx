@@ -1,0 +1,55 @@
+import { Link } from '@tanstack/react-router'
+import { ViewTransition } from 'react'
+
+import { DownloadButton, formatSize } from '#modules/download'
+import { t } from '#shared/i18n'
+import { Icon } from '#shared/ui'
+
+import type { SkillDetail } from '../skill.types'
+
+type SkillHeaderProps = {
+  skill: SkillDetail
+}
+
+const totals = (skill: SkillDetail) => {
+  const size = formatSize(skill.totalSize)
+
+  if (skill.files.length === 1) return t('skill.totalOne', { size })
+
+  return t('skill.total', { count: skill.files.length, size })
+}
+
+export const SkillHeader = ({ skill }: SkillHeaderProps) => {
+  return (
+    <header className="flex flex-col gap-8">
+      <Link
+        to="/"
+        hash="skills"
+        className="inline-flex w-fit items-center gap-2 rounded-pill text-label text-text-muted transition-colors hover:text-text"
+      >
+        <Icon
+          name="back"
+          className="size-4"
+        />
+
+        {t('skill.back')}
+      </Link>
+
+      <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-3xl">
+          <ViewTransition name={`skill-${skill.name}`}>
+            <h1 className="font-mono text-title wrap-break-word text-text">{skill.name}</h1>
+          </ViewTransition>
+
+          <p className="mt-5 text-body text-text-muted">{skill.description}</p>
+        </div>
+
+        <div className="flex shrink-0 flex-col items-start gap-3 lg:items-end">
+          <DownloadButton name={skill.name} />
+
+          <p className="text-note text-text-muted">{totals(skill)}</p>
+        </div>
+      </div>
+    </header>
+  )
+}

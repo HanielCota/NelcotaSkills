@@ -64,5 +64,24 @@
     "step3Title": "Peça normalmente",
     "step3Body": "Não precisa citar a skill. Quando o pedido combina com a descrição, o Claude usa as instruções sozinho.",
     "stepLabel": "Passo {number}"
+  },
+  "download": {
+    "button": "Baixar .zip",
+    "sizeBytes": "{size} B",
+    "sizeKilobytes": "{size} KB",
+    "sizeMegabytes": "{size} MB"
+  },
+  "skill": {
+    "back": "Todas as skills",
+    "pageTitle": "{name} · NelcotaSkills",
+    "filesTitle": "Arquivos",
+    "filesHint": "O .zip traz esta pasta, sem os exemplos de antes e depois.",
+    "instructionsTitle": "SKILL.md",
+    "instructionsHint": "As instruções que o Claude lê quando a skill entra em ação.",
+    "installTitle": "Instalar",
+    "installHint": "Extraia o .zip em:",
+    "installPath": "~/.claude/skills/",
+    "total": "{count} arquivos · {size}",
+    "totalOne": "1 arquivo · {size}"
   }
 }
