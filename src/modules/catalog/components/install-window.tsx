@@ -39,6 +39,7 @@ const AgentTabs = ({ selected, onSelect, tabs }: AgentTabsProps) => {
           <img
             src={item.logo}
             alt=""
+            loading="lazy"
             width={16}
             height={16}
             className="size-4 shrink-0 opacity-60 grayscale transition-[opacity,filter] group-hover:opacity-100 group-hover:grayscale-0 group-aria-selected:opacity-100 group-aria-selected:grayscale-0"

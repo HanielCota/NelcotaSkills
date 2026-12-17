@@ -20,10 +20,11 @@ const IMAGES: ShowcaseView = {
   prompt: 'Refaça a tela.',
   before: {
     kind: 'image',
-    src: '/showcase/a/tela/antes.png',
+    src: '/showcase/a/tela/antes.1280.webp',
+    srcSet: '/showcase/a/tela/antes.1280.webp 1280w, /showcase/a/tela/antes.2560.webp 2560w',
     size: { width: 2560, height: 1600 },
   },
-  after: { kind: 'image', src: '/showcase/a/tela/depois.png', size: null },
+  after: { kind: 'image', src: '/showcase/a/tela/depois.png', srcSet: null, size: null },
 }
 
 afterEach(cleanup)
@@ -189,4 +190,22 @@ test('a recording that leaves with its example lets go of its file', async () =>
 
   expect(video.isConnected).toBe(false)
   expect(video.hasAttribute('src')).toBe(false)
+})
+
+test('screenshots offer their widths, and the next example loads ahead, hidden', async () => {
+  const user = userEvent.setup()
+
+  const { container } = render(<ShowcaseSection showcases={[TEXT, IMAGES]} />)
+  const ahead = container.querySelector('img[hidden]')
+
+  expect(ahead?.getAttribute('srcset')).toContain('antes.2560.webp 2560w')
+  expect(ahead?.getAttribute('fetchpriority')).toBe('low')
+
+  await user.click(screen.getByRole('button', { name: 'Tela de login' }))
+
+  const tile = screen.getByAltText('Resultado sem a skill: Tela de login')
+
+  expect(tile.getAttribute('srcset')).toContain('antes.1280.webp 1280w')
+  expect(tile.getAttribute('sizes')).toBe('(min-width: 80rem) min(50vw, 60rem), 100vw')
+  expect(container.querySelector('img[hidden]')).toBeNull()
 })

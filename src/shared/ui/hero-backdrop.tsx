@@ -1,3 +1,5 @@
+import { backgroundOf, HERO_IMAGE } from '#shared/illustration'
+
 type HeroBackdropProps = {
   /**
    * page: as tall as the opening screen, for the home page hero.
@@ -23,7 +25,8 @@ export const HeroBackdrop = ({ fit = 'page' }: HeroBackdropProps) => {
   return (
     <div
       aria-hidden="true"
-      className={`absolute inset-x-0 top-0 -z-10 ${HEIGHTS[fit]} bg-[url(/hero/hero.webp)] bg-cover bg-position-[50%_35%] bg-no-repeat after:absolute after:inset-0 after:bg-linear-to-b after:from-bg/75 after:via-bg/65 after:via-45% after:to-card lg:bg-size-[max(100%,131rem)_auto] lg:bg-position-[72%_35%] lg:after:via-bg/50`}
+      style={backgroundOf(HERO_IMAGE)}
+      className={`absolute inset-x-0 top-0 -z-10 ${HEIGHTS[fit]} bg-cover bg-position-[50%_35%] bg-no-repeat after:absolute after:inset-0 after:bg-linear-to-b after:from-bg/75 after:via-bg/65 after:via-45% after:to-card lg:bg-size-[max(100%,131rem)_auto] lg:bg-position-[72%_35%] lg:after:via-bg/50`}
     />
   )
 }

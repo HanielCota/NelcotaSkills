@@ -3,9 +3,12 @@ import { dialogCommand, Icon } from '#shared/ui'
 
 import type { MediaSize } from '../showcase.types'
 import { AnswerCard } from './answer-card'
+import { TILE_SIZES } from './media-sizes'
 
 type ImageTileProps = {
   src: string
+  /** The picture at several widths; null when it was published at only one. */
+  srcSet: string | null
   alt: string
   /** Keeps the tile's box ready while the picture loads, so switching examples does not jump. */
   size: MediaSize | null
@@ -17,7 +20,9 @@ type ImageTileProps = {
 }
 
 /** One answer as a screenshot. A click opens it large on this page. */
-export const ImageTile = ({ src, alt, size, isAfter, viewerId, onOpen }: ImageTileProps) => {
+export const ImageTile = (props: ImageTileProps) => {
+  const { src, srcSet, alt, size, isAfter, viewerId, onOpen } = props
+
   return (
     <AnswerCard isAfter={isAfter}>
       <button
@@ -28,6 +33,8 @@ export const ImageTile = ({ src, alt, size, isAfter, viewerId, onOpen }: ImageTi
       >
         <img
           src={src}
+          srcSet={srcSet ?? undefined}
+          sizes={srcSet === null ? undefined : TILE_SIZES}
           alt={alt}
           width={size?.width}
           height={size?.height}

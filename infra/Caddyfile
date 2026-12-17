@@ -31,13 +31,13 @@
 	@unsupported not method GET HEAD
 	respond @unsupported 405
 
-	# Hashed bundles and showcase media never change under the same name.
+	# Hashed bundles, illustrations and showcase media never change under the same name.
 	@immutable path /assets/* /showcase/*
 	header @immutable Cache-Control "public, max-age=31536000, immutable"
 
 	# Pictures and icons keep their names between builds and rarely change: a day fresh, then a
 	# week served from cache while the browser checks for a new one.
-	@pictures path /hero/* /brands/* /stars.svg /favicon.png /favicon.ico /favicon.svg /apple-touch-icon.png /og.jpg
+	@pictures path /brands/* /stars.svg /favicon.png /favicon.ico /favicon.svg /apple-touch-icon.png /og.jpg
 	header @pictures Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
 
 	# Everything else (pages, prerendered page data under /__tsr/) keeps its name between builds

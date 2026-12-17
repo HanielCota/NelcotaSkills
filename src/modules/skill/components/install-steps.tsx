@@ -37,6 +37,7 @@ const Place = ({ agent }: PlaceProps) => {
         <img
           src={agent.logo}
           alt=""
+          loading="lazy"
           width={16}
           height={16}
           className="size-4"

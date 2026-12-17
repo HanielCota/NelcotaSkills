@@ -2,8 +2,8 @@
 import geistMonoUrl from '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url'
 import geistUrl from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
 
-/** The picture behind the top of every page: home, skill pages and error pages. */
-const HERO_IMAGE = '/hero/hero.webp'
+// The picture behind the top of every page: home, skill pages and error pages.
+import { HERO_IMAGE } from '#shared/illustration'
 
 const preloadFont = (href: string) => ({
   rel: 'preload',

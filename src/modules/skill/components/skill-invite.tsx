@@ -2,6 +2,7 @@ import type { RefCallback } from 'react'
 
 import { InstallCommand, installCommand } from '#modules/install'
 import { t } from '#shared/i18n'
+import { GARDEN_IMAGE } from '#shared/illustration'
 
 type SkillInviteProps = {
   name: string
@@ -16,8 +17,17 @@ export const SkillInvite = ({ name, totals, bandRef }: SkillInviteProps) => {
     <section
       ref={bandRef}
       aria-labelledby="invite-title"
-      className="relative isolate overflow-hidden rounded-frame bg-[url(/hero/garden.webp)] bg-cover bg-center"
+      className="relative isolate overflow-hidden rounded-frame"
     >
+      {/* A picture, not a CSS background, so it loads only as the band nears the screen. */}
+      <img
+        src={GARDEN_IMAGE}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className="absolute inset-0 -z-20 size-full object-cover"
+      />
+
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-linear-to-b from-bg/90 to-bg/60 lg:bg-linear-to-r lg:from-bg/92 lg:via-bg/70 lg:to-bg/35"

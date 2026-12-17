@@ -63,6 +63,7 @@ export const ChatScene = ({ agent }: AgentSceneProps) => {
         <img
           src={agent.logo}
           alt=""
+          loading="lazy"
           width={20}
           height={20}
           className="mt-1 size-5 shrink-0"
