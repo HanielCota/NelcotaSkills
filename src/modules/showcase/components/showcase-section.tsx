@@ -31,10 +31,10 @@ const Example = ({ showcase }: { showcase: ShowcaseView }) => {
 
 const Prompt = ({ text }: { text: string }) => {
   return (
-    <figure className="rounded-card px-5 py-4 glass">
+    <figure className="rounded-window border border-border bg-card px-5 py-4 sm:px-6">
       <figcaption className="text-note text-text-muted">{t('showcase.prompt')}</figcaption>
 
-      <blockquote className="mt-2 font-mono text-label text-text">{text}</blockquote>
+      <blockquote className="mt-1.5 text-body text-text">{text}</blockquote>
     </figure>
   )
 }
@@ -64,7 +64,7 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
         onChange={setSlug}
       />
 
-      <div className="art flex flex-col gap-4 rounded-window p-3 sm:p-8">
+      <div className="flex flex-col gap-2 rounded-frame border border-primary/12 bg-primary/4 p-2 shadow-[0_24px_80px_-32px_var(--color-bg)] backdrop-blur-md">
         <Prompt text={current.prompt} />
 
         <Example

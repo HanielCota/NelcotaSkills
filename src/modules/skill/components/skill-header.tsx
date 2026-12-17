@@ -6,6 +6,7 @@ import { HeroBackdrop, Icon } from '#shared/ui'
 
 import type { SkillDetail } from '../skill.types'
 import { DownloadPanel } from './download-panel'
+import { SkillDescription } from './skill-description'
 
 type SkillHeaderProps = {
   skill: SkillDetail
@@ -43,7 +44,7 @@ export const SkillHeader = ({ skill }: SkillHeaderProps) => {
               </h1>
             </ViewTransition>
 
-            <p className="mt-5 text-body text-text/85">{skill.description}</p>
+            <SkillDescription text={skill.description} />
           </div>
 
           <DownloadPanel skill={skill} />

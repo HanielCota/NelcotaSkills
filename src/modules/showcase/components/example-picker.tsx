@@ -15,7 +15,7 @@ export const ExamplePicker = ({ showcases, value, onChange }: ExamplePickerProps
   }
 
   return (
-    <fieldset className="flex flex-wrap gap-2">
+    <fieldset className="flex w-fit max-w-full flex-wrap gap-1 rounded-field border border-border bg-card p-1">
       <legend className="sr-only">{t('showcase.examples')}</legend>
 
       {showcases.map((showcase) => (
@@ -24,7 +24,7 @@ export const ExamplePicker = ({ showcases, value, onChange }: ExamplePickerProps
           type="button"
           aria-pressed={showcase.slug === value}
           onClick={() => onChange(showcase.slug)}
-          className="rounded-button border border-border-strong px-3 py-1.5 text-label text-text-muted transition-colors hover:text-text aria-pressed:border-mint/50 aria-pressed:bg-mint/10 aria-pressed:text-mint"
+          className="h-8 rounded-button px-3 text-note text-text-muted transition-colors hover:text-text aria-pressed:bg-primary/8 aria-pressed:text-text"
         >
           {showcase.title}
         </button>

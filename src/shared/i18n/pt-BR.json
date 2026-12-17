@@ -114,7 +114,11 @@
     "total": "{count} arquivos · {size}",
     "totalOne": "1 arquivo · {size}",
     "otherAgents": "Pastas do Codex, do Gemini e outros",
-    "filesHintShowcase": "O .zip traz esta pasta, sem os exemplos de antes e depois."
+    "filesHintShowcase": "O .zip traz esta pasta, sem os exemplos de antes e depois.",
+    "descriptionMore": "Ler a descrição inteira",
+    "descriptionLess": "Mostrar menos",
+    "instructionsMore": "Ler o SKILL.md inteiro",
+    "instructionsLess": "Recolher o SKILL.md"
   },
   "showcase": {
     "hint": "O mesmo prompt rodou duas vezes, uma sem a skill e outra com ela. Os dois resultados estão abaixo, sem edição.",
