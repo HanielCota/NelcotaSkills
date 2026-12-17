@@ -13,7 +13,9 @@
     "footerNavigation": "Rodapé",
     "backToTop": "Voltar ao topo",
     "copyright": "© {year} NelcotaSkills",
-    "footerAgents": "Funciona no Claude, no Codex, no Gemini e em outros agentes."
+    "footerAgents": "Funciona no Claude, no Codex, no Gemini e em outros agentes.",
+    "menu": "Menu",
+    "closeMenu": "Fechar"
   },
   "errors": {
     "unexpected": "Algo deu errado. Tente novamente.",

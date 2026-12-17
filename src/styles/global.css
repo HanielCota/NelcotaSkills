@@ -121,6 +121,25 @@
   }
 }
 
+/* The top bar is clear over the photo and fills in as the page scrolls. Without scroll timelines it starts filled. */
+@utility nav-surface {
+  background-color: color-mix(in oklab, var(--color-panel) 92%, transparent);
+  backdrop-filter: blur(24px);
+
+  @supports (animation-timeline: scroll()) {
+    animation: nav-fill linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 6rem;
+  }
+}
+
+@keyframes nav-fill {
+  from {
+    background-color: transparent;
+    backdrop-filter: blur(0);
+  }
+}
+
 /* Rendered SKILL.md and showcase Markdown. Only design tokens, like the rest of the site. */
 @layer components {
   .markdown {

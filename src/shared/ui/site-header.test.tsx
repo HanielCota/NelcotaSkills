@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test'
+import { afterEach, expect, mock, test } from 'bun:test'
 
 import {
   createMemoryHistory,
@@ -6,7 +6,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 
 import { SiteHeader } from './site-header'
 
@@ -100,4 +100,28 @@ test('leaving every section clears the mark', async () => {
   expect(
     screen.getByRole('link', { name: 'Como instalar' }).getAttribute('aria-current'),
   ).toBeNull()
+})
+
+test('on a phone, Menu opens a panel with every section, and picking one closes it', async () => {
+  await renderHeader()
+
+  const button = screen.getByRole('button', { name: 'Menu' })
+  const menu = document.getElementById(button.getAttribute('popovertarget') ?? '')
+
+  if (menu === null) throw new Error('missing menu')
+
+  const hide = mock(() => undefined)
+
+  menu.hidePopover = hide
+
+  const rows = within(menu)
+
+  expect(rows.getByRole('link', { name: 'Baixar uma skill' })).toBeDefined()
+
+  fireEvent.click(rows.getByRole('link', { name: /Como instalar/ }))
+
+  expect(hide).toHaveBeenCalledTimes(1)
+  expect(rows.getByRole('button', { name: 'Fechar' }).getAttribute('popovertargetaction')).toBe(
+    'hide',
+  )
 })
