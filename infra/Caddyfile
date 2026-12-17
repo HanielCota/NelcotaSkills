@@ -21,6 +21,8 @@
 
 :80 {
 	root * /usr/share/caddy
+	# The build writes .br, .zst and .gz copies of text files (file_server precompressed below).
+	# This only compresses what has no copy, and skips responses that are already encoded.
 	encode
 	log
 	import security
@@ -29,13 +31,18 @@
 	@unsupported not method GET HEAD
 	respond @unsupported 405
 
-	# Hashed bundles never change under the same name.
-	@assets path /assets/*
-	header @assets Cache-Control "public, max-age=31536000, immutable"
+	# Hashed bundles and showcase media never change under the same name.
+	@immutable path /assets/* /showcase/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
 
-	# Pages, showcase images and prerendered page data keep their names between builds.
-	@revalidated not path /assets/*
-	header @revalidated Cache-Control "no-cache"
+	# Pictures and icons keep their names between builds and rarely change: a day fresh, then a
+	# week served from cache while the browser checks for a new one.
+	@pictures path /hero/* /brands/* /stars.svg /favicon.png /favicon.ico /favicon.svg /apple-touch-icon.png /og.jpg
+	header @pictures Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+
+	# Everything else (pages, prerendered page data under /__tsr/) keeps its name between builds
+	# and must be revalidated. `?` only sets it when no rule above did.
+	header ?Cache-Control "no-cache"
 
 	# Social preview image may be embedded by external link previewers.
 	header /og.jpg Cross-Origin-Resource-Policy "cross-origin"
@@ -64,6 +71,7 @@
 	file_server {
 		disable_canonical_uris
 		hide .*
+		precompressed br zstd gzip
 	}
 
 	handle_errors 404 {
@@ -72,6 +80,7 @@
 		rewrite * /404/index.html
 		file_server {
 			hide .*
+			precompressed br zstd gzip
 		}
 	}
 
@@ -81,6 +90,7 @@
 		rewrite * /500/index.html
 		file_server {
 			hide .*
+			precompressed br zstd gzip
 		}
 	}
 }
