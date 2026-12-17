@@ -175,11 +175,26 @@ test('with a menu, Skills opens it when the mouse rests on it and closes it once
 
   fireEvent.pointerEnter(trigger, { pointerType: 'mouse' })
 
+  expectOpen(trigger, false)
+
+  await act(() => wait(200))
+
   expectOpen(trigger, true)
 
   fireEvent.pointerLeave(trigger, { pointerType: 'mouse' })
 
   expectOpen(trigger, true)
+
+  await act(() => wait(200))
+
+  expectOpen(trigger, false)
+})
+
+test('a mouse only passing over Skills on the way to another link never opens the menu', async () => {
+  const { trigger } = await renderWithMenu()
+
+  fireEvent.pointerEnter(trigger, { pointerType: 'mouse' })
+  fireEvent.pointerLeave(trigger, { pointerType: 'mouse' })
 
   await act(() => wait(200))
 

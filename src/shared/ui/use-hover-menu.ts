@@ -9,6 +9,12 @@ import {
   useState,
 } from 'react'
 
+/**
+ * How long the mouse rests on the item before the menu opens: a pointer only passing over it on
+ * the way to another link never drops the panel, and a pointer that stops barely notices the wait.
+ */
+const OPEN_DELAY = 120
+
 /** Long enough to cross the gap between the bar and the panel without the menu closing. */
 const CLOSE_DELAY = 150
 
@@ -20,8 +26,8 @@ const isInside = (root: RefObject<HTMLElement | null>, target: EventTarget | nul
   return root.current?.contains(target) === true
 }
 
-/** A close that waits a moment, so the mouse can leave and come back. */
-const useCloseTimer = (close: () => void) => {
+/** One pending open or close at a time: scheduling either drops the other. */
+const useMenuTimer = () => {
   const timer = useRef<number | null>(null)
 
   const cancel = () => {
@@ -31,9 +37,9 @@ const useCloseTimer = (close: () => void) => {
     timer.current = null
   }
 
-  const schedule = () => {
+  const schedule = (run: () => void, delay: number) => {
     cancel()
-    timer.current = window.setTimeout(close, CLOSE_DELAY)
+    timer.current = window.setTimeout(run, delay)
   }
 
   useEffect(() => cancel, [])
@@ -60,7 +66,15 @@ export const useHoverMenu = () => {
     if (isOpenNow.current) panelRef.current?.hidePopover()
   }
 
-  const timer = useCloseTimer(close)
+  /** Opened by the mouse resting on the item, so a click right after keeps it open. */
+  const preview = () => {
+    if (isOpenNow.current) return
+
+    isPreview.current = true
+    panelRef.current?.showPopover()
+  }
+
+  const timer = useMenuTimer()
 
   const onToggle = (event: ToggleEvent) => {
     const isNowOpen = event.newState === 'open'
@@ -72,19 +86,14 @@ export const useHoverMenu = () => {
     setIsOpen(isNowOpen)
   }
 
+  /** Drops a close still waiting; on a menu already open, the preview does nothing. */
   const onPointerEnter = (event: PointerEvent) => {
-    if (!isMouse(event)) return
-
-    timer.cancel()
-
-    if (isOpenNow.current) return
-
-    isPreview.current = true
-    panelRef.current?.showPopover()
+    if (isMouse(event)) timer.schedule(preview, OPEN_DELAY)
   }
 
+  /** Drops an open still waiting, or closes after a moment so the mouse can come back. */
   const onPointerLeave = (event: PointerEvent) => {
-    if (isMouse(event)) timer.schedule()
+    if (isMouse(event)) timer.schedule(close, CLOSE_DELAY)
   }
 
   /** A click right after the mouse opened the menu keeps it open instead of toggling it shut. */

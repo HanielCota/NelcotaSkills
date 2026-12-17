@@ -113,7 +113,7 @@ const MenuRows = () => {
           <Link
             {...sectionLink(section.id)}
             onClick={closeMenu}
-            className="flex h-18 items-center justify-between text-subtitle text-text"
+            className="flex h-18 items-center justify-between text-subtitle text-text transition-colors active:text-text-muted"
           >
             {t(section.label)}
 
@@ -134,9 +134,9 @@ const PhoneMenu = () => {
       id={MENU_ID}
       popover="auto"
       aria-label={t('app.primaryNavigation')}
-      className="fixed inset-0 m-0 size-full max-h-none max-w-none popover-drop border-0 bg-panel p-0 text-text"
+      className="fixed inset-0 m-0 size-full max-h-none max-w-none border-0 bg-panel p-0 text-text popover-fade"
     >
-      <div className="flex h-full flex-col px-4 pb-6">
+      <div className="flex h-full flex-col px-6 pb-6">
         <div className={`flex h-16 items-stretch border-b ${DIVIDER}`}>
           <div className="flex grow items-center">
             <Brand />
@@ -146,7 +146,7 @@ const PhoneMenu = () => {
             type="button"
             popoverTarget={MENU_ID}
             popoverTargetAction="hide"
-            className="text-label text-text"
+            className="-mr-2 px-2 text-label text-text transition-colors active:text-text-muted"
           >
             {t('app.closeMenu')}
           </button>
@@ -197,7 +197,7 @@ export const SiteHeader = ({ menu }: MenuSlotProps) => {
         <button
           type="button"
           popoverTarget={MENU_ID}
-          className="text-label text-text sm:hidden"
+          className="-mr-2 px-2 text-label text-text transition-colors active:text-text-muted sm:hidden"
         >
           {t('app.menu')}
         </button>

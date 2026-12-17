@@ -32,7 +32,7 @@ export const NavMenu = ({ label, isActive, children }: NavMenuProps) => {
         aria-controls={panelId}
         data-active={isActive || undefined}
         onClick={menu.onTriggerClick}
-        className="group relative flex h-full items-center gap-1.5 px-3.5 text-body font-normal text-text-muted transition-colors after:absolute after:inset-x-3.5 after:-bottom-px after:h-px after:bg-transparent hover:text-text aria-expanded:text-text data-active:text-text data-active:after:bg-text"
+        className="group relative flex h-full items-center gap-1.5 px-3.5 text-body font-normal text-text-muted transition-colors after:absolute after:inset-x-3.5 after:-bottom-px after:h-px after:bg-transparent after:transition-colors hover:text-text aria-expanded:text-text data-active:text-text data-active:after:bg-text"
       >
         {label}
 

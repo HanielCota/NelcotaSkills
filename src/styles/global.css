@@ -197,6 +197,29 @@
 }
 
 /*
+ * A popover over the whole screen that only fades: what it shares with the page under it (the
+ * brand, the button that toggles it) stays put instead of sliding with the layer.
+ */
+@utility popover-fade {
+  transition-property: opacity, display, overlay;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+
+  &:not(:popover-open) {
+    opacity: 0;
+  }
+
+  &:popover-open {
+    transition-duration: 200ms;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+/*
  * The navbar menu's panel. It is a popover, so it sits in the top layer, out of the bar's flow:
  * anchor positioning lines it up under the nav (anchor-name --site-nav) with the content column.
  * Without anchor positioning it hangs under the bar, which is fixed at the top, at the page margin.
