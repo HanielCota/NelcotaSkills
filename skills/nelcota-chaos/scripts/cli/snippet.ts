@@ -9,6 +9,7 @@ export const PROBE_VERSION = 1
 
 // Every in-page file, dependencies first. Top-level names are unique across them: they share one scope.
 export const PAGE_FILES = [
+  'probe/memo',
   'probe/geometry',
   'probe/walk',
   'probe/selector',

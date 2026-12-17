@@ -38,14 +38,16 @@ const runChecks = async (model: PageModel, options: ProbeOptions) => {
   return [...findings, ...takePopupFindings(), ...shifts]
 }
 
+// The baseline's snapshot comes from the same page model as its measurement, read before any check runs.
 export const measureProbe = async (options: ProbeOptions): Promise<ProbeResult> => {
   const model = readPage(options.ignore)
+  const snapshot = options.snapshot === true ? takeSnapshot(model) : null
   const { groups, marks, causes } = groupFindings(await runChecks(model, options))
 
   probeState.marks = marks
   probeState.causes = causes
 
-  return { v: 1, groups, elements: model.elements.length, texts: model.texts.length, ...(model.capped ? { capped: true as const } : {}) }
+  return { v: 1, groups, elements: model.elements.length, texts: model.texts.length, ...(model.capped ? { capped: true as const } : {}), ...(snapshot === null ? {} : { snapshot }) }
 }
 
 export const drawMarks = (labels: Readonly<Record<string, string>>, title: string) => {

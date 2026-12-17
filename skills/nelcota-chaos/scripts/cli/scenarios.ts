@@ -52,6 +52,25 @@ const byName = new Map(SCENARIOS.map((item) => [item.name, item]))
 
 export const scenarioOf = (name: string) => byName.get(name) ?? BASELINE
 
+// A scenario that leaves the network alone can run on the page the previous run left, without loading it again.
+export const canReusePage = (item: Scenario) => item.net === 'none' && item.name !== 'baseline'
+
+// Its changes are all undone by undoAll() (text, attributes, clones, font sizes), so the page is clean after it.
+export const isUndoable = (item: Scenario) => item.mutate !== null
+
+// The order runs execute in: the baseline loads the page, the undoable scenarios reuse it one after another, then
+// the scenarios that change it for good or need their own load. The report still lists runs in catalog order.
+const executionRank = (item: Scenario) => {
+  if (item.name === 'baseline') return 0
+
+  if (isUndoable(item) && canReusePage(item)) return 1
+
+
+  return canReusePage(item) ? 2 : 3
+}
+
+export const executionOrder = (names: readonly string[]) => names.toSorted((a, b) => executionRank(scenarioOf(a)) - executionRank(scenarioOf(b)))
+
 // Groups and names to scenario names, in catalog order, baseline first: every other run is compared with it.
 const namesOf = (name: string) => GROUPS[name] ?? (byName.has(name) ? [name] : null)
 

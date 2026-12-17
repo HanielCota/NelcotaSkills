@@ -96,6 +96,8 @@ export type ProbeOptions = {
   ignore: string[]
   touch: boolean
   baseline: Snapshot | null
+  // Also return what the page shows, for the runs that will be compared with it.
+  snapshot?: boolean
 }
 
 export type ProbeResult = {
@@ -104,6 +106,7 @@ export type ProbeResult = {
   elements: number
   texts: number
   capped?: true
+  snapshot?: Snapshot
 }
 
 export type MutateOptions = { seed: number; ignore: string[] }

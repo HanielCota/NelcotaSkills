@@ -2,8 +2,10 @@
 // Forty broken rows usually share one cause, so the report lists the cause once.
 
 import { elementBox, widthOf } from './geometry.ts'
+import { cached } from './memo.ts'
+import { signaturePath } from './selector.ts'
 import type { CauseKind } from './types.ts'
-import { composedChildren, composedParent } from './walk.ts'
+import { composedChildren, composedParent, styleOf, type PageModel } from './walk.ts'
 
 export type CauseRef = { kind: CauseKind; el: Element; prop?: string; is?: string }
 
@@ -178,11 +180,9 @@ export const layoutCause = (container: Element): CauseRef | null => {
 
 const saved = (el: HTMLElement, prop: string) => ({ value: el.style.getPropertyValue(prop), priority: el.style.getPropertyPriority(prop) })
 
-// Does the box grow when its height is released? Set height: auto for a moment, measure, then put it back.
-const isHeightLimited = (el: Element) => {
-  if (!(el instanceof HTMLElement)) return false
-
-
+// Set height: auto for a moment, measure, then put it back. Each test forces a layout, so its answer is kept.
+// Boxes are released one at a time: releasing a box and its parent together lets the parent shrink with the box.
+const releasedGrows = (el: HTMLElement) => {
   const before = elementBox(el)
   const height = saved(el, 'height')
   const maxHeight = saved(el, 'max-height')
@@ -198,13 +198,27 @@ const isHeightLimited = (el: Element) => {
   return grown > before.b - before.t + 1
 }
 
+// Forty rows of one component at one size grow alike: one of them is released for all.
+const sizeKey = (el: Element) => `${signaturePath(el)}|${String(el.clientWidth)}x${String(el.clientHeight)}|${String(el.scrollHeight)}`
+
+// Does the box grow when its height is released? A box that clips or scrolls says so without a write: its content
+// is taller than its client area.
+const isHeightLimited = (model: PageModel, el: Element) => {
+  if (!(el instanceof HTMLElement)) return false
+
+  if (styleOf(model, el).overflowY !== 'visible') return el.scrollHeight > el.clientHeight + 1
+
+
+  return cached(model.heights, el, () => cached(model.heights, sizeKey(el), () => releasedGrows(el)))
+}
+
 // The nearest box, up to three levels, whose fixed height or max-height cuts its content.
-export const heightCause = (el: Element): CauseRef | null => {
+export const heightCause = (model: PageModel, el: Element): CauseRef | null => {
   let current: Element | null = el
 
   for (let level = 0; level < 3 && current !== null && current !== document.body; level += 1) {
-    if (isHeightLimited(current)) {
-      const style = getComputedStyle(current)
+    if (isHeightLimited(model, current)) {
+      const style = styleOf(model, current)
       const isMax = style.maxHeight !== 'none'
 
       return { kind: isMax ? 'max-height-clip' : 'fixed-height', el: current, prop: isMax ? 'max-height' : 'height', is: isMax ? style.maxHeight : style.height }
@@ -217,8 +231,8 @@ export const heightCause = (el: Element): CauseRef | null => {
 }
 
 // Text that spills out of its own box onto a neighbour.
-export const spillCause = (el: Element, axis: 'x' | 'y'): CauseRef => {
-  if (axis === 'y') return heightCause(el) ?? { kind: 'overlap', el }
+export const spillCause = (model: PageModel, el: Element, axis: 'x' | 'y'): CauseRef => {
+  if (axis === 'y') return heightCause(model, el) ?? { kind: 'overlap', el }
 
 
   return textCause(el) ?? escapeCause(el)

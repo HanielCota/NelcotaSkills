@@ -1,6 +1,10 @@
 // Reads the page once per measurement: rendered elements in render order (open shadow roots and slotted content
 // included), which of them are visible, and their visible text nodes. Every check works from this model.
 
+import { textRects, unionOf } from './geometry.ts'
+import { cached } from './memo.ts'
+import type { Box } from './types.ts'
+
 export const OVERLAY_ID = 'nelcota-chaos-overlay'
 
 const SKIPPED_TAGS = new Set(['script', 'style', 'template', 'noscript', 'head', 'meta', 'link', 'title'])
@@ -8,12 +12,19 @@ const SKIPPED_TAGS = new Set(['script', 'style', 'template', 'noscript', 'head',
 // Past this many elements the rest go unchecked, and the result says so.
 const ELEMENT_LIMIT = 8000
 
+// Caches live as long as one measurement: the page is still while the checks read it.
 export type PageModel = {
   elements: Element[]
   visible: Set<Element>
+  // The visible elements in render order, read by every check that looks for a kind of element.
+  visibleList: Element[]
   styles: Map<Element, CSSStyleDeclaration>
   texts: Text[]
   capped: boolean
+  rects: Map<Text, Box[]>
+  selections: Map<string, Element[]>
+  // Whether releasing a box's height lets it grow, by element and by component and size (see cause.ts).
+  heights: Map<Element | string, boolean>
 }
 
 export const composedParent = (el: Element): Element | null => {
@@ -65,10 +76,13 @@ export const commonAncestor = (a: Element, b: Element): Element | null => {
   return ancestorsOf(b, null).find((el) => seen.has(el)) ?? null
 }
 
+// Climbs without building the chain: called for every text node against every scope.
 export const containsComposed = (outer: Element, inner: Node) => {
-  const start = inner instanceof Element ? inner : inner.parentElement
+  for (let current = inner instanceof Element ? inner : inner.parentElement; current !== null; current = composedParent(current)) {
+    if (current === outer) return true
+  }
 
-  return start !== null && ancestorsOf(start, null).includes(outer)
+  return false
 }
 
 export const ignoreSelector = (ignore: readonly string[]) => [`#${OVERLAY_ID}`, '[data-chaos-ignore]', ...ignore].join(', ')
@@ -101,7 +115,7 @@ const visitElement = (model: PageModel, visit: Visit, selector: string): Visit[]
 
 // Depth first, parents before children. Opacity 0 hides a whole subtree; visibility can be turned back on below.
 export const readPage = (ignore: readonly string[]): PageModel => {
-  const model: PageModel = { elements: [], visible: new Set(), styles: new Map(), texts: [], capped: false }
+  const model: PageModel = { elements: [], visible: new Set(), visibleList: [], styles: new Map(), texts: [], capped: false, rects: new Map(), selections: new Map(), heights: new Map() }
   const selector = ignoreSelector(ignore)
   const stack: Visit[] = [{ el: document.body, painted: true }]
 
@@ -126,8 +140,16 @@ const addElement = (model: PageModel, el: Element, style: CSSStyleDeclaration, p
 
 
   model.visible.add(el)
+  model.visibleList.push(el)
   model.texts.push(...textChildren(el))
 }
+
+// The glyph rectangles of a text node, read once per measurement however many checks ask.
+export const rectsOf = (model: PageModel, node: Text) => cached(model.rects, node, textRects)
+
+export const boxOfText = (model: PageModel, node: Text) => unionOf(rectsOf(model, node))
+
+export const visibleMatching = (model: PageModel, selector: string) => cached(model.selections, selector, () => model.visibleList.filter((el) => el.matches(selector)))
 
 export const styleOf = (model: PageModel, el: Element) => model.styles.get(el) ?? getComputedStyle(el)
 

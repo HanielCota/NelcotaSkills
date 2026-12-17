@@ -2,7 +2,7 @@
 // font-size to 200%, which grows rem and em text as the browser's font-size setting does, then doubles any text
 // that stayed the same because it was set in px: what a text-only zoom does, and what exposes fixed heights.
 
-import { isCollection, outermost, repeatedCount } from '../probe/states.ts'
+import { createRepeatMemo, isCollection, outermost, repeatedCount } from '../probe/states.ts'
 import { signature } from '../probe/selector.ts'
 import { readPage } from '../probe/walk.ts'
 import { remember } from './undo.ts'
@@ -53,7 +53,8 @@ const fill = (container: Element) => {
 
 export const densify = (ignore: readonly string[]) => {
   const model = readPage(ignore)
-  const lists = outermost(model.elements.filter((el) => isCollection(el, model))).slice(0, MAX_LISTS)
+  const memo = createRepeatMemo()
+  const lists = outermost(model.elements.filter((el) => isCollection(el, model, memo))).slice(0, MAX_LISTS)
 
   return lists.reduce((total, list) => total + fill(list), 0)
 }
@@ -70,6 +71,12 @@ const doubleFont = (el: HTMLElement, before: number) => {
   remember(() => el.style.setProperty('font-size', value, priority))
 }
 
+// Text that the root font-size did not grow: set in px, or in em under a parent set in px.
+const stayedSmall = (el: HTMLElement, before: ReadonlyMap<Element, number>) => fontSize(el) < (before.get(el) ?? 0) * 2 - 0.5
+
+// Every size is read before any is written, so the page recalculates its styles twice instead of once per element.
+// Doubling a parent in px no longer spares its children sized in em, but each one is then set to twice its own size:
+// what it would have inherited.
 export const zoomText = (ignore: readonly string[]) => {
   const elements = textElements(ignore)
   const before = new Map(elements.map((el) => [el, fontSize(el)]))
@@ -80,14 +87,10 @@ export const zoomText = (ignore: readonly string[]) => {
   document.head.append(style)
   remember(() => style.remove())
 
-  // Parents come first, so text sized in em from a doubled parent is already twice as large.
-  for (const el of elements) {
-    const size = before.get(el) ?? 0
+  const small = elements.filter((el) => stayedSmall(el, before))
 
-    if (fontSize(el) >= size * 2 - 0.5) continue
+  for (const el of small) doubleFont(el, before.get(el) ?? 0)
 
-    doubleFont(el, size)
-  }
 
   return elements.length
 }

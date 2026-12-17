@@ -1,6 +1,12 @@
 # Scenarios
 
-Each scenario loads the page fresh, changes one thing, and measures. Pick
+Each scenario changes one thing and measures. The baseline loads the page
+cold, with no HTTP cache, as a first visit does. `strings`, `i18n`, `density`
+and `zoom` then change that same page and undo every change after measuring,
+so they need no load of their own; `overlays` and `double-click` start from
+it too. Each network scenario loads the page again, cold, and so does any
+scenario after one that left the page changed. Runs execute in that order
+and the report lists them in catalog order. Pick
 them with `--scenarios`, by group (`content`, `network`, `a11y`, `viewport`)
 or by name, comma separated. `baseline` always runs first: the `empty` and
 `error` checks compare with what it saw, and a group found only under chaos

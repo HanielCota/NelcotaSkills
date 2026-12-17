@@ -3,10 +3,11 @@
 // Ellipsis on non-critical text is a choice and passes; on money, alerts and errors it hides what matters.
 
 import { heightCause } from './cause.ts'
-import { elementBox, paddingBox, textBox, TOLERANCE, unionOf } from './geometry.ts'
+import { elementBox, paddingBox, TOLERANCE, unionOf } from './geometry.ts'
 import type { Finding } from './group.ts'
+import { foldDown, pushTo } from './memo.ts'
 import type { Box } from './types.ts'
-import { composedParent, isVisuallyHidden, styleOf, type PageModel } from './walk.ts'
+import { boxOfText, composedParent, isVisuallyHidden, styleOf, type PageModel } from './walk.ts'
 
 const MONEY = /(?:R\$|US\$|\$|€|£|¥)\s?-?\d|\d[\d.,\s]*\s?(?:€|USD|BRL|EUR|GBP)\b/
 const CRITICAL = '[role="alert"], [role="status"], [aria-live]:not([aria-live="off"]), [aria-invalid="true"], [class*="error"], [class*="alert"], [class*="price"], [class*="amount"], [class*="balance"], [class*="total"]'
@@ -17,29 +18,27 @@ const clips = (style: CSSStyleDeclaration) => style.overflowX !== 'visible' || s
 
 export const isCritical = (el: Element) => MONEY.test(el.textContent) || el.closest(CRITICAL) !== null
 
-// The nearest ancestor that clips or scrolls each text node.
-const clipperOf = (node: Text, model: PageModel) => {
-  let current: Element | null = node.parentElement
+// The nearest box, from an element up to body, that clips or scrolls: the element's own answer or its parent's.
+const clipperStep = (model: PageModel) => (el: Element, above: Element | null) => {
+  if (el === document.body) return null
 
-  while (current !== null && current !== document.body) {
-    if (clips(styleOf(model, current))) return current
 
-    current = composedParent(current)
-  }
-
-  return null
+  return clips(styleOf(model, el)) ? el : above
 }
 
+// Text belongs to the nearest box that clips or scrolls it. Each element is asked once, however many texts share it.
 const inkByClipper = (model: PageModel) => {
   const ink = new Map<Element, Box[]>()
+  const clippers = new Map<Element, Element | null>()
+  const fold = { root: null, step: clipperStep(model) }
 
   for (const node of model.texts) {
-    const clipper = clipperOf(node, model)
-    const box = clipper === null ? null : textBox(node)
+    const clipper = foldDown(node.parentElement, composedParent, clippers, fold)
+    const box = clipper === null ? null : boxOfText(model, node)
 
     if (clipper === null || box === null) continue
 
-    ink.set(clipper, [...(ink.get(clipper) ?? []), box])
+    pushTo(ink, clipper, box)
   }
 
   return ink
@@ -66,13 +65,13 @@ const inlineFinding = (el: Element, style: CSSStyleDeclaration, metric: number):
   return { kind: 'clipped-text', sev: 'major', el, box: elementBox(el), cause: { kind: 'clip-without-ellipsis', el, prop: 'overflow-x', is: style.overflowX }, metric }
 }
 
-const blockFinding = (el: Element, style: CSSStyleDeclaration, metric: number): Finding | null => {
+const blockFinding = (model: PageModel, el: Element, style: CSSStyleDeclaration, metric: number): Finding | null => {
   const isClamped = style.webkitLineClamp !== 'none' && style.webkitLineClamp !== ''
 
   if (isClamped) return isCritical(el) ? truncatedFinding(el, metric) : null
 
 
-  const cause = heightCause(el) ?? { kind: 'fixed-height' as const, el, prop: 'height', is: style.height }
+  const cause = heightCause(model, el) ?? { kind: 'fixed-height' as const, el, prop: 'height', is: style.height }
 
   return { kind: 'clipped-text', sev: 'major', el, box: elementBox(el), cause, metric }
 }
@@ -81,9 +80,9 @@ const isRoot = (el: Element) => el === document.body || el === document.document
 
 const isAudited = (model: PageModel, el: Element, style: CSSStyleDeclaration) => !isRoot(el) && model.visible.has(el) && !isVisuallyHidden(el, style)
 
-const clipFindings = (el: Element, style: CSSStyleDeclaration, overflow: { x: number; y: number }) => {
+const clipFindings = (model: PageModel, el: Element, style: CSSStyleDeclaration, overflow: { x: number; y: number }) => {
   const inline = isClipping(style.overflowX) && overflow.x > TOLERANCE ? inlineFinding(el, style, overflow.x) : null
-  const block = isClipping(style.overflowY) && overflow.y > TOLERANCE ? blockFinding(el, style, overflow.y) : null
+  const block = isClipping(style.overflowY) && overflow.y > TOLERANCE ? blockFinding(model, el, style, overflow.y) : null
 
   return [inline, block].filter((finding) => finding !== null)
 }
@@ -95,7 +94,7 @@ export const findClipping = (model: PageModel): Finding[] => {
     const style = styleOf(model, el)
     const ink = isAudited(model, el, style) ? unionOf(boxes) : null
 
-    if (ink !== null) findings.push(...clipFindings(el, style, overflowOf(ink, paddingBox(el))))
+    if (ink !== null) findings.push(...clipFindings(model, el, style, overflowOf(ink, paddingBox(el))))
   }
 
   return findings

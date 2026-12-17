@@ -14,6 +14,8 @@ export type Page = {
   evaluate: (expression: string) => Promise<unknown>
   navigate: (url: string) => Promise<void>
   setViewport: (width: number, height: number) => Promise<void>
+  // Cold: the next loads skip the HTTP cache, as a first visit does. Warm: they may use it.
+  setCold: (isCold: boolean) => Promise<void>
   act: (step: Step) => Promise<void>
   click: (point: Point, clickCount?: number) => Promise<void>
   press: (key: string) => Promise<void>
@@ -265,6 +267,7 @@ export const openPage = async (cdp: Cdp): Promise<Page> => {
 
   const evaluate = evaluateWith(cdp)
   const requests = watchRequests(cdp)
+  const cache = { isCold: true }
 
   return {
     cdp,
@@ -273,6 +276,11 @@ export const openPage = async (cdp: Cdp): Promise<Page> => {
     setViewport: async (width, height) => {
       await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: width < PHONE_WIDTH })
       await cdp.send('Emulation.setTouchEmulationEnabled', width < TOUCH_WIDTH ? { enabled: true, maxTouchPoints: 5 } : { enabled: false })
+    },
+    setCold: async (isCold) => {
+      if (cache.isCold !== isCold) await cdp.send('Network.setCacheDisabled', { cacheDisabled: isCold })
+
+      cache.isCold = isCold
     },
     act: actWith(cdp, evaluate),
     click: clickWith(cdp, evaluate),

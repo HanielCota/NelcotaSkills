@@ -1,10 +1,11 @@
 // Controls under stress: a button, tab, nav link or badge whose label breaks onto a second line, and touch
 // targets too small to hit. WCAG 2.5.8 (AA) asks 24×24px or 24px of spacing.
 
-import { centerOf, countLines, distanceTo, elementBox, heightOf, textRects, widthOf } from './geometry.ts'
+import { centerOf, countLines, createGrid, distanceTo, elementBox, heightOf, nearby, widthOf, type Grid } from './geometry.ts'
 import type { Finding } from './group.ts'
+import { keepOutermost, pushTo } from './memo.ts'
 import type { Box } from './types.ts'
-import { composedChildren, composedParent, containsComposed, styleOf, type PageModel } from './walk.ts'
+import { composedChildren, composedParent, rectsOf, styleOf, visibleMatching, type PageModel } from './walk.ts'
 
 const CONTROLS = 'button, [role="button"], [role="tab"], [role="menuitem"], nav a, [role="navigation"] a, [role="tablist"] a, [class*="badge"], [class*="chip"], [class*="pill"], [data-badge]'
 const TARGETS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"], [role="radio"], [tabindex]:not([tabindex="-1"])'
@@ -34,8 +35,21 @@ const rowOf = (el: Element, model: PageModel) => {
   return composedParent(el) ?? el
 }
 
-const wrapFinding = (el: Element, model: PageModel): Finding | null => {
-  const rects = model.texts.filter((node) => containsComposed(el, node)).flatMap(textRects)
+// The text inside each control, from one climb per text node: every control above it gets it, nested ones too.
+const textsByControl = (model: PageModel, controls: ReadonlySet<Element>) => {
+  const texts = new Map<Element, Text[]>()
+
+  for (const node of model.texts) {
+    for (let current: Element | null = node.parentElement; current !== null; current = composedParent(current)) {
+      if (controls.has(current)) pushTo(texts, current, node)
+    }
+  }
+
+  return texts
+}
+
+const wrapFinding = (el: Element, texts: readonly Text[], model: PageModel): Finding | null => {
+  const rects = texts.flatMap((node) => rectsOf(model, node))
   const lines = countLines(rects)
 
   if (lines < 2 || isMultiBlock(el, model)) return null
@@ -46,8 +60,12 @@ const wrapFinding = (el: Element, model: PageModel): Finding | null => {
   return { kind: 'wrapped-control', sev: 'major', el, box: elementBox(el), cause: { kind: 'wrapping-control', el: row, prop: 'flex-wrap', is: styleOf(model, row).flexWrap }, metric: lines, note: `${String(lines)} lines` }
 }
 
-export const findWrappedControls = (model: PageModel): Finding[] =>
-  [...model.visible].filter((el) => el.matches(CONTROLS)).flatMap((el) => wrapFinding(el, model) ?? [])
+export const findWrappedControls = (model: PageModel): Finding[] => {
+  const controls = visibleMatching(model, CONTROLS)
+  const texts = textsByControl(model, new Set(controls))
+
+  return controls.flatMap((el) => wrapFinding(el, texts.get(el) ?? [], model) ?? [])
+}
 
 // A link inside a sentence is exempt: its size comes from the line of text around it.
 const isInlineLink = (el: Element, model: PageModel) =>
@@ -55,25 +73,42 @@ const isInlineLink = (el: Element, model: PageModel) =>
   styleOf(model, el).display === 'inline' &&
   [...(el.parentElement?.childNodes ?? [])].some((node) => node instanceof Text && node.data.trim() !== '')
 
-const isLabelled = (el: Element) => el.matches('input[type="checkbox"], input[type="radio"]') && (el.closest('label') !== null || (el.id !== '' && document.querySelector(`label[for="${CSS.escape(el.id)}"]`) !== null))
+const CHOICE = 'input[type="checkbox"], input[type="radio"]'
+
+// The ids that a <label for> points at, read once per measurement.
+const labelledIds = () => new Set([...document.querySelectorAll('label[for]')].map((label) => label.getAttribute('for') ?? ''))
+
+const isLabelled = (el: Element, ids: ReadonlySet<string>) => el.matches(CHOICE) && (el.closest('label') !== null || (el.id !== '' && ids.has(el.id)))
 
 const isDisabled = (el: Element) => el.matches(':disabled') || el.closest('[aria-disabled="true"], [inert]') !== null
 
 type Target = { el: Element; box: Box }
 
 const targetsOf = (model: PageModel): Target[] => {
-  const candidates = [...model.visible].filter((el) => el.matches(TARGETS) && !isDisabled(el) && !isInlineLink(el, model) && !isLabelled(el))
+  const matching = visibleMatching(model, TARGETS)
+  const ids = matching.some((el) => el.matches(CHOICE)) ? labelledIds() : new Set<string>()
+  const candidates = matching.filter((el) => !isDisabled(el) && !isInlineLink(el, model) && !isLabelled(el, ids))
   // The outermost target counts: a button inside a link is one thing to hit.
-  const outer = candidates.filter((el) => !candidates.some((other) => other !== el && other.contains(el)))
+  const outer = keepOutermost(candidates, (el) => el.parentElement)
 
   return outer.map((el) => ({ el, box: elementBox(el) })).filter((target) => widthOf(target.box) > 0 && heightOf(target.box) > 0)
 }
 
 const isUndersized = (box: Box, size: number) => widthOf(box) < size || heightOf(box) < size
 
+type Targets = { list: readonly Target[]; grid: Grid }
+
+// Only targets within 24px of the centre can break the spacing exception: the grid hands those over.
+const neighboursOf = (target: Target, targets: Targets) => {
+  const center = centerOf(target.box)
+  const area = { l: center.x - MIN_TARGET, t: center.y - MIN_TARGET, r: center.x + MIN_TARGET, b: center.y + MIN_TARGET }
+
+  return nearby(targets.grid, area).flatMap((index) => targets.list[index] ?? [])
+}
+
 // The spacing exception: a 24px circle centred on the target touches no other target and no other small target's circle.
-const hasSpacing = (target: Target, targets: readonly Target[]) =>
-  targets.every((other) => {
+const hasSpacing = (target: Target, targets: Targets) =>
+  neighboursOf(target, targets).every((other) => {
     if (other === target) return true
 
 
@@ -88,7 +123,7 @@ const hasSpacing = (target: Target, targets: readonly Target[]) =>
   })
 
 // Only WCAG 2.5.8 (AA) fails: a 40px button is fine, and flagging everything under 44px buries the real misses.
-const targetFinding = (target: Target, targets: readonly Target[]): Finding | null => {
+const targetFinding = (target: Target, targets: Targets): Finding | null => {
   if (!isUndersized(target.box, MIN_TARGET) || hasSpacing(target, targets)) return null
 
 
@@ -99,7 +134,8 @@ const targetFinding = (target: Target, targets: readonly Target[]): Finding | nu
 }
 
 export const findSmallTargets = (model: PageModel): Finding[] => {
-  const targets = targetsOf(model)
+  const list = targetsOf(model)
+  const targets = { list, grid: createGrid(list.map((target) => target.box)) }
 
-  return targets.flatMap((target) => targetFinding(target, targets) ?? [])
+  return list.flatMap((target) => targetFinding(target, targets) ?? [])
 }

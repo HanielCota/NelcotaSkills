@@ -7,7 +7,7 @@ import { installNetwork, type Network } from './network.ts'
 import { openPage, type Page } from './page.ts'
 import type { Plan } from './plan.ts'
 import { fail, ok, type Result } from './result.ts'
-import { watchSheets } from './rules.ts'
+import { createRuleCache, watchSheets, type RuleCache } from './rules.ts'
 import { watchRuntime } from './runtime.ts'
 import { serveLocal } from './serve.ts'
 import { buildSnippet } from './snippet.ts'
@@ -18,6 +18,7 @@ export type Session = {
   network: Network
   runtime: ReturnType<typeof watchRuntime>
   sheets: ReturnType<typeof watchSheets>
+  rules: RuleCache
   target: string
   ensureProbe: () => Promise<void>
   close: () => Promise<void>
@@ -101,12 +102,16 @@ export const openSession = async (plan: Plan): Promise<Result<Session>> => {
 
     const snippet = buildSnippet()
 
-    // A navigation drops the probe; every measurement checks that it is there first.
+    // Every new document of the tab gets the probe before its own scripts run, once per navigation, not per run.
+    // Frames are left alone: the audit measures the top document only.
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `if (globalThis === globalThis.top) ${snippet}` })
+
+    // A document the injection missed (one already open) still gets it before a measurement.
     const ensureProbe = async () => {
       if ((await page.evaluate('typeof globalThis.__chaos === "object"')) !== true) await page.evaluate(snippet)
     }
 
-    return ok({ page, cdp, network, runtime, sheets, target: served.url, ensureProbe, close })
+    return ok({ page, cdp, network, runtime, sheets, rules: createRuleCache(), target: served.url, ensureProbe, close })
   } catch (error) {
     await opened.value.stop()
 

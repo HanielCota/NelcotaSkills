@@ -1,6 +1,7 @@
 // Boxes, text rectangles and line counts. Text is measured with Range rectangles, which cover the glyphs
 // themselves, not the box around them: a span can fit its box while its letters run past it.
 
+import { pushTo } from './memo.ts'
 import type { Box } from './types.ts'
 
 // Rounding in scrollWidth and clientWidth reaches 1px; anything at or under it is not a real overflow.
@@ -49,8 +50,6 @@ export const textRects = (node: Text): Box[] => {
   return [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0).map(boxOf)
 }
 
-export const textBox = (node: Text) => unionOf(textRects(node))
-
 // Lines of text: rectangles whose tops differ by more than half a line start a new line.
 export const countLines = (rects: readonly Box[]) => {
   const tops = rects.map((rect) => ({ top: rect.t, height: heightOf(rect) })).sort((a, b) => a.top - b.top)
@@ -78,3 +77,58 @@ export const distanceTo = (point: { x: number; y: number }, box: Box) => {
 }
 
 export const round = (value: number) => Math.round(value * 10) / 10
+
+// Boxes indexed by the grid cells they cover, so the boxes near a point are a few cells away instead of all of them.
+// A box over too many cells (a page-wide link) is kept apart and returned for every lookup.
+const GRID_CELL = 64
+const MAX_BOX_CELLS = 256
+
+export type Grid = { cell: number; cells: Map<string, number[]>; everywhere: number[] }
+
+const spanOf = (low: number, high: number, cell: number) => ({ from: Math.floor(low / cell), to: Math.floor(high / cell) })
+
+const cellKeys = (box: Box, cell: number) => {
+  const [x, y] = [spanOf(box.l, box.r, cell), spanOf(box.t, box.b, cell)]
+  const keys: string[] = []
+
+  for (let column = x.from; column <= x.to; column += 1) {
+    for (let row = y.from; row <= y.to; row += 1) keys.push(`${String(column)}:${String(row)}`)
+  }
+
+  return keys
+}
+
+const cellCount = (box: Box, cell: number) => {
+  const [x, y] = [spanOf(box.l, box.r, cell), spanOf(box.t, box.b, cell)]
+
+  return (x.to - x.from + 1) * (y.to - y.from + 1)
+}
+
+export const createGrid = (boxes: readonly Box[], cell = GRID_CELL): Grid => {
+  const grid: Grid = { cell, cells: new Map(), everywhere: [] }
+
+  for (const [index, box] of boxes.entries()) {
+    const count = cellCount(box, cell)
+
+    if (!Number.isFinite(count) || count > MAX_BOX_CELLS) {
+      grid.everywhere.push(index)
+
+      continue
+    }
+
+    for (const key of cellKeys(box, cell)) pushTo(grid.cells, key, index)
+  }
+
+  return grid
+}
+
+// Every box that may touch the area, by index, each once: a superset, the caller still tests each one.
+export const nearby = (grid: Grid, area: Box) => {
+  const found = new Set(grid.everywhere)
+
+  for (const key of cellKeys(area, grid.cell)) {
+    for (const index of grid.cells.get(key) ?? []) found.add(index)
+  }
+
+  return [...found]
+}
