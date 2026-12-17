@@ -78,6 +78,10 @@ const readElement = (
 }
 
 const readUnsigned = (bytes: Uint8Array, element: EbmlElement) => {
+  const length = element.end - element.start
+
+  if (length <= 0 || length > EBML_MAX_SIZE_BYTES) return 0
+
   return [...bytes.subarray(element.start, element.end)].reduce(
     (total, byte) => total * 256 + byte,
     0,

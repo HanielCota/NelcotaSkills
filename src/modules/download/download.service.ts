@@ -19,7 +19,7 @@ export const measureSize = (bytes: number): { value: number; unit: SizeUnit } =>
 }
 
 /** Where tools/skills/build-bundles.ts publishes the archive of a skill. */
-export const downloadHref = (name: string) => `/downloads/${name}.zip`
+export const downloadHref = (name: string) => `/downloads/${encodeURIComponent(name)}.zip`
 
 /** The browser writes the number and its unit the Brazilian way, such as "1,5 kB". */
 const sizeFormat = (unit: 'byte' | 'kilobyte' | 'megabyte') => {

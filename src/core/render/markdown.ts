@@ -1,20 +1,23 @@
+import type { RenderOptions, UrlTransform } from '@tanstack/markdown'
 import { autolinksExtension } from '@tanstack/markdown/extensions/autolinks'
 import { renderHtml } from '@tanstack/markdown/html'
 
 import { highlightCode } from './highlight'
-
-// A scheme (https:, mailto:), a site path (/...), an anchor (#...) or a query (?...).
-const PUBLISHED_URL = /^(?:[a-z][a-z\d+.-]*:|[/#?])/i
+import { sanitizeHtml } from './sanitize'
+import { isSafePublishedUrl } from './url-policy'
 
 /**
  * A relative address, such as references/axes.md, points to a file of the skill folder. That
  * file ships in the .zip, not on the site, so the link would open a missing page: it is kept as
- * text instead. Returning null tells TanStack Markdown to drop the link and keep its label.
+ * text instead. Unsafe schemes and protocol-relative URLs (//...) are also dropped.
  */
-const keepPublishedUrl = (url: string, _kind: 'link' | 'image', defaultUrl: string) => {
-  if (!PUBLISHED_URL.test(url.trim())) return null
+const keepSafePublishedUrl: UrlTransform = (url, kind, defaultUrl) => {
+  const raw = url.trim()
+  const candidate = defaultUrl.trim()
 
-  return defaultUrl
+  if (!isSafePublishedUrl(raw, kind) || !isSafePublishedUrl(candidate, kind)) return null
+
+  return candidate
 }
 
 /**
@@ -22,18 +25,18 @@ const keepPublishedUrl = (url: string, _kind: 'link' | 'image', defaultUrl: stri
  * addresses become links. The frontmatter is read before this, so a leading `---` is a rule.
  * Headings get no ids: the page has its own (#skills, #instalar), and the before and after
  * examples repeat the same headings.
- * Skills come from this repository, so their Markdown is trusted and raw HTML in it is kept.
+ * Raw HTML is escaped and the rendered output is sanitized at build time as defense-in-depth.
  */
-const OPTIONS = {
+const OPTIONS: RenderOptions = {
   frontmatter: false,
   headingIds: false,
-  allowHtml: true,
-  urlTransform: keepPublishedUrl,
+  allowHtml: false,
+  urlTransform: keepSafePublishedUrl,
   extensions: [autolinksExtension()],
   highlighter: highlightCode,
 }
 
-/** Renders Markdown to HTML with TanStack Markdown. Runs at build time only, never in the browser. */
+/** Renders Markdown to sanitized HTML with TanStack Markdown. Runs at build time only. */
 export const renderMarkdown = (text: string): string => {
-  return renderHtml(text, OPTIONS)
+  return sanitizeHtml(renderHtml(text, OPTIONS))
 }

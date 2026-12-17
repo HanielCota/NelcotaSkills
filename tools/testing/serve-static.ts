@@ -1,42 +1,123 @@
-import { join, normalize } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 
 // Serves the prerendered build like infra/Caddyfile: files, folder indexes and the 404 and 500 pages.
-const ROOT = join(import.meta.dir, '..', '..', 'dist', 'client')
+const DIST = resolve(import.meta.dir, '..', '..', 'dist')
+const ROOT = join(DIST, 'client')
+const HOST = '127.0.0.1'
 const PORT = Number(process.env['PORT'] ?? 4173)
 
+const FALLBACK_CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+const readBuiltCsp = () => {
+  try {
+    const snippet = readFileSync(join(DIST, 'csp.caddy'), 'utf8')
+    const match = /^header Content-Security-Policy "([^"]+)"/m.exec(snippet)
+
+    return match?.[1] ?? FALLBACK_CSP
+  } catch {
+    return FALLBACK_CSP
+  }
+}
+
+const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  'Content-Security-Policy': readBuiltCsp(),
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+}
+
+const ALLOWED_METHODS = new Set(['GET', 'HEAD'])
+
+const hasHiddenSegment = (segments: readonly string[]) => {
+  return segments.some((segment) => segment.startsWith('.'))
+}
+
+const isContained = (root: string, candidate: string) => {
+  const offset = relative(root, candidate)
+
+  if (offset === '') return true
+
+  return !isAbsolute(offset) && offset !== '..' && !offset.startsWith(`..${sep}`)
+}
+
+/** Resolves a request pathname inside `root`, rejecting traversal, null bytes and hidden files. */
+export const resolveStaticPath = (root: string, pathname: string): string | null => {
+  const decoded = decodeURIComponent(pathname)
+
+  if (decoded.includes('\0') || decoded.includes('\\')) return null
+
+  const segments = decoded.split('/').filter((segment) => segment.length > 0)
+
+  if (hasHiddenSegment(segments)) return null
+
+  const resolvedRoot = resolve(root)
+  const candidate = resolve(resolvedRoot, ...segments)
+
+  if (!isContained(resolvedRoot, candidate)) return null
+
+  return candidate
+}
+
+const responseHeaders = (pathname: string): Record<string, string> => {
+  const headers: Record<string, string> = { ...SECURITY_HEADERS }
+
+  if (pathname === '/og.jpg') headers['Cross-Origin-Resource-Policy'] = 'cross-origin'
+
+  if (pathname.startsWith('/downloads/')) headers['Content-Disposition'] = 'attachment'
+
+  return headers
+}
+
 const findFile = async (pathname: string) => {
-  const safe = normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, '')
-  const candidates = [
-    join(ROOT, safe),
-    join(ROOT, safe, 'index.html'),
-    join(ROOT, `${safe}.html`),
-  ]
+  const resolved = resolveStaticPath(ROOT, pathname)
+
+  if (resolved === null) return null
+
+  const candidates = [resolved, join(resolved, 'index.html'), `${resolved}.html`]
 
   for (const candidate of candidates) {
+    if (!isContained(ROOT, candidate)) continue
+
     const file = Bun.file(candidate)
 
-    if ((await file.exists()) && !candidate.endsWith('/')) return file
+    if ((await file.exists()) && !candidate.endsWith(sep)) return file
   }
 
   return null
 }
 
-Bun.serve({
-  port: PORT,
-  // A malformed address such as /%E0 makes decodeURIComponent throw, which shows the 500 page.
-  error() {
-    return new Response(Bun.file(join(ROOT, '500', 'index.html')), {
-      status: 500,
-      headers: { 'Content-Type': 'text/html; charset=utf-8' },
-    })
-  },
-  async fetch(request) {
-    const file = await findFile(new URL(request.url).pathname)
+if (import.meta.main) {
+  Bun.serve({
+    hostname: HOST,
+    port: PORT,
+    // A malformed address such as /%E0 makes decodeURIComponent throw, which shows the 500 page.
+    error() {
+      return new Response(Bun.file(join(ROOT, '500', 'index.html')), {
+        status: 500,
+        headers: { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' },
+      })
+    },
+    async fetch(request) {
+      if (!ALLOWED_METHODS.has(request.method)) {
+        return new Response(null, { status: 405, headers: SECURITY_HEADERS })
+      }
 
-    if (file !== null) return new Response(file)
+      const { pathname } = new URL(request.url)
+      const file = await findFile(pathname)
 
-    return new Response(Bun.file(join(ROOT, '404', 'index.html')), { status: 404 })
-  },
-})
+      if (file !== null) return new Response(file, { headers: responseHeaders(pathname) })
 
-console.info(`Static build at http://localhost:${PORT}`)
+      return new Response(Bun.file(join(ROOT, '404', 'index.html')), {
+        status: 404,
+        headers: SECURITY_HEADERS,
+      })
+    },
+  })
+
+  console.info(`Static build at http://${HOST}:${PORT}`)
+}

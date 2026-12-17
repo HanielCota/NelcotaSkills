@@ -61,3 +61,28 @@ const runPopoverTarget = (event: MouseEvent) => {
 }
 
 installPopovers()
+
+const NODE_NAMES = new Map<number, string>([
+  [3, '#text'],
+  [4, '#cdata-section'],
+  [8, '#comment'],
+  [9, '#document'],
+  [11, '#document-fragment'],
+])
+
+/**
+ * happy-dom defines nodeName on subclasses instead of Node.prototype, so code that reads the
+ * spec getter on Node.prototype (such as DOMPurify) sees an empty string.
+ */
+const fixNodeName = () => {
+  Object.defineProperty(Node.prototype, 'nodeName', {
+    configurable: true,
+    get(this: Node) {
+      if (this instanceof Element) return this.tagName
+
+      return NODE_NAMES.get(this.nodeType) ?? ''
+    },
+  })
+}
+
+fixNodeName()

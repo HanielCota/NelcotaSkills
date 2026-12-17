@@ -1,4 +1,6 @@
 import { expect, test } from 'bun:test'
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -108,4 +110,44 @@ test('reports every broken skill with its path and a clear message', async () =>
 
 test('a missing skills folder means an empty catalog', async () => {
   expect(await readSkills(join(fixtures, 'does-not-exist'))).toEqual({ ok: true, value: [] })
+})
+
+test('rejects invalid showcase folder slugs and ignores symlinked SKILL.md files', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nelcota-sec-'))
+
+  try {
+    const outside = join(root, 'outside.md')
+
+    await writeFile(outside, '---\nname: linked\ndescription: secret\n---\nbody\n')
+
+    const linkedDir = join(root, 'skills', 'linked')
+
+    await mkdir(linkedDir, { recursive: true })
+    await symlink(outside, join(linkedDir, 'SKILL.md')).catch(() => null)
+
+    const badSlugDir = join(root, 'skills', 'valid-skill', 'showcase', 'Bad Slug!')
+
+    await mkdir(badSlugDir, { recursive: true })
+    await writeFile(
+      join(root, 'skills', 'valid-skill', 'SKILL.md'),
+      '---\nname: valid-skill\ndescription: Valid\n---\nbody\n',
+    )
+
+    const result = await readSkills(join(root, 'skills'))
+
+    expect(result.ok).toBe(false)
+
+    if (!result.ok) {
+      expect(result.issues).toContainEqual({
+        path: 'skills/valid-skill/showcase/Bad Slug!',
+        message: 'folder name must use lowercase letters, digits and hyphens',
+      })
+      expect(result.issues).toContainEqual({
+        path: 'skills/linked/SKILL.md',
+        message: 'SKILL.md is missing',
+      })
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
 })

@@ -3,10 +3,15 @@ import { join } from 'node:path'
 
 import { failMany, ok, type Result, type SkillIssue } from '../result/result'
 import type { ImageExtension, Showcase, ShowcaseSide } from '../skill/skill.types'
-import { showcaseFrontmatterSchema } from '../validate/skill.schema'
+import {
+  MAX_SLUG_LENGTH,
+  showcaseFrontmatterSchema,
+  SLUG_PATTERN,
+} from '../validate/skill.schema'
 import { validateFrontmatter } from '../validate/validate-frontmatter'
 import { SHOWCASE_FOLDER } from './list-files'
 import { readMediaSize } from './media-size'
+import { readRegularTextFile } from './read-regular-file'
 
 const SIDES = { before: 'antes', after: 'depois' } as const
 const IMAGE_EXTENSIONS = new Map<string, ImageExtension>([
@@ -52,9 +57,22 @@ const readSide = async (example: Example, base: string): Promise<Result<Showcase
   return ok({ kind: 'image', file, source, extension: image, size })
 }
 
+const isValidSlug = (slug: string) => {
+  return slug.length <= MAX_SLUG_LENGTH && SLUG_PATTERN.test(slug)
+}
+
 const readExample = async (example: Example, slug: string): Promise<Result<Showcase>> => {
+  if (!isValidSlug(slug)) {
+    return failMany([
+      {
+        path: example.label,
+        message: 'folder name must use lowercase letters, digits and hyphens',
+      },
+    ])
+  }
+
   const path = `${example.label}/showcase.md`
-  const text = await readFile(join(example.directory, 'showcase.md'), 'utf8').catch(() => null)
+  const text = await readRegularTextFile(join(example.directory, 'showcase.md'))
 
   if (text === null) return failMany([{ path, message: 'showcase.md is missing' }])
 
@@ -85,7 +103,8 @@ export const readShowcases = async (
   const results = await Promise.all(
     sorted.map(async (folder) => {
       const directory = join(root, folder.name)
-      const files = await readdir(directory)
+      const folderEntries = await readdir(directory, { withFileTypes: true })
+      const files = folderEntries.filter((entry) => entry.isFile()).map((entry) => entry.name)
       const example = { directory, label: `${label}/${SHOWCASE_FOLDER}/${folder.name}`, files }
 
       return readExample(example, folder.name)

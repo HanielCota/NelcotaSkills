@@ -5,12 +5,17 @@
 }
 
 (security) {
+	import /etc/caddy/csp*.caddy
 	header {
 		-Server
+		Strict-Transport-Security "max-age=31536000"
+		?Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
-		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		?Cross-Origin-Resource-Policy "same-origin"
 	}
 }
 
@@ -20,6 +25,10 @@
 	log
 	import security
 
+	# Static site: reject methods beyond reads.
+	@unsupported not method GET HEAD
+	respond @unsupported 405
+
 	# Hashed bundles never change under the same name.
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"
@@ -27,6 +36,9 @@
 	# Pages, archives, showcase images and prerendered page data keep their names between builds.
 	@revalidated not path /assets/*
 	header @revalidated Cache-Control "no-cache"
+
+	# Social preview image may be embedded by external link previewers.
+	header /og.jpg Cross-Origin-Resource-Policy "cross-origin"
 
 	# Archives are downloads.
 	header /downloads/* Content-Disposition "attachment"
@@ -54,19 +66,24 @@
 
 	file_server {
 		disable_canonical_uris
+		hide .*
 	}
 
 	handle_errors 404 {
 		import security
 		header Cache-Control "no-cache"
 		rewrite * /404/index.html
-		file_server
+		file_server {
+			hide .*
+		}
 	}
 
 	handle_errors 5xx {
 		import security
 		header Cache-Control "no-store"
 		rewrite * /500/index.html
-		file_server
+		file_server {
+			hide .*
+		}
 	}
 }

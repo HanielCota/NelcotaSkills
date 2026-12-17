@@ -110,3 +110,11 @@ test('a file that is not what its extension says has no size', () => {
   expect(readMediaSize(text, 'webm')).toBeNull()
   expect(readMediaSize(new Uint8Array(), 'webm')).toBeNull()
 })
+
+test('rejects WebM pixel dimensions wider than an 8-byte EBML integer', () => {
+  const hugeWidth = [0xb0, 0x89, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+  const video = ebml([0xae], ebml([0xe0], hugeWidth, ebml([0xba], [0x03, 0x20])))
+  const webm = bytes(ebml([0x18, 0x53, 0x80, 0x67], ebml([0x16, 0x54, 0xae, 0x6b], video)))
+
+  expect(readMediaSize(webm, 'webm')).toBeNull()
+})

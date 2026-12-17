@@ -1,8 +1,8 @@
 import { z } from 'zod'
 
 // Mirrors the limits Claude applies to a skill's frontmatter.
-const MAX_SLUG_LENGTH = 64
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+export const MAX_SLUG_LENGTH = 64
+export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const MAX_DESCRIPTION_LENGTH = 1024
 
 const requiredText = (field: string) => {

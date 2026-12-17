@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "bun tools/skills/build-bundles.ts && bun --bun vite dev",
-    "build": "bun tools/skills/build-bundles.ts && bun --bun vite build",
+    "build": "bun tools/skills/build-bundles.ts && bun --bun vite build && bun tools/security/build-csp.ts",
     "preview": "bun tools/testing/serve-static.ts",
     "lint": "oxlint",
     "lint:fix": "bun run lint --fix",
@@ -32,6 +32,7 @@
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
     "@tanstack/start-static-server-functions": "1.167.45",
+    "dompurify": "3.5.1",
     "fflate": "0.8.4",
     "image-size": "2.4.0",
     "react": "19.3.1",

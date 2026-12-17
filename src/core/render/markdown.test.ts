@@ -19,7 +19,7 @@ test('task lists become checkboxes and bare addresses become links', () => {
   const html = renderMarkdown('- [x] done\n- [ ] todo\n\nSee https://example.com')
 
   expect(html).toContain('type="checkbox"')
-  expect(html).toContain('<a href="https://example.com">')
+  expect(html).toContain('<a href="https://example.com" rel="noopener noreferrer">')
 })
 
 test('links to files of the skill folder become text, since those files ship only in the .zip', () => {
@@ -37,14 +37,42 @@ test('links to other sites, site paths and anchors stay links', () => {
     '[site](https://example.com) [mail](mailto:a@b.c) [home](/skills/x) [top](#instalar)',
   )
 
-  expect(html).toContain('<a href="https://example.com">site</a>')
+  expect(html).toContain('<a href="https://example.com" rel="noopener noreferrer">site</a>')
   expect(html).toContain('<a href="mailto:a@b.c">mail</a>')
   expect(html).toContain('<a href="/skills/x">home</a>')
   expect(html).toContain('<a href="#instalar">top</a>')
 })
 
-test('raw HTML written in a skill is kept', () => {
-  expect(renderMarkdown('Press <kbd>K</kbd>')).toContain('<kbd>K</kbd>')
+test('raw HTML in Markdown is escaped instead of rendered', () => {
+  const html = renderMarkdown(
+    '<script>alert(1)</script>\n\nPress <kbd>K</kbd> <img src=x onerror=alert(1)>',
+  )
+
+  expect(html).not.toContain('<script>')
+  expect(html).not.toContain('<kbd>')
+  expect(html).not.toContain('<img')
+  expect(html).toContain('&lt;script&gt;')
+  expect(html).toContain('&lt;kbd&gt;K&lt;/kbd&gt;')
+})
+
+test('blocks unsafe URL schemes and protocol-relative links', () => {
+  const html = renderMarkdown(
+    [
+      '[js](javascript:alert(1))',
+      '[data](data:text/html;base64,PHNjcmlwdD4=)',
+      '[proto](//evil.example/phish)',
+      '![insecure](http://evil.example/pixel.png)',
+      '![secure](https://example.com/ok.png)',
+      '[site](/skills/nelcota-sidebar)',
+    ].join('\n\n'),
+  )
+
+  expect(html).not.toContain('javascript:')
+  expect(html).not.toContain('data:text/html')
+  expect(html).not.toContain('//evil.example')
+  expect(html).not.toContain('http://evil.example')
+  expect(html).toContain('src="https://example.com/ok.png"')
+  expect(html).toContain('href="/skills/nelcota-sidebar"')
 })
 
 test('a leading rule is not read as frontmatter, since that was read before', () => {

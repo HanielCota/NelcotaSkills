@@ -11,6 +11,8 @@
 !skills/**
 !tools/skills/
 !tools/skills/**
+!tools/security/
+!tools/security/**
 !public/
 !public/**
 !infra/
