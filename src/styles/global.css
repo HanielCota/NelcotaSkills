@@ -87,10 +87,14 @@
   }
 }
 
-/* Shared names for the card → skill page transition. */
+/*
+ * The card → skill page transition, started by the card link's viewTransition. The card title and
+ * the page's name pill share a view-transition-name, so the title travels into the pill while the
+ * rest of the page crosses over.
+ */
 ::view-transition-group(*) {
   animation-duration: 380ms;
-  animation-timing-function: var(--ease-out-soft);
+  animation-timing-function: var(--ease-in-out);
 }
 
 @media (prefers-reduced-motion: reduce) {

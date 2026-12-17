@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { ViewTransition } from 'react'
 
 import { t } from '#shared/i18n'
 import { FeatureCard, GlassWindow, Icon } from '#shared/ui'
@@ -65,18 +64,21 @@ export const SkillCard = ({ skill, isWide = false }: SkillCardProps) => {
       art={<FolderPicture skill={skill} />}
       isWide={isWide}
     >
-      <ViewTransition name={`skill-${skill.name}`}>
-        <h3 className="font-mono text-headline text-text">
-          <Link
-            to="/skills/$name"
-            params={{ name: skill.name }}
-            aria-label={t('catalog.openSkill', { name: skill.name })}
-            className="after:absolute after:inset-0 after:rounded-window focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-mint"
-          >
-            {skill.name}
-          </Link>
-        </h3>
-      </ViewTransition>
+      {/* Shares its view transition name with the skill page's name pill, which it morphs into. */}
+      <h3
+        className="font-mono text-headline text-text"
+        style={{ viewTransitionName: `skill-${skill.name}` }}
+      >
+        <Link
+          to="/skills/$name"
+          params={{ name: skill.name }}
+          viewTransition
+          aria-label={t('catalog.openSkill', { name: skill.name })}
+          className="after:absolute after:inset-0 after:rounded-window focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-mint"
+        >
+          {skill.name}
+        </Link>
+      </h3>
 
       <p className="mt-2 line-clamp-3 grow text-body text-text-muted md:grow-0">
         {skill.description}

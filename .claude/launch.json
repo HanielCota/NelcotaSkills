@@ -8,10 +8,33 @@
       "port": 3000
     },
     {
+      "name": "dev-motion",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": [
+        "--bun",
+        "vite",
+        "dev",
+        "--port",
+        "3107",
+        "--strictPort",
+        "--bypass-lock"
+      ],
+      "port": 3107
+    },
+    {
       "name": "preview",
       "runtimeExecutable": "bun",
       "runtimeArgs": ["run", "preview"],
       "port": 4173
+    },
+    {
+      "name": "dev-sidebar",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "dev"],
+      "port": 3000,
+      "env": {
+        "SKILLS_DIR": "C:/Users/Usuario/AppData/Local/Temp/claude/s/802338143433/scratchpad/skills-only"
+      }
     }
   ]
 }
