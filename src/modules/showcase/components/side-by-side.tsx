@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 
 import { t } from '#shared/i18n'
 
-import type { MediaSize, ShowcaseView, ViewerSide } from '../showcase.types'
+import type { MediaSize, ShowcaseView, SideView, ViewerSide } from '../showcase.types'
 import { ImageTile } from './image-tile'
 import { ImageViewer } from './image-viewer'
 import { SidePanel } from './side-panel'
@@ -36,9 +36,19 @@ const TextPair = ({ showcase }: TextPairProps) => {
 
 type ViewerImage = {
   src: string
+  srcSet: string | null
   alt: string
   size: MediaSize | null
 }
+
+type PictureSide = Extract<SideView, { kind: 'image' }>
+
+const toViewerImage = (side: PictureSide, alt: string): ViewerImage => ({
+  src: side.src,
+  srcSet: side.srcSet,
+  size: side.size,
+  alt,
+})
 
 type ImagePairProps = {
   title: string
@@ -104,8 +114,8 @@ export const SideBySide = ({ showcase, isPlaying }: SideBySideProps) => {
   return (
     <ImagePair
       title={title}
-      before={{ src: before.src, size: before.size, alt: t('showcase.beforeImage', { title }) }}
-      after={{ src: after.src, size: after.size, alt: t('showcase.afterImage', { title }) }}
+      before={toViewerImage(before, t('showcase.beforeImage', { title }))}
+      after={toViewerImage(after, t('showcase.afterImage', { title }))}
     />
   )
 }

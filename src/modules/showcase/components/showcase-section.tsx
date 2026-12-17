@@ -3,9 +3,10 @@ import { useInView } from 'react-intersection-observer'
 
 import { t } from '#shared/i18n'
 
-import { hasMotion } from '../showcase.service'
+import { hasMotion, nextShowcase } from '../showcase.service'
 import type { ShowcaseView } from '../showcase.types'
 import { ExamplePicker } from './example-picker'
+import { NextMedia } from './next-media'
 import { PanelControls } from './panel-controls'
 import { SideBySide } from './side-by-side'
 
@@ -106,6 +107,8 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
   if (current === undefined) return null
 
   const isRunning = isPlaying && panel.inView
+  // Only while the panel is on screen, where the next example is about to show.
+  const upcoming = panel.inView ? nextShowcase(showcases, index) : null
   // Past the last example the choice clears, which falls back to the first one.
   const showNext = () => setSlug(showcases[index + 1]?.slug ?? null)
 
@@ -146,6 +149,8 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
       </div>
 
       <p className="text-center text-note text-text-muted">{t('showcase.unedited')}</p>
+
+      <NextMedia showcase={upcoming} />
     </section>
   )
 }

@@ -3,9 +3,11 @@ import { dialogCommand, Icon } from '#shared/ui'
 
 import { useViewerKeys } from '../hooks/use-viewer-keys'
 import type { MediaSize, ViewerSide } from '../showcase.types'
+import { VIEWER_SIZES } from './media-sizes'
 
 type ViewerImage = {
   src: string
+  srcSet: string | null
   alt: string
   size: MediaSize | null
 }
@@ -91,6 +93,8 @@ export const ImageViewer = ({ id, title, side, before, after, onSide }: ImageVie
 
         <img
           src={image.src}
+          srcSet={image.srcSet ?? undefined}
+          sizes={image.srcSet === null ? undefined : VIEWER_SIZES}
           alt={image.alt}
           width={image.size?.width}
           height={image.size?.height}

@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useId } from 'react'
 
 import { t } from '#shared/i18n'
+import { backgroundOf, HERO_IMAGE } from '#shared/illustration'
 import { Icon, sectionLink } from '#shared/ui'
 
 import type { SkillsMenuData, SkillSummary } from '../catalog.types'
@@ -108,6 +109,7 @@ const AgentRow = ({ agent }: AgentRowProps) => {
         <img
           src={agent.logo}
           alt=""
+          fetchPriority="low"
           className="mt-0.5 size-5 shrink-0"
         />
 
@@ -159,7 +161,8 @@ const FeaturedCard = ({ skill }: FeaturedCardProps) => {
     >
       <span
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[url(/hero/hero.webp)] bg-size-[auto_160%] bg-position-[0%_60%] after:absolute after:inset-0 after:bg-linear-to-t after:from-bg after:via-bg/55 after:to-bg/5"
+        style={backgroundOf(HERO_IMAGE)}
+        className="absolute inset-0 -z-10 bg-size-[auto_160%] bg-position-[0%_60%] after:absolute after:inset-0 after:bg-linear-to-t after:from-bg after:via-bg/55 after:to-bg/5"
       />
 
       {skill.showcaseCount > 0 && (

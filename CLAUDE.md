@@ -393,7 +393,7 @@ Widths: `page` (72rem) is the site column; `wide` (90rem) is the skill page's, s
 - Minimum AA contrast for all text.
 - In the before and after: the "without the skill" side uses neutral tones (`text-muted`, `border`); the "with the skill" side gets the `mint` accent.
 - The focus ring uses `mint` and is always visible.
-- Starry frames (`art`) and dark windows (`glass`) live in `global.css` and only mix tokens, in the style of the visual reference hyzecloud.com. The top of the pages uses the illustration `public/hero/hero.webp` through the `HeroBackdrop` component, and the lower sections of the home page have the garden with the reading sage, `public/hero/garden.webp`, mirrored and heavily faded in the background (`GardenBackdrop`).
+- Starry frames (`art`) and dark windows (`glass`) live in `global.css` and only mix tokens, in the style of the visual reference hyzecloud.com. The top of the pages uses the illustration `src/shared/illustration/hero.webp` through the `HeroBackdrop` component, and the lower sections of the home page have the garden with the reading sage mirrored and heavily faded in the background (`GardenBackdrop`, with the smaller, half-desaturated `garden-faint.webp`; the full `garden.webp`, loaded lazily, is for bands where it shows clearly). The illustrations are imported from `#shared/illustration`, never put in `public/`, so Vite hashes their names and they cache for good; the hero is preloaded in the root `head`.
 
 ---
 
@@ -404,7 +404,7 @@ Widths: `page` (72rem) is the site column; `wide` (90rem) is the skill page's, s
 - The skill's `name` defines the URL: `/skills/<name>`.
 - Every skill carries the MIT license itself, since the install copies only its folder: a copy of the root `LICENSE` in `skills/<name>/LICENSE` and `license: MIT` in the `SKILL.md` frontmatter.
 - Skills install with the skills CLI: `npx skills add HanielCota/NelcotaSkills --skill <name>` (`installCommand` in `src/modules/install`). It clones the public repository and copies `skills/<name>/` whole, so the folder holds only what the user should get. There is no `.zip`.
-- Examples live in `showcase/<name>/`, outside the skill folder. A `showcase/` left inside a skill fails validation, and so does a `showcase/<name>/` with no skill. `tools/skills/build-assets.ts` copies the showcase images to `public/showcase/` before the build.
+- Examples live in `showcase/<name>/`, outside the skill folder. A `showcase/` left inside a skill fails validation, and so does a `showcase/<name>/` with no skill. `tools/skills/build-assets.ts` publishes them to `public/showcase/` before the build: pictures become WebP at several widths with **sharp** (`publishedFiles` in `src/core/asset`), recordings are copied, and every name carries a hash of the original, so Caddy caches them for good and the page offers a `srcset`.
 - The `name` must match the folder name, with lowercase letters, numbers and hyphens.
 - `showcase/<name>/pagina.md` (optional) gives the skill page a plain-language title and sentence, in the frontmatter: `headline` and `summary`. Without it, the page uses a generic title and the `description`.
 - Showcase is optional. A skill without a showcase works normally, just without the before-and-after section.
@@ -461,7 +461,7 @@ Before considering a task done, run `bun run check` and `bun run build`. Both mu
 - Image defined in `infra/Dockerfile`, multi-stage: build with `oven/bun` at the `engines.bun` version (`bun ci` + `bun run build`), then `caddy:alpine` serving the static prerender output on port 80.
 - The build context is the repository root (`.`).
 - On Dokploy: Build Type `Dockerfile`, Docker File `infra/Dockerfile`, context `.`, port `80`.
-- `infra/Caddyfile` with long caching for hashed assets, no caching for HTML and a custom 404 page.
+- `infra/Caddyfile` with long, immutable caching for hashed files (`/assets/*`, `/showcase/*`), a day plus `stale-while-revalidate` for logos and icons in `public/`, revalidation for HTML and page data, and a custom 404 page.
 - If the site ever needs something dynamic (login, counter), switch the final stage to run the TanStack Start server with Bun. The rest of the setup stays the same.
 
 ---

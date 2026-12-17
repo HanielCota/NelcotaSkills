@@ -1,8 +1,14 @@
 import type { MediaSize, ShowcaseView, SideView } from './showcase.types'
 
+/** A file a picture or recording was published as; a width marks a scaled WebP. */
+type PublishedFile = {
+  path: string
+  width: number | null
+}
+
 type SourceSide =
   | { kind: 'markdown'; file: string; text: string }
-  | { kind: 'image'; file: string; size: MediaSize | null; hash: string }
+  | { kind: 'image'; file: string; size: MediaSize | null; files: readonly PublishedFile[] }
 
 type SourceShowcase = {
   slug: string
@@ -14,21 +20,43 @@ type SourceShowcase = {
 
 type ViewTools = {
   renderMarkdown: (text: string) => string
-  assetPath: (slug: string, file: string, hash: string) => string
 }
 
 /** Which side of the example; only the after side types itself in, so only it needs the text. */
 type SideRole = 'before' | 'after'
 
-const toSide = (side: SourceSide, role: SideRole, slug: string, tools: ViewTools): SideView => {
+// Browsers without srcset support, and the first paint before sizes resolve, get this width.
+const FALLBACK_WIDTH = 1280
+
+const urlOf = (file: PublishedFile | undefined) => (file === undefined ? '' : `/${file.path}`)
+
+/** The widest file up to the fallback width, or the first one when all are wider or unscaled. */
+const pickFallback = (files: readonly PublishedFile[]) => {
+  const fitting = files.filter((file) => file.width !== null && file.width <= FALLBACK_WIDTH)
+
+  return fitting.at(-1) ?? files[0]
+}
+
+/** The scaled files as a srcset; null when there is nothing to choose between. */
+const toSrcSet = (files: readonly PublishedFile[]) => {
+  const candidates = files.flatMap((file) =>
+    file.width === null ? [] : [`/${file.path} ${file.width}w`],
+  )
+
+  if (candidates.length < 2) return null
+
+  return candidates.join(', ')
+}
+
+const toSide = (side: SourceSide, role: SideRole, tools: ViewTools): SideView => {
   if (side.kind === 'image') {
-    const src = `/${tools.assetPath(slug, side.file, side.hash)}`
+    const src = urlOf(pickFallback(side.files))
 
     if (side.file.toLowerCase().endsWith('.webm')) {
       return { kind: 'video', src, size: side.size }
     }
 
-    return { kind: 'image', src, size: side.size }
+    return { kind: 'image', src, srcSet: toSrcSet(side.files), size: side.size }
   }
 
   const html = tools.renderMarkdown(side.text)
@@ -42,8 +70,8 @@ export const toShowcaseView = (showcase: SourceShowcase, tools: ViewTools): Show
   slug: showcase.slug,
   title: showcase.title,
   prompt: showcase.prompt,
-  before: toSide(showcase.before, 'before', showcase.slug, tools),
-  after: toSide(showcase.after, 'after', showcase.slug, tools),
+  before: toSide(showcase.before, 'before', tools),
+  after: toSide(showcase.after, 'after', tools),
 })
 
 const TYPING_MS_PER_CHARACTER = 14
@@ -65,6 +93,13 @@ export const typedLength = (length: number, elapsed: number) => {
   if (elapsed <= 0) return 0
 
   return Math.floor((elapsed / duration) * length)
+}
+
+/** The example that comes after this one, wrapping to the first; null with only one. */
+export const nextShowcase = (showcases: readonly ShowcaseView[], index: number) => {
+  if (showcases.length < 2) return null
+
+  return showcases[(index + 1) % showcases.length] ?? null
 }
 
 /**

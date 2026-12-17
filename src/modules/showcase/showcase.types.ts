@@ -11,7 +11,13 @@ export type SideView =
       /** The source text the typing effect plays: only on the after side, null on the before side. */
       text: string | null
     }
-  | { kind: 'image'; src: string; size: MediaSize | null }
+  | {
+      kind: 'image'
+      src: string
+      /** The same picture at several widths, for the browser to pick from; null with only one. */
+      srcSet: string | null
+      size: MediaSize | null
+    }
   | { kind: 'video'; src: string; size: MediaSize | null }
 
 /** One example: the same prompt run without and with the skill. */

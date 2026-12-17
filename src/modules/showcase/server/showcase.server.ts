@@ -1,4 +1,4 @@
-import { loadSkills, renderMarkdown, showcaseAssetPath } from '#core'
+import { loadSkills, publishedFiles, renderMarkdown, type ShowcaseSide } from '#core'
 
 import { toShowcaseView } from '../showcase.service'
 import type { ShowcaseView } from '../showcase.types'
@@ -13,10 +13,21 @@ export const readShowcaseViews = async (name: string): Promise<ShowcaseView[]> =
 
   if (skill === undefined) return []
 
-  const assetPath = (slug: string, file: string, hash: string) =>
-    showcaseAssetPath({ name, slug, file, hash })
+  // The same names tools/skills/build-assets.ts publishes the files under.
+  const withFiles = (slug: string, side: ShowcaseSide) => {
+    if (side.kind === 'markdown') return side
+
+    return { ...side, files: publishedFiles(name, slug, side) }
+  }
 
   return skill.showcases.map((showcase) =>
-    toShowcaseView(showcase, { renderMarkdown, assetPath }),
+    toShowcaseView(
+      {
+        ...showcase,
+        before: withFiles(showcase.slug, showcase.before),
+        after: withFiles(showcase.slug, showcase.after),
+      },
+      { renderMarkdown },
+    ),
   )
 }

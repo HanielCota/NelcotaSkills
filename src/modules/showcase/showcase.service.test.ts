@@ -1,12 +1,22 @@
 import { expect, test } from 'bun:test'
 
-import { hasMotion, toShowcaseView, typedLength, typingDuration } from './showcase.service'
+import {
+  hasMotion,
+  nextShowcase,
+  toShowcaseView,
+  typedLength,
+  typingDuration,
+} from './showcase.service'
 
 const tools = {
   renderMarkdown: (text: string) => `<p>${text}</p>`,
-  assetPath: (slug: string, file: string, hash: string) =>
-    `showcase/writer/${slug}/${file.replace('.', `.${hash}.`)}`,
 }
+
+/** The files a picture is published as, at the given widths. */
+const scaled = (stem: string, widths: number[]) =>
+  widths.map((width) => ({ path: `showcase/writer/${stem}.${width}.webp`, width }))
+
+const copied = (path: string) => [{ path: `showcase/writer/${path}`, width: null }]
 
 const view = toShowcaseView(
   {
@@ -17,20 +27,39 @@ const view = toShowcaseView(
       kind: 'image',
       file: 'antes.png',
       size: { width: 2560, height: 1600 },
-      hash: 'a1',
+      files: scaled('print/antes.abc', [640, 1280, 1920, 2560]),
     },
     after: { kind: 'markdown', file: 'depois.md', text: 'Pronto' },
   },
   tools,
 )
 
-test('images point at their hashed public path and Markdown is rendered with its source', () => {
+test('images offer every width, fall back to 1280, and Markdown keeps its source', () => {
   expect(view.before).toEqual({
     kind: 'image',
-    src: '/showcase/writer/print/antes.a1.png',
+    src: '/showcase/writer/print/antes.abc.1280.webp',
+    srcSet: [640, 1280, 1920, 2560]
+      .map((width) => `/showcase/writer/print/antes.abc.${width}.webp ${width}w`)
+      .join(', '),
     size: { width: 2560, height: 1600 },
   })
   expect(view.after).toEqual({ kind: 'markdown', html: '<p>Pronto</p>', text: 'Pronto' })
+})
+
+test('only the after side, which types itself in, carries the Markdown source', () => {
+  const text = toShowcaseView(
+    {
+      slug: 'texto',
+      title: 'Texto',
+      prompt: 'Escreva',
+      before: { kind: 'markdown', file: 'antes.md', text: 'Antes' },
+      after: { kind: 'markdown', file: 'depois.md', text: 'Depois' },
+    },
+    tools,
+  )
+
+  expect(text.before).toEqual({ kind: 'markdown', html: '<p>Antes</p>', text: null })
+  expect(text.after).toEqual({ kind: 'markdown', html: '<p>Depois</p>', text: 'Depois' })
 })
 
 test('only the after side, which types itself in, carries the Markdown source', () => {
@@ -75,21 +104,26 @@ test('a .webm side becomes a video at its public path', () => {
         kind: 'image',
         file: 'antes.webm',
         size: { width: 1280, height: 800 },
-        hash: 'b2',
+        files: copied('gravado/antes.abc.webm'),
       },
-      after: { kind: 'image', file: 'depois.webm', size: null, hash: 'c3' },
+      after: {
+        kind: 'image',
+        file: 'depois.webm',
+        size: null,
+        files: copied('gravado/depois.def.webm'),
+      },
     },
     tools,
   )
 
   expect(recorded.before).toEqual({
     kind: 'video',
-    src: '/showcase/writer/gravado/antes.b2.webm',
+    src: '/showcase/writer/gravado/antes.abc.webm',
     size: { width: 1280, height: 800 },
   })
   expect(recorded.after).toEqual({
     kind: 'video',
-    src: '/showcase/writer/gravado/depois.c3.webm',
+    src: '/showcase/writer/gravado/depois.def.webm',
     size: null,
   })
 })
@@ -100,8 +134,8 @@ test('the panel needs a pause with several examples or with a recording that loo
       slug: 'gravacao',
       title: 'Gravação',
       prompt: 'Anime',
-      before: { kind: 'image', file: 'antes.webm', size: null, hash: 'd4' },
-      after: { kind: 'image', file: 'depois.webm', size: null, hash: 'c3' },
+      before: { kind: 'image', file: 'antes.webm', size: null, files: copied('a.webm') },
+      after: { kind: 'image', file: 'depois.webm', size: null, files: copied('b.webm') },
     },
     tools,
   )
@@ -110,4 +144,42 @@ test('the panel needs a pause with several examples or with a recording that loo
   expect(hasMotion([])).toBe(false)
   expect(hasMotion([recording])).toBe(true)
   expect(hasMotion([view, view])).toBe(true)
+})
+
+test('a picture with one file, or of unknown size, has no srcset', () => {
+  const single = toShowcaseView(
+    {
+      slug: 'celular',
+      title: 'Celular',
+      prompt: 'Refaça',
+      before: {
+        kind: 'image',
+        file: 'antes.png',
+        size: null,
+        files: copied('c/antes.abc.png'),
+      },
+      after: {
+        kind: 'image',
+        file: 'depois.png',
+        size: { width: 780, height: 820 },
+        files: scaled('c/depois.def', [780]),
+      },
+    },
+    tools,
+  )
+
+  expect(single.before).toMatchObject({ src: '/showcase/writer/c/antes.abc.png', srcSet: null })
+  expect(single.after).toMatchObject({
+    src: '/showcase/writer/c/depois.def.780.webp',
+    srcSet: null,
+  })
+})
+
+test('the next example follows the current one and wraps to the first', () => {
+  const recordingView = { ...view, slug: 'outro' }
+
+  expect(nextShowcase([view, recordingView], 0)).toBe(recordingView)
+  expect(nextShowcase([view, recordingView], 1)).toBe(view)
+  expect(nextShowcase([view], 0)).toBeNull()
+  expect(nextShowcase([], 0)).toBeNull()
 })
