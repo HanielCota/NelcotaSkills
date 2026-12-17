@@ -21,33 +21,35 @@ const totals = (skill: SkillDetail) => {
 
 export const SkillHeader = ({ skill }: SkillHeaderProps) => {
   return (
-    <header className="flex flex-col gap-8">
-      <Link
-        to="/"
-        hash="skills"
-        className="inline-flex w-fit items-center gap-2 rounded-pill text-label text-text-muted transition-colors hover:text-text"
-      >
-        <Icon
-          name="back"
-          className="size-4"
-        />
+    <header className="sky -mx-6 px-6 pt-36 pb-16 sm:pt-40">
+      <div className="mx-auto flex max-w-page flex-col gap-8">
+        <Link
+          to="/"
+          hash="skills"
+          className="inline-flex w-fit items-center gap-2 rounded-pill text-label text-text/80 transition-colors hover:text-text"
+        >
+          <Icon
+            name="back"
+            className="size-4"
+          />
 
-        {t('skill.back')}
-      </Link>
+          {t('skill.back')}
+        </Link>
 
-      <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-        <div className="max-w-3xl">
-          <ViewTransition name={`skill-${skill.name}`}>
-            <h1 className="font-mono text-title wrap-break-word text-text">{skill.name}</h1>
-          </ViewTransition>
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-3xl">
+            <ViewTransition name={`skill-${skill.name}`}>
+              <h1 className="font-mono text-title wrap-break-word text-text">{skill.name}</h1>
+            </ViewTransition>
 
-          <p className="mt-5 text-body text-text-muted">{skill.description}</p>
-        </div>
+            <p className="mt-5 text-body text-text/80">{skill.description}</p>
+          </div>
 
-        <div className="flex shrink-0 flex-col items-start gap-3 lg:items-end">
-          <DownloadButton name={skill.name} />
+          <div className="flex shrink-0 flex-col items-start gap-3 lg:items-end">
+            <DownloadButton name={skill.name} />
 
-          <p className="text-note text-text-muted">{totals(skill)}</p>
+            <p className="text-note text-text/80">{totals(skill)}</p>
+          </div>
         </div>
       </div>
     </header>

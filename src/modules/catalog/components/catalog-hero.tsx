@@ -3,6 +3,8 @@ import { Link } from '@tanstack/react-router'
 import { t } from '#shared/i18n'
 import { Icon } from '#shared/ui'
 
+import { HeroPreview } from './hero-preview'
+
 type CatalogHeroProps = {
   count: number
 }
@@ -15,21 +17,25 @@ const countLabel = (count: number) => {
   return t('catalog.countOther', { count })
 }
 
-const Facts = ({ count }: CatalogHeroProps) => {
+const Badge = ({ count }: CatalogHeroProps) => {
   return (
-    <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-note text-text-muted [&>li+li]:before:mr-3 [&>li+li]:before:content-['·']">
-      <li className="text-text">{countLabel(count)}</li>
+    <p className="mx-auto inline-flex animate-rise items-center gap-3 rounded-pill border border-primary/10 bg-bg/40 px-4 py-1.5 text-note text-text backdrop-blur">
+      <span className="flex items-center gap-2">
+        <span className="size-1.5 rounded-full bg-mint" />
 
-      <li>{t('catalog.free')}</li>
+        {countLabel(count)}
+      </span>
 
-      <li>{t('catalog.offline')}</li>
-    </ul>
+      <span className="hidden h-3 w-px bg-primary/20 sm:block" />
+
+      <span className="hidden text-text-muted sm:inline">{t('catalog.badge')}</span>
+    </p>
   )
 }
 
 const HeroActions = () => {
   return (
-    <div className="mt-10 flex animate-rise flex-wrap items-center justify-center gap-3 [animation-delay:240ms]">
+    <div className="mt-9 flex animate-rise flex-wrap items-center justify-center gap-2 [animation-delay:240ms]">
       <Link
         to="/"
         hash="skills"
@@ -46,11 +52,26 @@ const HeroActions = () => {
       <Link
         to="/"
         hash="como-usar"
-        className="inline-flex h-button items-center rounded-pill px-5 text-button text-text transition-colors hover:text-mint"
+        className="inline-flex h-button items-center gap-2 rounded-pill px-5 text-button text-text transition-colors hover:text-mint"
       >
         {t('catalog.howTo')}
+
+        <Icon
+          name="arrow"
+          className="size-4"
+        />
       </Link>
     </div>
+  )
+}
+
+const Facts = () => {
+  return (
+    <ul className="mt-7 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-note text-text-muted [&>li+li]:before:mr-3 [&>li+li]:before:content-['·']">
+      <li>{t('catalog.free')}</li>
+
+      <li>{t('catalog.offline')}</li>
+    </ul>
   )
 }
 
@@ -58,26 +79,30 @@ export const CatalogHero = ({ count }: CatalogHeroProps) => {
   return (
     <section
       aria-labelledby="hero-title"
-      className="px-6 pt-24 pb-8 text-center sm:pt-32"
+      className="sky px-6 pt-36 sm:pt-44"
     >
-      <p className="mx-auto inline-flex animate-rise items-center rounded-pill border border-border px-4 py-1.5 text-note text-text-muted">
-        {t('catalog.badge')}
-      </p>
+      <div className="text-center">
+        <Badge count={count} />
 
-      <h1
-        id="hero-title"
-        className="mx-auto mt-8 max-w-4xl animate-rise text-title text-text [animation-delay:80ms]"
-      >
-        {t('catalog.title')}
-      </h1>
+        <h1
+          id="hero-title"
+          className="mx-auto mt-7 max-w-3xl animate-rise text-title text-text [animation-delay:80ms]"
+        >
+          {t('catalog.title')}
+        </h1>
 
-      <p className="mx-auto mt-6 max-w-prose animate-rise text-body text-text-muted [animation-delay:160ms]">
-        {t('catalog.subtitle')}
-      </p>
+        <p className="mx-auto mt-6 max-w-xl animate-rise text-body text-text/80 [animation-delay:160ms]">
+          {t('catalog.subtitle')}
+        </p>
 
-      <HeroActions />
+        <HeroActions />
 
-      <Facts count={count} />
+        <Facts />
+      </div>
+
+      <div className="mt-16 sm:mt-20">
+        <HeroPreview />
+      </div>
     </section>
   )
 }

@@ -1,16 +1,20 @@
+import type { ReactNode } from 'react'
+
 import { t, type TranslationKey } from '#shared/i18n'
-import { SectionHeading } from '#shared/ui'
+import { FeatureCard, SectionHeading } from '#shared/ui'
+
+import { AskArt, DownloadArt, ExtractArt } from './how-to-art'
 
 type Step = {
   title: TranslationKey
   body: TranslationKey
-  code?: TranslationKey
+  art: ReactNode
 }
 
 const STEPS: readonly Step[] = [
-  { title: 'howTo.step1Title', body: 'howTo.step1Body' },
-  { title: 'howTo.step2Title', body: 'howTo.step2Body', code: 'howTo.step2Code' },
-  { title: 'howTo.step3Title', body: 'howTo.step3Body' },
+  { title: 'howTo.step1Title', body: 'howTo.step1Body', art: <DownloadArt /> },
+  { title: 'howTo.step2Title', body: 'howTo.step2Body', art: <ExtractArt /> },
+  { title: 'howTo.step3Title', body: 'howTo.step3Body', art: <AskArt /> },
 ]
 
 type StepCardProps = {
@@ -20,18 +24,16 @@ type StepCardProps = {
 
 const StepCard = ({ step, number }: StepCardProps) => {
   return (
-    <li className="flex reveal flex-col rounded-card border border-border bg-surface p-6">
-      <span className="font-mono text-note text-mint">{t('howTo.stepLabel', { number })}</span>
+    <li className="reveal">
+      <FeatureCard art={step.art}>
+        <span className="font-mono text-note text-mint">
+          {t('howTo.stepLabel', { number })}
+        </span>
 
-      <h3 className="mt-4 text-subtitle text-text">{t(step.title)}</h3>
+        <h3 className="mt-2 text-headline text-text">{t(step.title)}</h3>
 
-      <p className="mt-2 text-body text-text-muted">{t(step.body)}</p>
-
-      {step.code !== undefined && (
-        <code className="mt-5 block overflow-x-auto rounded-field border border-border bg-card px-3 py-2 font-mono text-note text-text">
-          {t(step.code)}
-        </code>
-      )}
+        <p className="mt-2 text-body text-text-muted">{t(step.body)}</p>
+      </FeatureCard>
     </li>
   )
 }
@@ -41,7 +43,7 @@ export const HowTo = () => {
     <section
       id="como-usar"
       aria-labelledby="how-to-title"
-      className="mx-auto max-w-page scroll-mt-24 px-6 pt-32"
+      className="mx-auto max-w-page scroll-mt-24 px-6 pt-36"
     >
       <SectionHeading
         id="how-to-title"

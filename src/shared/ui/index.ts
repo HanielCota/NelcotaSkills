@@ -1,4 +1,6 @@
 export { Icon } from './icon'
+export { FeatureCard } from './feature-card'
+export { GlassWindow } from './glass-window'
 export { NotFound } from './not-found'
 export { SectionHeading } from './section-heading'
 export { SiteFooter } from './site-footer'

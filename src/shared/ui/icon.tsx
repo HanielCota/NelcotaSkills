@@ -9,6 +9,10 @@ const PATHS = {
   check: 'M5 12.5l4.5 4.5L19 7',
   swap: 'M9 7l-5 5 5 5M15 7l5 5-5 5',
   replay: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4',
+  external: 'M8 16 16 8M9 8h7v7',
+  terminal: 'M4 5h16v14H4zM8 10l2 2-2 2M12 14h4',
+  chat: 'M5 5h14v10H9l-4 4V5Z',
+  code: 'M9 8l-4 4 4 4M15 8l4 4-4 4',
 } as const
 
 type IconName = keyof typeof PATHS

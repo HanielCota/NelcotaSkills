@@ -340,7 +340,9 @@ Geist para a interface e Geist Mono para códigos, hex, nomes de arquivo e trech
 | Token | Tamanho | Peso | Uso |
 |---|---|---|---|
 | `title` | 64px | 300 | títulos de página (fluido com `clamp` no mobile) |
-| `subtitle` | 24px | 400 | subtítulos e títulos de seção |
+| `heading` | 38px | 400 | títulos de seção (fluido no mobile) |
+| `headline` | 20px | 400 | títulos de card |
+| `subtitle` | 24px | 400 | subtítulos |
 | `body` | 15–16px | 300 | texto corrido, line-height 1.5 |
 | `label` | 14px | 400 | rótulos, metadados, selos |
 | `button` | 16px | 500 | botões |
@@ -370,6 +372,7 @@ Geist para a interface e Geist Mono para códigos, hex, nomes de arquivo e trech
 - Contraste mínimo AA para todo texto.
 - No antes e depois: o lado "sem a skill" usa tons neutros (`text-muted`, `border`); o lado "com a skill" ganha o destaque em `mint`.
 - O anel de foco usa `mint` e é sempre visível.
+- Molduras estreladas (`art`), céu do topo (`sky`) e janelas escuras (`glass`) ficam em `global.css` e só misturam tokens, no estilo da referência visual hyzecloud.com.
 
 ---
 

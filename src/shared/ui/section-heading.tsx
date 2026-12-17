@@ -7,18 +7,19 @@ type SectionHeadingProps = {
   aside?: ReactNode
 }
 
+/** Title and short text on the left, an optional link or control on the right. */
 export const SectionHeading = ({ id, title, hint, aside }: SectionHeadingProps) => {
   return (
-    <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
-      <div className="max-w-prose">
+    <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+      <div className="max-w-md">
         <h2
           id={id}
-          className="text-title text-text"
+          className="text-heading text-text"
         >
           {title}
         </h2>
 
-        <p className="mt-5 text-body text-text-muted">{hint}</p>
+        <p className="mt-4 text-body text-text-muted">{hint}</p>
       </div>
 
       {aside}

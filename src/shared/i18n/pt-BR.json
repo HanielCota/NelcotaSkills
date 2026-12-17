@@ -48,7 +48,12 @@
     "emptyAction": "Ver como funciona",
     "frontmatterFence": "---",
     "title": "Skills do Claude para baixar",
-    "sectionTitle": "Todas as skills"
+    "sectionTitle": "Todas as skills",
+    "worksWith": "Funciona em",
+    "platformCode": "Claude Code",
+    "platformApp": "App do Claude",
+    "platformApi": "API do Claude",
+    "sectionLink": "Como instalar"
   },
   "howTo": {
     "hint": "O Claude lê a descrição de cada skill e só abre o resto quando o pedido combina com ela.",
@@ -56,11 +61,18 @@
     "step1Body": "Na página da skill, clique em Baixar .zip. Dentro dele está a pasta da skill, com o SKILL.md.",
     "step2Title": "Extraia na pasta de skills",
     "step2Body": "No Claude Code, extraia em ~/.claude/skills/ ou em .claude/skills/ do projeto. No app, envie o .zip em Configurações › Capacidades.",
-    "step2Code": "~/.claude/skills/nome-da-skill/SKILL.md",
     "step3Title": "Use o Claude normalmente",
     "step3Body": "Não precisa chamar a skill pelo nome. Se o pedido combinar com a descrição, o Claude usa as instruções.",
     "stepLabel": "Passo {number}",
-    "title": "Como instalar"
+    "title": "Três passos para instalar",
+    "zipName": "nome-da-skill.zip",
+    "command": "unzip nome-da-skill.zip -d ~/.claude/skills/",
+    "treeRoot": "~/.claude/skills/",
+    "treeFolder": "nome-da-skill/",
+    "treeFile": "SKILL.md",
+    "prompt": "Escreva o e-mail de cobrança da fatura de março.",
+    "usingSkill": "Usando nome-da-skill",
+    "commandLine": "$ {command}"
   },
   "download": {
     "button": "Baixar .zip",
@@ -94,5 +106,24 @@
     "beforeImage": "Resultado sem a skill: {title}",
     "afterImage": "Resultado com a skill: {title}",
     "title": "Antes e depois"
+  },
+  "preview": {
+    "label": "Exemplo de pasta de skill",
+    "path": "~/.claude/skills/minha-skill",
+    "folder": "minha-skill",
+    "skillFile": "SKILL.md",
+    "templateFile": "template.md",
+    "scriptsFolder": "scripts",
+    "showcaseFolder": "showcase",
+    "showcaseNote": "fora do .zip",
+    "fence": "---",
+    "nameLine": "name: minha-skill",
+    "descriptionLine": "description: Escreve e-mails de cobrança curtos e educados.",
+    "heading": "# Minha skill",
+    "line1": "Use um tom direto e cordial.",
+    "line2": "Comece pelo valor e pela data de vencimento.",
+    "line3": "Termine com uma pergunta simples.",
+    "nameField": "name: {value}",
+    "descriptionField": "description: {value}"
   }
 }

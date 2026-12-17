@@ -14,19 +14,21 @@ type SkillPageProps = {
 
 export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
   return (
-    <article className="mx-auto flex max-w-page flex-col gap-16 px-6 pt-16 sm:pt-24">
+    <article className="flex flex-col gap-20 px-6">
       <SkillHeader skill={skill} />
 
-      {showcase}
+      <div className="mx-auto flex w-full max-w-page flex-col gap-20">
+        {showcase}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <SkillInstructions html={skill.html} />
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <SkillInstructions html={skill.html} />
 
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
-          <FileList files={skill.files} />
+          <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
+            <FileList files={skill.files} />
 
-          <InstallCard />
-        </aside>
+            <InstallCard />
+          </aside>
+        </div>
       </div>
     </article>
   )

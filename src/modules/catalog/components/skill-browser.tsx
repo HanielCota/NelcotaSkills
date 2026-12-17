@@ -1,5 +1,7 @@
+import { Link } from '@tanstack/react-router'
+
 import { t } from '#shared/i18n'
-import { SectionHeading } from '#shared/ui'
+import { Icon, SectionHeading } from '#shared/ui'
 
 import type { SkillSummary } from '../catalog.types'
 import { useSkillSearch } from '../hooks/use-skill-search'
@@ -42,17 +44,19 @@ export const SkillBrowser = ({ skills }: SkillBrowserProps) => {
 
   return (
     <div className="flex flex-col gap-6">
-      <SearchField
-        value={query}
-        onChange={setQuery}
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <SearchField
+          value={query}
+          onChange={setQuery}
+        />
 
-      <p
-        className="text-note text-text-muted"
-        aria-live="polite"
-      >
-        {isSearching && countResults(results.length)}
-      </p>
+        <p
+          className="text-note text-text-muted"
+          aria-live="polite"
+        >
+          {isSearching && countResults(results.length)}
+        </p>
+      </div>
 
       {hasResults && <SkillGrid skills={results} />}
 
@@ -68,17 +72,35 @@ export const SkillBrowser = ({ skills }: SkillBrowserProps) => {
 
 type CatalogSectionProps = SkillBrowserProps
 
+const HowToLink = () => {
+  return (
+    <Link
+      to="/"
+      hash="como-usar"
+      className="inline-flex w-fit items-center gap-1.5 text-note font-medium text-text transition-colors hover:text-mint"
+    >
+      {t('catalog.sectionLink')}
+
+      <Icon
+        name="external"
+        className="size-3.5"
+      />
+    </Link>
+  )
+}
+
 export const CatalogSection = ({ skills }: CatalogSectionProps) => {
   return (
     <section
       id="skills"
       aria-labelledby="skills-title"
-      className="mx-auto max-w-page scroll-mt-24 px-6 pt-32"
+      className="mx-auto max-w-page scroll-mt-24 px-6 pt-36"
     >
       <SectionHeading
         id="skills-title"
         title={t('catalog.sectionTitle')}
         hint={t('catalog.sectionHint')}
+        aside={<HowToLink />}
       />
 
       <div className="mt-12">
