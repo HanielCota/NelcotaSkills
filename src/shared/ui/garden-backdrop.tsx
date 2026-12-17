@@ -8,7 +8,7 @@ export const GardenBackdrop = () => {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
     >
-      <div className="absolute inset-x-0 bottom-0 h-[max(50vw,40rem)] -scale-x-100 bg-[url(/hero/garden.webp)] mask-t-from-40% mask-b-from-80% bg-cover bg-center opacity-10 saturate-50" />
+      <div className="absolute inset-x-0 bottom-0 h-[max(50vw,40rem)] -scale-x-100 bg-[url(/hero/garden.webp)] mask-t-from-80% mask-b-from-85% bg-cover bg-center opacity-10 saturate-50" />
     </div>
   )
 }
