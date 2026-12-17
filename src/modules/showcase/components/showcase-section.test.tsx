@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 
 import type { ShowcaseView } from '../showcase.types'
@@ -42,21 +42,35 @@ test('both results show at once, with nothing to toggle', () => {
   expect(screen.queryByRole('button', { name: 'Sem a skill' })).toBeNull()
 })
 
-test('picking an image example shows both pictures, each opening in full size', async () => {
+test('a picture opens large on the page and flips between both results', async () => {
   const user = userEvent.setup()
 
   render(<ShowcaseSection showcases={[TEXT, IMAGES]} />)
   await user.click(screen.getByRole('button', { name: 'Tela de login' }))
 
   expect(screen.getByAltText('Resultado sem a skill: Tela de login')).toBeDefined()
-  expect(
-    screen
-      .getByRole('link', {
-        name: 'Resultado com a skill: Tela de login, abrir em tamanho real',
-      })
-      .getAttribute('href'),
-  ).toBe('/showcase/a/tela/depois.png')
-  expect(screen.queryByRole('slider')).toBeNull()
+
+  await user.click(
+    screen.getByRole('button', { name: 'Ampliar: Resultado com a skill: Tela de login' }),
+  )
+
+  const viewer = screen.getByRole('dialog', { name: 'Tela de login' })
+
+  const shown = () => viewer.querySelector('img')?.getAttribute('alt')
+
+  expect(shown()).toBe('Resultado com a skill: Tela de login')
+
+  await user.click(within(viewer).getByRole('button', { name: 'Sem a skill' }))
+
+  expect(shown()).toBe('Resultado sem a skill: Tela de login')
+
+  await user.keyboard('{ArrowRight}')
+
+  expect(shown()).toBe('Resultado com a skill: Tela de login')
+
+  await user.click(within(viewer).getByRole('button', { name: 'Fechar' }))
+
+  expect(screen.queryByRole('dialog')).toBeNull()
 })
 
 test('without showcases the section renders nothing', () => {

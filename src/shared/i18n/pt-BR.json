@@ -125,7 +125,7 @@
     "instructionsLess": "Recolher o SKILL.md"
   },
   "showcase": {
-    "hint": "O mesmo prompt rodou duas vezes, uma sem a skill e outra com ela. Os dois resultados aparecem juntos, sem edição.",
+    "hint": "O mesmo prompt rodou duas vezes, uma sem a skill e outra com ela. Clique num resultado para ampliar e alternar entre os dois.",
     "examples": "Exemplos",
     "prompt": "Prompt",
     "without": "Sem a skill",
@@ -134,7 +134,10 @@
     "beforeImage": "Resultado sem a skill: {title}",
     "afterImage": "Resultado com a skill: {title}",
     "title": "Antes e depois",
-    "openImage": "{label}, abrir em tamanho real"
+    "zoomImage": "Ampliar: {label}",
+    "close": "Fechar",
+    "viewerSides": "Alternar entre os resultados",
+    "viewerHint": "Use ← e → para alternar"
   },
   "preview": {
     "label": "Exemplo de SKILL.md",

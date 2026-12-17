@@ -10,3 +10,6 @@ export type ShowcaseView = {
   before: SideView
   after: SideView
 }
+
+/** Which result the image viewer shows. */
+export type ViewerSide = 'before' | 'after'

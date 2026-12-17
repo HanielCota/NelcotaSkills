@@ -13,10 +13,10 @@ type ShowcaseSectionProps = {
 
 const Prompt = ({ text }: { text: string }) => {
   return (
-    <figure className="rounded-window border border-border bg-card px-5 py-4 sm:px-6">
+    <figure className="flex max-w-4xl flex-col gap-1.5 border-l-2 border-mint/50 pl-4">
       <figcaption className="text-note text-text-muted">{t('showcase.prompt')}</figcaption>
 
-      <blockquote className="mt-1.5 text-body text-text">{text}</blockquote>
+      <blockquote className="text-body text-text/85">{text}</blockquote>
     </figure>
   )
 }
@@ -46,7 +46,7 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
         onChange={setSlug}
       />
 
-      <div className="flex flex-col gap-2 rounded-frame border border-primary/12 bg-primary/4 p-2 shadow-[0_24px_80px_-32px_var(--color-bg)] backdrop-blur-md">
+      <div className="flex flex-col gap-6">
         <Prompt text={current.prompt} />
 
         <SideBySide
