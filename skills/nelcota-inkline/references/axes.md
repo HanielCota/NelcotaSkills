@@ -34,13 +34,16 @@
 
 ## Groups and the truth
 
-Samples of one axis in one region are sorted, then split into groups where
-every member is within `window` (6px) of the group's first member. A
-deliberate indent (a sub-item at +16px) starts a new group instead of
-counting as a miss. Groups of fewer than three members are not judged.
+Samples of one axis in one region that sit within `subpixel` (0.75px) of
+each other form a bin: they are on the same line. Lines start at the
+largest bins. A smaller bin less than `window` (6px) from a line deviates
+from it and joins its group; a bin `window` or more from every line is a line
+of its own, such as a deliberate indent (a sub-item at +6px or +16px), and
+is never compared with the others. Because groups grow around the shared
+values, a stray value on one side of a column never splits off a near miss
+on the other. Groups of fewer than three members are not judged.
 
-Inside a group, values within `subpixel` (0.75px) of each other form a bin.
-The truth is the median of the largest bin. If two bins tie, or the largest
+The truth of a group is the median of its largest bin. If two bins tie, or the largest
 bin has one member, the group is **ambiguous**: counted in `sum.ambiguous`
 and not judged, because there is no majority to trust.
 
@@ -63,7 +66,9 @@ down), negative left (or up).
 
 Centered text is skipped: its edges move with its length. That includes text
 centered by flex or grid (`justify-content: center` on a button or tab), found
-by its ink sitting in the middle of a wider content box.
+by its ink sitting in the middle of a wider content box. Inline text inside a
+sentence, such as a link or a bold word, is skipped too: it starts wherever
+the words before it end.
 
 In right-to-left text, `start` hangs from the right edge, so those labels are
 checked on `label-end`, and trailing items sit on the left.
@@ -117,10 +122,15 @@ for each level the properties that can move that axis are compared:
 - vertically (`center-y`, `box-center`): padding, margin, height,
   line-height, `top`, `align-items`, `align-self` and `vertical-align`.
 
-The first difference whose size equals the delta (or twice it, for centered
-things) is the cause. Wrappers that exist on one side only are compared as
+The first difference that moves the element the same way, by the same
+amount, is the cause: a larger `padding-left` can only explain a shift to the
+right, a larger `margin-right` only one to the left. Twice the delta also
+counts for centered things (icons, rows, sizes), where a difference moves
+the center by half. A difference that pushes the other way is never
+reported, not even as a partial cause. Wrappers that exist on one side only are compared as
 totals, so a padding both sides share cancels out. If nothing matches the
-delta exactly, the largest difference is reported with `partial: true`.
+delta exactly, the largest difference that pushes the right way is reported
+with `partial: true`.
 
 For `center-y` without an aligned reference row, the cause is looked for in
 `align-items`, `align-self` and the inline svg's `vertical-align`.

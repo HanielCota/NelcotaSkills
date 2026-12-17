@@ -1,22 +1,31 @@
 import { expect, test } from 'bun:test'
 
-import { classify, nearGroups, pickTruth } from './truth.ts'
+import { classify, lineGroups, pickTruth } from './truth.ts'
 
 const samples = (...values: number[]) => values.map((value) => ({ value }))
 
-test('values closer than the window form one group; deliberate offsets start another', () => {
-  const groups = nearGroups(samples(48, 30, 51, 48, 46, 30, 33, 48), 6)
+const valuesOf = (groups: { value: number }[][]) => groups.map((group) => group.map((sample) => sample.value).sort((a, b) => a - b))
 
-  expect(groups.map((group) => group.map((sample) => sample.value))).toEqual([
-    [30, 30, 33],
+test('values closer than the window to a shared line join it; lines a window apart stay separate', () => {
+  expect(valuesOf(lineGroups(samples(48, 30, 51, 48, 46, 30, 33, 48), 6, 0.75))).toEqual([
     [46, 48, 48, 48, 51],
+    [30, 30, 33],
   ])
 })
 
-test('a group never spans more than the window, even through a chain of small steps', () => {
-  const groups = nearGroups(samples(0, 4, 8, 12), 6)
+test('a stray value on one side does not split the column for a value on the other', () => {
+  expect(valuesOf(lineGroups(samples(25, 30, 30, 30, 31.5), 6, 0.75))).toEqual([[25, 30, 30, 30, 31.5]])
+})
 
-  expect(groups.map((group) => group.length)).toEqual([2, 2])
+test('an indent of the full window is a line of its own, not a miss', () => {
+  expect(valuesOf(lineGroups(samples(30, 30, 30, 36, 36), 6, 0.75))).toEqual([
+    [30, 30, 30],
+    [36, 36],
+  ])
+})
+
+test('a pair shifted by the same bug still deviates from the larger line beside it', () => {
+  expect(valuesOf(lineGroups(samples(40, 40, 40, 40, 42, 42), 6, 0.75))).toEqual([[40, 40, 40, 40, 42, 42]])
 })
 
 test('the truth is the value most members share, not their average', () => {

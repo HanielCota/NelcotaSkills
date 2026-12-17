@@ -107,7 +107,8 @@ const rowCulprit = (pair: RowPair, reference: RowPair | undefined, base: number 
 
   const [text] = pair.text
   const [referenceText] = reference.text
-  const fromText = text === undefined || referenceText === undefined ? null : findCause(text, referenceText, { axis: 'center-y', delta: pair.delta }, base)
+  // delta is icon minus label: the label moving down by x reads as -x, so its causes are matched against -delta.
+  const fromText = text === undefined || referenceText === undefined ? null : findCause(text, referenceText, { axis: 'center-y', delta: -pair.delta }, base)
 
   return fromText ?? fromIcon ?? rowCause(pair, base)
 }
@@ -134,23 +135,33 @@ export const runRowChecks = (rows: Element[], items: Item[], context: CheckConte
   }
 }
 
-const larger = (dx: number, dy: number) => (Math.abs(dx) >= Math.abs(dy) ? dx : dy)
+const axisOffset = (point: { x: number; y: number }, center: { x: number; y: number }, isX: boolean) => (isX ? point.x - center.x : point.y - center.y)
 
-const boxCause = (box: Element, icon: Element, base: number | null): Culprit | null => {
-  const style = getComputedStyle(box)
+// The larger of the two offsets, and whether it is horizontal: each axis has its own causes.
+const larger = (dx: number, dy: number) => (Math.abs(dx) >= Math.abs(dy) ? { delta: dx, isX: true } : { delta: dy, isX: false })
 
+const horizontalCause = (box: Element, style: CSSStyleDeclaration, base: number | null) => {
   if (style.paddingLeft !== style.paddingRight) return culpritOf(box, 'padding-left', style.paddingRight, base)
-
-  if (style.paddingTop !== style.paddingBottom) return culpritOf(box, 'padding-top', style.paddingBottom, base)
-
-  if (/flex|grid/.test(style.display) && style.alignItems !== 'center') return culpritOf(box, 'align-items', 'center', base)
 
   if (style.display.includes('flex') && style.justifyContent !== 'center') return culpritOf(box, 'justify-content', 'center', base)
 
 
-  const iconStyle = getComputedStyle(icon)
+  return null
+}
 
-  return iconStyle.display === 'inline' ? culpritOf(icon, 'vertical-align', 'middle', base) : null
+const verticalCause = (box: Element, icon: Element, style: CSSStyleDeclaration, base: number | null) => {
+  if (style.paddingTop !== style.paddingBottom) return culpritOf(box, 'padding-top', style.paddingBottom, base)
+
+  if (/flex|grid/.test(style.display) && style.alignItems !== 'center') return culpritOf(box, 'align-items', 'center', base)
+
+
+  return getComputedStyle(icon).display === 'inline' ? culpritOf(icon, 'vertical-align', 'middle', base) : null
+}
+
+const boxCause = (box: Element, icon: Element, isX: boolean, base: number | null): Culprit | null => {
+  const style = getComputedStyle(box)
+
+  return isX ? horizontalCause(box, style, base) : verticalCause(box, icon, style, base)
 }
 
 // Ink off-center while the frame is centered: legitimate when the glyph's mass (centroid) is the part centered.
@@ -160,14 +171,15 @@ const inkFinding = (icon: SVGSVGElement, center: { x: number; y: number }, conte
   if (ink === null) return null
 
 
-  const delta = larger(midX(ink) - center.x, midY(ink) - center.y)
+  const { delta, isX } = larger(midX(ink) - center.x, midY(ink) - center.y)
   const sev = classify(delta, context.options.subpixel, context.options.miss)
 
   if (sev === null) return null
 
 
+  // The glyph's mass is compared on the same axis the ink is off on.
   const centroid = svgCentroid(icon)
-  const offset = centroid === null ? Number.POSITIVE_INFINITY : larger(centroid.x - center.x, centroid.y - center.y)
+  const offset = centroid === null ? Number.POSITIVE_INFINITY : axisOffset(centroid, center, isX)
   const isOptical = Math.abs(offset) <= context.options.subpixel + 0.5 && Math.abs(offset) < Math.abs(delta) / 2
 
   return { sev: isOptical ? 'optical' : sev, delta, is: `ink ${String(round2(delta))}px, centroid ${String(round2(offset))}px` }
@@ -182,11 +194,11 @@ const checkBox = (box: Element, context: CheckContext, output: CheckOutput) => {
   const rect = toBox(box.getBoundingClientRect())
   const center = { x: midX(rect), y: midY(rect) }
   const frame = iconFrame(icon)
-  const delta = larger(midX(frame) - center.x, midY(frame) - center.y)
+  const { delta, isX } = larger(midX(frame) - center.x, midY(frame) - center.y)
   const sev = classify(delta, context.options.subpixel, context.options.miss)
 
   if (sev !== null) {
-    const culprit = boxCause(box, icon, context.scale.base)
+    const culprit = boxCause(box, icon, isX, context.scale.base)
 
     output.findings.push(makeFinding({ axis: 'box-center', sev, delta, el: icon, size: 1, culprit, hint: null }, context))
     output.marks.push({ box: frame, tone: sev, key: context.keyOf(icon) })

@@ -8,8 +8,10 @@ import { ancestorsOf, commonAncestor } from './walk.ts'
 
 // own: the element itself; parent: the box it sits in; up: every ancestor above; side: the siblings before it.
 type Props = { own: string[]; parent: string[]; up: string[]; side: string[] }
-type Pair = { dev: Element; ref: Element; props: string[] }
-type Candidate = { el: Element; prop: string; is: string; peers: string; diff: number }
+type Pair = { dev: Element; ref: Element; props: string[]; signed: boolean }
+type Matched = { dev: Element; ref: Element; depth: number }
+// signed: the difference moves the element in a known direction (see directionOf); false for a sibling's size.
+type Candidate = { el: Element; prop: string; is: string; peers: string; diff: number; signed?: boolean }
 
 const LEFT = ['padding-left', 'border-left-width', 'margin-left', 'left', 'column-gap']
 const RIGHT = ['padding-right', 'border-right-width', 'margin-right', 'right']
@@ -29,37 +31,44 @@ const MATCH_TOLERANCE = 0.75
 
 const valueOf = (el: Element, prop: string) => getComputedStyle(el).getPropertyValue(prop)
 
-// The deviant chain and the reference chain, paired by signature first, then the leftovers in order.
+// The deviant chain and the reference chain, paired by signature from the element up, never crossing:
+// a match is only looked for above the previous one. depth is the deviant's level (0 is the element itself).
 const pairChains = (dev: Element[], ref: Element[]) => {
-  const used = new Set<Element>()
-  const pairs: [Element, Element][] = []
+  const pairs: Matched[] = []
   const leftovers: Element[] = []
+  const cursor = { next: 0 }
 
-  for (const el of dev) {
-    const match = ref.find((candidate) => !used.has(candidate) && signature(candidate) === signature(el))
+  dev.forEach((el, depth) => {
+    const offset = ref.slice(cursor.next).findIndex((candidate) => signature(candidate) === signature(el))
 
-    if (match === undefined) {
+    if (offset === -1) {
       leftovers.push(el)
 
-      continue
+      return
     }
 
-    used.add(match)
-    pairs.push([el, match])
-  }
+    const index = cursor.next + offset
+    const match = ref[index]
+
+    cursor.next = index + 1
+
+    if (match !== undefined) pairs.push({ dev: el, ref: match, depth })
+  })
+
+  const used = new Set(pairs.map((pair) => pair.ref))
 
   return { pairs, leftDev: leftovers, leftRef: ref.filter((el) => !used.has(el)) }
 }
 
-const siblingPairs = (pairs: [Element, Element][], props: string[]): Pair[] =>
-  pairs.flatMap(([dev, ref]) => {
+const siblingPairs = (pairs: Matched[], props: string[]): Pair[] =>
+  pairs.flatMap(({ dev, ref }) => {
     const devSibling = dev.previousElementSibling
     const refSibling = ref.previousElementSibling
 
     if (devSibling === null || refSibling === null || signature(devSibling) !== signature(refSibling)) return []
 
 
-    return [{ dev: devSibling, ref: refSibling, props }]
+    return [{ dev: devSibling, ref: refSibling, props, signed: false }]
   })
 
 const compare = (pair: Pair): Candidate[] =>
@@ -73,7 +82,7 @@ const compare = (pair: Pair): Candidate[] =>
     const a = readPx(is)
     const b = readPx(peers)
 
-    return [{ el: pair.dev, prop, is, peers, diff: a === null || b === null ? Number.NaN : a - b }]
+    return [{ el: pair.dev, prop, is, peers, diff: a === null || b === null ? Number.NaN : a - b, signed: pair.signed }]
   })
 
 const sumOf = (els: Element[], prop: string) => els.reduce((total, el) => total + (readPx(valueOf(el, prop)) ?? 0), 0)
@@ -105,17 +114,43 @@ const leftoverCandidates = (leftDev: Element[], leftRef: Element[], props: strin
     if (Math.abs(diff) < 0.25 || culprit === undefined) return []
 
 
-    return [{ el: culprit, prop, is: valueOf(culprit, prop), peers, diff }]
+    return [{ el: culprit, prop, is: valueOf(culprit, prop), peers, diff, signed: true }]
   })
 
-const explains = (candidate: Candidate, delta: number) => {
-  if (Number.isNaN(candidate.diff)) return false
+// Which way a larger value moves the element: +1 right or down, -1 left or up, 0 either (a size, a keyword).
+// A larger padding-left pushes content right; a larger margin-right pulls a right-aligned edge left.
+const directionOf = (prop: string) => {
+  if (/(?:^|-)(?:left|top)(?:-|$)|text-indent|column-gap/.test(prop)) return 1
+
+  if (/(?:^|-)(?:right|bottom)(?:-|$)/.test(prop)) return -1
+
+
+  return 0
+}
+
+// Centered things move by half a difference: an icon centered in a wider box, a row taller on one side.
+const CENTERED_AXES = new Set<Axis>(['icon-x', 'center-y', 'box-center'])
+
+const isHalfAllowed = (prop: string, axis: Axis) => CENTERED_AXES.has(axis) || prop === 'width' || prop === 'height'
+
+const pointsTheRightWay = (candidate: Candidate, delta: number) => {
+  const direction = candidate.signed === true ? directionOf(candidate.prop) : 0
+
+  return direction === 0 || Math.sign(candidate.diff) * direction === Math.sign(delta)
+}
+
+// A candidate explains the deviation when it moves the element the same way by the same amount (or half, when centered).
+const explains = (candidate: Candidate, delta: number, axis: Axis) => {
+  if (Number.isNaN(candidate.diff) || !pointsTheRightWay(candidate, delta)) return false
 
 
   const size = Math.abs(delta)
   const diff = Math.abs(candidate.diff)
 
-  return Math.abs(diff - size) <= MATCH_TOLERANCE || Math.abs(diff / 2 - size) <= MATCH_TOLERANCE
+  if (Math.abs(diff - size) <= MATCH_TOLERANCE) return true
+
+
+  return isHalfAllowed(candidate.prop, axis) && Math.abs(diff / 2 - size) <= MATCH_TOLERANCE
 }
 
 const MIRRORED: Record<string, string> = { left: 'right', right: 'left' }
@@ -137,7 +172,7 @@ const candidatesFor = (dev: Element, ref: Element, axis: Axis) => {
   const props = propsFor(dev, axis)
   const { pairs, leftDev, leftRef } = pairChains(ancestorsOf(dev, stop), ancestorsOf(ref, stop))
   const levels = [props.own, props.parent]
-  const chain = pairs.map(([a, b], index): Pair => ({ dev: a, ref: b, props: levels[index] ?? props.up }))
+  const chain = pairs.map((pair): Pair => ({ dev: pair.dev, ref: pair.ref, props: levels[pair.depth] ?? props.up, signed: true }))
   const paired = [...chain.slice(0, 1), ...siblingPairs(pairs, props.side), ...chain.slice(1)].flatMap(compare)
 
   return [...paired, ...leftoverCandidates(leftDev, leftRef, props.up)]
@@ -161,13 +196,15 @@ export type Culprit = { cause: Cause; el: Element }
 export const findCause = (dev: Element, ref: Element, shift: { axis: Axis; delta: number }, base: number | null): Culprit | null => {
   const { axis, delta } = shift
   const candidates = candidatesFor(dev, ref, axis)
-  const exact = candidates.find((candidate) => explains(candidate, delta))
+  const exact = candidates.find((candidate) => explains(candidate, delta, axis))
 
   if (exact !== undefined) return { cause: toCause(exact, base, false), el: exact.el }
 
 
+  // No single difference explains it: a keyword (align-items: flex-start) first, else the largest push the right way.
   const keyword = candidates.find((candidate) => Number.isNaN(candidate.diff))
-  const fallback = keyword ?? [...candidates].sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0]
+  const towards = candidates.filter((candidate) => !Number.isNaN(candidate.diff) && pointsTheRightWay(candidate, delta))
+  const fallback = keyword ?? [...towards].sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0]
 
   return fallback === undefined ? null : { cause: toCause(fallback, base, true), el: fallback.el }
 }

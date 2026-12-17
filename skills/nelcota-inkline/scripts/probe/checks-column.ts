@@ -6,8 +6,8 @@ import { iconFrame } from './ink.ts'
 import { hasVisibleBox } from './items.ts'
 import { makeFinding } from './finding.ts'
 import { signature } from './selector.ts'
-import { textInk } from './text.ts'
-import { classify, nearGroups, pickTruth } from './truth.ts'
+import { hasOwnText, textInk } from './text.ts'
+import { classify, lineGroups, pickTruth } from './truth.ts'
 import type { CheckContext, CheckOutput, Item, Sample } from './types.ts'
 import { ancestorsOf, composedChildren, hasArea, regionOf } from './walk.ts'
 
@@ -97,7 +97,17 @@ const isEndAligned = (align: string, rtl: boolean) => {
   return align === 'end' ? !rtl : rtl
 }
 
+// A link or a bold word inside a sentence starts wherever the words before it end: it is not a label.
+const isRunInText = (el: Element) => {
+  const parent = el.parentElement
+
+  return getComputedStyle(el).display === 'inline' && parent !== null && hasOwnText(parent)
+}
+
 const textSample = (item: Item): Sample | null => {
+  if (isRunInText(item.el)) return null
+
+
   const ink = textInk(item.el)
 
   if (ink === null || ink.align === 'center' || ink.align === '-webkit-center' || isCenteredInBox(item.el, ink)) return null
@@ -205,7 +215,7 @@ export const runColumnChecks = (samples: Sample[], context: CheckContext, output
   }
 
   for (const bucket of buckets.values()) {
-    for (const group of nearGroups(bucket, context.options.window)) {
+    for (const group of lineGroups(bucket, context.options.window, context.options.subpixel)) {
       if (group.length >= MIN_GROUP) checkGroup(group, context, output)
     }
   }

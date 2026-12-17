@@ -99,10 +99,10 @@ desktop 1440x900: 12 miss · 1 warn · 1 optical · 72 aligned
      li:nth-of-type(3) > a.nav-item > span.badge margin-right: 4px (peers 0px) ← style="margin-right: 4px"
   C4 miss    icon-x,label-x         +3px  1/11  fix: component
      ul:nth-of-type(1) > li:nth-of-type(2) > a.nav-item.is-active border-left-width: 3px (peers 0px) ← .nav-item.is-active { border-left: 3px solid var(--accent) } nelcota-inkline/examples/saas.html:90 [off-scale]
-  C5 miss    icon-x,label-x         -2px  1/11  fix: local
-     li:nth-of-type(4) > a.nav-item > span.nav-icon width: 18px (peers 20px) ← style="width: 18px" [off-scale]
-  C6 miss    icon-x,label-x         +2px  1/11  fix: container
+  C5 miss    icon-x,label-x         +2px  1/11  fix: container
      div.app > aside.sidebar > div.sidebar-footer padding-left: 2px (peers 0px) ← .sidebar-footer { padding-left: 2px } nelcota-inkline/examples/saas.html:117 [off-scale]
+  C6 miss    icon-x,label-x         -2px  1/11  fix: local
+     li:nth-of-type(4) > a.nav-item > span.nav-icon width: 18px (peers 20px) ← style="width: 18px" [off-scale]
   C7 optical box-center          +1.33px  1/1  fix: local
      div.player > button.play > svg artwork: ink 1.33px, centroid 0px (peers centered)
 $ echo $?

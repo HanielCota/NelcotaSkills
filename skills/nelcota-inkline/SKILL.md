@@ -29,8 +29,8 @@ once at the root, measure again.
 
 ## What it checks
 
-Each axis compares an element with the peers of its group (elements within
-6px of each other, at least three). The truth is the value most peers share,
+Each axis compares an element with the peers of its group (at least three
+elements less than 6px apart; lines 6px or more apart are deliberate). The truth is the value most peers share,
 never an average, so one outlier cannot drag the line.
 
 | Axis | The line it checks |

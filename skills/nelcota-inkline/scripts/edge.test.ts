@@ -21,6 +21,10 @@ const page = (body: string, head = '') => `<!doctype html><html><head><style>bod
 
 const icon = '<svg width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" fill="currentColor"/></svg>'
 
+const LIST_CSS = 'aside{width:200px}.t{margin:4px 0}'
+
+const list = (paddings: number[]) => `<aside>${paddings.map((padding, index) => `<p class="t" style="padding-left:${String(padding)}px">Item ${String(index)}</p>`).join('')}</aside>`
+
 const PAGES: Record<string, { body: string; status?: number }> = {
   '/buttons': {
     body: page(
@@ -44,6 +48,21 @@ const PAGES: Record<string, { body: string; status?: number }> = {
     body: page(
       ['Inbox', 'Projects shared with the whole design team', 'Tasks', 'Reports and monthly summaries'].map((label) => `<a class="row">${icon}<span>${label}</span></a>`).join(''),
       '.row{display:flex;align-items:center;gap:8px;width:160px;padding:8px 12px}.row svg{flex:none}',
+    ),
+  },
+  '/split': { body: page(list([25, 30, 30, 30, 31.5]), LIST_CSS) },
+  '/indent': { body: page(list([30, 30, 30, 36, 36]), LIST_CSS) },
+  '/sign': {
+    body: page(
+      `<ul>${['<a class="ln">Inbox</a>', '<a class="ln">Projects</a>', '<a class="ln">Tasks</a>'].map((link) => `<li class="it">${link}</li>`).join('')}<li class="it" style="padding-left:8px"><a class="ln" style="padding-left:16px">Reports</a></li></ul>`,
+      'ul{list-style:none;margin:0;padding:0}.it{padding-left:16px}.ln{display:block;padding-left:12px}',
+    ),
+  },
+  '/inline': { body: page(['See our', 'Use our', 'Get our', 'Try our'].map((words, index) => `<p>${words} <a href="#">link ${String(index)}</a> today.</p>`).join(''), 'body{width:400px;padding:20px}') },
+  '/box': {
+    body: page(
+      `<div>${'<button class="b">ICON</button>'.repeat(3)}<button class="b odd">ICON</button></div>`.replaceAll('ICON', icon),
+      '.b{display:flex;justify-content:center;align-items:center;width:32px;height:32px;padding:0;border:1px solid #999;background:#eee}.odd{align-items:flex-start;padding-left:4px;padding-right:2px}',
     ),
   },
   '/error': { body: page('<p>Internal error</p><p>Try again</p><p>Later</p>'), status: 500 },
@@ -155,6 +174,53 @@ describe.skipIf(findBrowser(null) === null)('inkline on pages it cannot audit', 
       expect(code).toBe(0)
       expect(report?.total.errors).toBe(0)
       expect(twice.report?.total.errors).toBe(0)
+    },
+    TIMEOUT,
+  )
+})
+
+const findingsOf = (report: Report | null) => (report?.runs[0]?.clusters ?? []).map((cluster) => `${cluster.sev} ${String(cluster.delta)} ${cluster.cause?.prop ?? '-'} ${cluster.cause?.is ?? '-'}${cluster.cause?.partial === true ? ' partial' : ''}`)
+
+describe.skipIf(findBrowser(null) === null)('inkline groups and causes', () => {
+  test(
+    'a stray value on one side does not hide a near miss on the other',
+    async () => {
+      const { report } = await audit('split', `${site.origin}/split`)
+
+      expect(findingsOf(report).sort()).toEqual(['miss -5 padding-left 25px', 'warn 1.5 padding-left 31.5px'])
+    },
+    TIMEOUT,
+  )
+
+  test(
+    'an indent of the full window is deliberate, and links inside sentences are not labels',
+    async () => {
+      const indent = await audit('indent', `${site.origin}/indent`)
+      const inline = await audit('inline', `${site.origin}/inline`)
+
+      expect(findingsOf(indent.report)).toEqual([])
+      expect(findingsOf(inline.report)).toEqual([])
+    },
+    TIMEOUT,
+  )
+
+  test(
+    'a difference that pushes the wrong way is never the cause',
+    async () => {
+      const { report } = await audit('sign', `${site.origin}/sign`)
+
+      expect(findingsOf(report)).toEqual(['miss -4 padding-left 8px partial'])
+    },
+    TIMEOUT,
+  )
+
+  test(
+    'an icon off vertically in its button is blamed on a vertical style',
+    async () => {
+      const { report } = await audit('box', `${site.origin}/box`)
+      const box = report?.runs[0]?.clusters.find((cluster) => cluster.axes.includes('box-center'))
+
+      expect(box?.cause?.prop).toBe('align-items')
     },
     TIMEOUT,
   )

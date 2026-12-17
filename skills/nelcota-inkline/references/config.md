@@ -30,7 +30,7 @@ Flags win over the file; the file wins over the defaults.
 | `ignore` | none | Skip elements matching these selectors, and their content |
 | `thresholds.subpixel` | 0.75 | Deviations up to this many pixels are noise |
 | `thresholds.miss` | 2 | From this many pixels a deviation is a miss; between the two it is a warn |
-| `thresholds.window` | 6 | Elements this close count as meant to share a line |
+| `thresholds.window` | 6 | Elements less than this far from a shared line are meant to be on it; further is deliberate |
 | `failOn` | `none` | `miss` or `warn` sets the exit code for CI, like `--fail-on-miss` and `--strict` |
 
 A breakpoint can also be `{ "width": 1280, "height": 720 }`. Viewports

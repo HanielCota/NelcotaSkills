@@ -4,44 +4,21 @@ import type { Severity } from './types.ts'
 
 type Valued = { value: number }
 
-// Members that nearly share a line: sorted, cut wherever the span would exceed the window.
-// Lines further apart than the window are deliberate (an indent, another column) and never compared.
-export const nearGroups = <T extends Valued>(samples: T[], window: number): T[][] => {
-  const sorted = [...samples].sort((a, b) => a.value - b.value)
-  const groups: T[][] = []
-  let current: T[] = []
+// Samples within the tolerance of the first one share a bin: they sit on the same line.
+const binsOf = <T extends Valued>(samples: T[], tolerance: number): T[][] => {
+  const bins: T[][] = []
 
-  for (const sample of sorted) {
-    const start = current[0]
-
-    if (start !== undefined && sample.value - start.value > window) {
-      groups.push(current)
-      current = []
-    }
-
-    current.push(sample)
-  }
-
-  if (current.length > 0) groups.push(current)
-
-
-  return groups
-}
-
-const binsOf = (values: number[], tolerance: number) => {
-  const bins: number[][] = []
-
-  for (const value of [...values].sort((a, b) => a - b)) {
+  for (const sample of [...samples].sort((a, b) => a.value - b.value)) {
     const bin = bins.at(-1)
     const start = bin?.[0]
 
-    if (bin === undefined || start === undefined || value - start > tolerance) {
-      bins.push([value])
+    if (bin === undefined || start === undefined || sample.value - start.value > tolerance) {
+      bins.push([sample])
 
       continue
     }
 
-    bin.push(value)
+    bin.push(sample)
   }
 
   return bins
@@ -53,9 +30,34 @@ const median = (values: number[]) => {
   return sorted[Math.floor((sorted.length - 1) / 2)] ?? 0
 }
 
+const centerOf = <T extends Valued>(bin: T[]) => median(bin.map((sample) => sample.value))
+
+type Line<T> = { center: number; members: T[] }
+
+// Lines start at the most shared values. A smaller bin closer than the window to a line is a deviation from it;
+// one at the window or further is a line of its own: a deliberate indent or another column, never compared.
+// Grouping around the shared values, not from the lowest one, keeps a stray value from splitting a column.
+export const lineGroups = <T extends Valued>(samples: T[], window: number, tolerance: number): T[][] => {
+  const lines: Line<T>[] = []
+  const bins = binsOf(samples, tolerance).sort((a, b) => (b.length === a.length ? centerOf(a) - centerOf(b) : b.length - a.length))
+
+  for (const bin of bins) {
+    const center = centerOf(bin)
+    const nearest = lines.filter((line) => Math.abs(line.center - center) < window).sort((a, b) => Math.abs(a.center - center) - Math.abs(b.center - center))[0]
+
+    if (nearest === undefined) lines.push({ center, members: [...bin] })
+
+    if (nearest !== undefined) nearest.members.push(...bin)
+  }
+
+  return lines.map((line) => line.members)
+}
+
 // The largest bin wins. A tie, or a bin of one, means there is no majority to trust: null.
 export const pickTruth = (values: number[], tolerance: number): number | null => {
-  const bins = binsOf(values, tolerance).sort((a, b) => b.length - a.length)
+  const bins = binsOf(values.map((value) => ({ value })), tolerance)
+    .map((bin) => bin.map((sample) => sample.value))
+    .sort((a, b) => b.length - a.length)
   const [best, second] = bins
 
   if (best === undefined || best.length < 2) return null
