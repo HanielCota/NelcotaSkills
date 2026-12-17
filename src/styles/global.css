@@ -197,23 +197,29 @@
 }
 
 /*
- * The garden frame behind product pictures and cards: the painted garden, dimmed and slightly
- * desaturated over the page background so the windows on top stay the focus.
+ * The starry mint frame behind product pictures and cards. Every color comes from a token:
+ * the gradient mixes mint into the page background, and the stars are a mask filled with primary.
  */
 @utility art {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background-color: var(--color-bg);
+  background-image:
+    radial-gradient(60% 45% at 85% 105%, --alpha(var(--color-pink) / 28%), transparent 70%),
+    linear-gradient(
+      color-mix(in oklch, var(--color-mint) 34%, var(--color-bg)),
+      color-mix(in oklch, var(--color-mint) 60%, var(--color-bg)) 55%,
+      color-mix(in oklch, var(--color-mint) 84%, var(--color-bg))
+    );
 
   &::before {
     content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: url('/hero/garden.webp') 50% 40% / cover no-repeat;
-    opacity: 0.42;
-    filter: saturate(0.75);
+    background: var(--color-primary);
+    mask: url('/stars.svg') 0 0 / 640px 520px repeat;
+    opacity: 0.9;
     pointer-events: none;
   }
 }

@@ -1,3 +1,5 @@
+import { GardenBackdrop } from '#shared/ui'
+
 import type { SkillSummary } from '../catalog.types'
 import { CatalogHero } from './catalog-hero'
 import { HowTo } from './how-to'
@@ -15,9 +17,13 @@ export const CatalogPage = ({ skills }: CatalogPageProps) => {
 
       <WorksWith />
 
-      <CatalogSection skills={skills} />
+      <div className="relative isolate pb-24">
+        <GardenBackdrop />
 
-      <HowTo />
+        <CatalogSection skills={skills} />
+
+        <HowTo />
+      </div>
     </>
   )
 }
