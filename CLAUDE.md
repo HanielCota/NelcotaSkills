@@ -466,4 +466,4 @@ Antes de dar uma tarefa como concluída, rode `bun run check` e `bun run build`.
 - Siga o estilo acima mesmo em arquivos pequenos e scripts.
 - Código novo de lógica vem com teste; componente com interação vem com teste de interação.
 - Não mude a estrutura de pastas nem adicione dependências sem necessidade clara; se precisar, explique o motivo.
-- Mensagens de commit em português, curtas, no imperativo (`adiciona slider de comparação`).
+- Mensagens de commit, nomes de branch e textos de PR em **inglês**, curtos, no imperativo (`Add comparison slider`).
