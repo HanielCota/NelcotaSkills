@@ -224,34 +224,6 @@
   }
 }
 
-/* The night sky over the home and skill page headers. It fades into the page at the bottom. */
-@utility sky {
-  position: relative;
-  isolation: isolate;
-  background-image:
-    radial-gradient(50% 40% at 78% 100%, --alpha(var(--color-pink) / 16%), transparent 70%),
-    linear-gradient(
-      color-mix(in oklch, var(--color-mint) 30%, var(--color-bg)),
-      color-mix(in oklch, var(--color-mint) 52%, var(--color-bg)) 45%,
-      color-mix(in oklch, var(--color-mint) 22%, var(--color-card)) 75%,
-      var(--color-card)
-    );
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--color-primary);
-    mask:
-      url('/stars.svg') 0 0 / 640px 520px repeat,
-      linear-gradient(black 40%, transparent);
-    mask-composite: intersect;
-    opacity: 0.8;
-    pointer-events: none;
-  }
-}
-
 /* A frosted window that sits inside an art frame, cut by the frame's bottom and right edges. */
 @utility glass {
   border: 1px solid --alpha(var(--color-primary) / 12%);

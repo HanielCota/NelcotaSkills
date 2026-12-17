@@ -3,7 +3,7 @@ import { ViewTransition } from 'react'
 
 import { DownloadButton, formatSize } from '#modules/download'
 import { t } from '#shared/i18n'
-import { Icon } from '#shared/ui'
+import { HeroBackdrop, Icon } from '#shared/ui'
 
 import type { SkillDetail } from '../skill.types'
 
@@ -21,7 +21,9 @@ const totals = (skill: SkillDetail) => {
 
 export const SkillHeader = ({ skill }: SkillHeaderProps) => {
   return (
-    <header className="sky -mx-6 px-6 pt-36 pb-16 sm:pt-40">
+    <header className="relative isolate -mx-6 px-6 pt-36 pb-16 sm:pt-44">
+      <HeroBackdrop />
+
       <div className="mx-auto flex max-w-page flex-col gap-8">
         <Link
           to="/"
@@ -36,8 +38,8 @@ export const SkillHeader = ({ skill }: SkillHeaderProps) => {
           {t('skill.back')}
         </Link>
 
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl">
+        <div className="flex flex-col gap-8">
+          <div className="max-w-2xl">
             <ViewTransition name={`skill-${skill.name}`}>
               <h1 className="font-mono text-title wrap-break-word text-text">{skill.name}</h1>
             </ViewTransition>
@@ -45,7 +47,7 @@ export const SkillHeader = ({ skill }: SkillHeaderProps) => {
             <p className="mt-5 text-body text-text/80">{skill.description}</p>
           </div>
 
-          <div className="flex shrink-0 flex-col items-start gap-3 lg:items-end">
+          <div className="flex flex-col items-start gap-3">
             <DownloadButton name={skill.name} />
 
             <p className="text-note text-text/80">{totals(skill)}</p>
