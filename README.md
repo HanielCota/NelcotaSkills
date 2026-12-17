@@ -1,6 +1,6 @@
 # NelcotaSkills
 
-Site que mostra as skills do Claude deste repositório. Cada skill tem página própria, download em `.zip` e, quando existe, uma demonstração de **antes e depois** do mesmo prompt rodado sem e com a skill.
+Site que mostra as skills deste repositório, que funcionam no Claude, no Codex, no Gemini e em outros agentes que leem `SKILL.md`. Cada skill tem página própria, download em `.zip` e, quando existe, uma demonstração de **antes e depois** do mesmo prompt rodado sem e com a skill.
 
 O site é estático: todas as páginas são geradas no build e servidas por nginx.
 
@@ -30,7 +30,7 @@ SKILLS_DIR=src/core/__fixtures__/valid bun run dev
    ```md
    ---
    name: <nome>
-   description: O que a skill faz e quando o Claude deve usá-la.
+   description: O que a skill faz e quando o agente deve usá-la.
    ---
    ```
 
