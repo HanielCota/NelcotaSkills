@@ -1,0 +1,30 @@
+import { t } from '#shared/i18n'
+import { Icon } from '#shared/ui'
+
+type SearchFieldProps = {
+  value: string
+  onChange: (value: string) => void
+}
+
+export const SearchField = ({ value, onChange }: SearchFieldProps) => {
+  return (
+    <label className="relative block w-full md:w-80">
+      <span className="sr-only">{t('catalog.searchLabel')}</span>
+
+      <Icon
+        name="search"
+        className="pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-text-muted"
+      />
+
+      <input
+        type="search"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={t('catalog.searchPlaceholder')}
+        autoComplete="off"
+        spellCheck={false}
+        className="h-button w-full rounded-field border border-border-strong bg-card pr-4 pl-11 text-label text-text transition-colors placeholder:text-text-muted hover:border-text-muted/40 focus-visible:border-mint focus-visible:outline-none"
+      />
+    </label>
+  )
+}

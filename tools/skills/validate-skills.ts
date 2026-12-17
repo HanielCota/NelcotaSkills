@@ -1,10 +1,8 @@
-import { resolve } from 'node:path'
-
-import { readSkills } from '#core'
+import { readSkills, resolveSkillsRoot } from '#core'
 
 import { reportIssues } from './report-issues'
 
-const result = await readSkills(resolve('skills'))
+const result = await readSkills(resolveSkillsRoot(process.env))
 
 if (!result.ok) reportIssues(result.issues)
 

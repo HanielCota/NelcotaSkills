@@ -1,7 +1,14 @@
 import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 
-import { bundlePath, bundleSkill, listShowcaseAssets, readSkills, type Skill } from '#core'
+import {
+  bundlePath,
+  bundleSkill,
+  listShowcaseAssets,
+  readSkills,
+  resolveSkillsRoot,
+  type Skill,
+} from '#core'
 
 import { reportIssues } from './report-issues'
 
@@ -24,7 +31,7 @@ const publish = async (skill: Skill) => {
   }
 }
 
-const result = await readSkills(resolve('skills'))
+const result = await readSkills(resolveSkillsRoot(process.env))
 
 if (!result.ok) reportIssues(result.issues)
 
