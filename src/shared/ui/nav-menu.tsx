@@ -11,8 +11,8 @@ type NavMenuProps = {
 }
 
 const PANEL_STATE = {
-  open: 'visible translate-y-0 opacity-100',
-  closed: 'invisible -translate-y-1 opacity-0',
+  open: 'visible translate-y-0 opacity-100 duration-200',
+  closed: 'invisible -translate-y-1 opacity-0 duration-150',
 } as const
 
 /**
@@ -52,7 +52,7 @@ export const NavMenu = ({ label, isActive, children }: NavMenuProps) => {
       <div
         id={panelId}
         inert={!menu.isOpen}
-        className={`absolute top-full right-6 left-6 mt-2 rounded-window border border-line bg-panel p-3 shadow-window transition-[opacity,translate,visibility] duration-200 ease-out-soft before:absolute before:inset-x-0 before:-top-2 before:h-2 motion-reduce:transition-none lg:right-auto lg:w-4xl ${PANEL_STATE[state]}`}
+        className={`absolute top-full right-6 left-6 mt-2 rounded-window border border-line bg-panel p-3 shadow-window transition-[opacity,translate,visibility] ease-out before:absolute before:inset-x-0 before:-top-2 before:h-2 motion-reduce:transition-none lg:right-auto lg:w-4xl ${PANEL_STATE[state]}`}
       >
         {children}
       </div>

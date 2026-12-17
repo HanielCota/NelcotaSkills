@@ -35,7 +35,7 @@ export const Route = createFileRoute('/skills/$name')({
     return buildPageHead({
       path: skillPath(skill.name),
       title: t('skill.pageTitle', { name: skill.name }),
-      description: skill.description,
+      description: skill.summary ?? skill.description,
     })
   },
   component: SkillRoute,
