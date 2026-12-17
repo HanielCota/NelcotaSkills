@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { getCatalog, SkillsMenu } from '#modules/catalog'
 import { t } from '#shared/i18n'
 import { buildDocumentTitle, buildSiteMeta } from '#shared/seo'
-import { SiteFooter, SiteHeader } from '#shared/ui'
+import { SiteFooter, SiteHeader, useRouteFocus } from '#shared/ui'
 
 // Start finds this stylesheet in its build manifest, and HeadContent links it.
 import '../styles/global.css'
@@ -38,6 +38,8 @@ const Document = ({ children }: DocumentProps) => {
 
 const Layout = () => {
   const skills = Route.useLoaderData()
+
+  useRouteFocus()
 
   return (
     <>

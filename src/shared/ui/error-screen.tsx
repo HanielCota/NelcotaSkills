@@ -32,7 +32,7 @@ export const ErrorScreen = ({ id, code, title, hint, children }: ErrorScreenProp
         {title}
       </h1>
 
-      <p className="mt-6 max-w-md animate-rise text-body text-text/80 [animation-delay:60ms]">
+      <p className="mt-6 max-w-md animate-rise text-body text-text-soft [animation-delay:60ms]">
         {hint}
       </p>
 

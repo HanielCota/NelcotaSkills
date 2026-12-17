@@ -83,6 +83,14 @@
     outline-offset: 3px;
   }
 
+  /*
+   * A title or section the focus lands on after a navigation (useRouteFocus) is a starting point
+   * for the next Tab, not a control, so it gets no ring around the whole block.
+   */
+  [data-landing]:focus-visible {
+    outline: none;
+  }
+
   /* Tailwind leaves buttons on the arrow cursor: whatever acts on a click shows the hand. */
   :is(button, [role='button'], [role='tab'], summary, select, label[for]):not(
     :disabled,
@@ -197,20 +205,20 @@
 }
 
 /*
- * A popover over the whole screen that only fades: what it shares with the page under it (the
- * brand, the button that toggles it) stays put instead of sliding with the layer.
+ * A dialog over the whole screen that only fades: what it shares with the page under it (the
+ * brand, the button that opens it) stays put instead of sliding with the layer.
  */
-@utility popover-fade {
+@utility dialog-fade {
   transition-property: opacity, display, overlay;
   transition-duration: 160ms;
   transition-timing-function: var(--ease-out);
   transition-behavior: allow-discrete;
 
-  &:not(:popover-open) {
+  &:not([open]) {
     opacity: 0;
   }
 
-  &:popover-open {
+  &[open] {
     transition-duration: 200ms;
 
     @starting-style {

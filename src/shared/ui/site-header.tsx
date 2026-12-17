@@ -3,6 +3,7 @@ import type { MouseEvent, ReactNode } from 'react'
 
 import { t, type TranslationKey } from '#shared/i18n'
 
+import { dialogCommand } from './dialog-command'
 import { Logo } from './logo'
 import { NavMenu } from './nav-menu'
 import { type HomeSection, sectionLink } from './section-link'
@@ -67,7 +68,7 @@ const NavItem = ({ section, active, menu }: NavItemProps) => {
       <Link
         {...sectionLink(section.id)}
         data-active={isActive || undefined}
-        className="relative flex h-full items-center px-3.5 text-body font-normal text-text-muted transition-colors after:absolute after:inset-x-3.5 after:-bottom-px after:h-px after:bg-transparent after:transition-colors hover:text-text data-active:text-text data-active:after:bg-text"
+        className="relative flex h-full items-center px-3.5 text-body font-normal text-text-soft transition-colors after:absolute after:inset-x-3.5 after:-bottom-px after:h-px after:bg-transparent after:transition-colors hover:text-text data-active:text-text data-active:after:bg-text"
       >
         {t(section.label)}
       </Link>
@@ -99,7 +100,7 @@ const NavLinks = ({ menu }: MenuSlotProps) => {
 
 /** Closes the phone menu; the link itself takes the visitor to the section. */
 const closeMenu = (event: MouseEvent<HTMLElement>) => {
-  event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
+  event.currentTarget.closest('dialog')?.close()
 }
 
 const MenuRows = () => {
@@ -127,16 +128,22 @@ const MenuRows = () => {
   )
 }
 
-/** The phone menu: a native popover over the whole screen, one large row per section. */
+/**
+ * The phone menu: a modal dialog over the whole screen, one large row per section. Modal, so the
+ * page hidden behind it is inert and the focus stays in the menu; the browser closes it on Escape.
+ */
 const PhoneMenu = () => {
   return (
-    <div
+    <dialog
       id={MENU_ID}
-      popover="auto"
-      aria-label={t('app.primaryNavigation')}
-      className="fixed inset-0 m-0 size-full max-h-none max-w-none border-0 bg-panel p-0 text-text popover-fade"
+      aria-label={t('app.menu')}
+      closedby="any"
+      className="fixed inset-0 m-0 size-full max-h-none max-w-none border-0 bg-panel p-0 text-text dialog-fade"
     >
-      <div className="flex h-full flex-col px-6 pb-6">
+      <nav
+        aria-label={t('app.primaryNavigation')}
+        className="flex h-full flex-col px-6 pb-6"
+      >
         <div className={`flex h-16 items-stretch border-b ${DIVIDER}`}>
           <div className="flex grow items-center">
             <Brand />
@@ -144,8 +151,7 @@ const PhoneMenu = () => {
 
           <button
             type="button"
-            popoverTarget={MENU_ID}
-            popoverTargetAction="hide"
+            {...dialogCommand(MENU_ID, 'close')}
             className="-mr-2 px-2 text-label text-text transition-colors active:text-text-muted"
           >
             {t('app.closeMenu')}
@@ -161,8 +167,8 @@ const PhoneMenu = () => {
         >
           {t('app.navAction')}
         </Link>
-      </div>
-    </div>
+      </nav>
+    </dialog>
   )
 }
 
@@ -196,7 +202,8 @@ export const SiteHeader = ({ menu }: MenuSlotProps) => {
 
         <button
           type="button"
-          popoverTarget={MENU_ID}
+          {...dialogCommand(MENU_ID, 'show-modal')}
+          aria-haspopup="dialog"
           className="-mr-2 px-2 text-label text-text transition-colors active:text-text-muted sm:hidden"
         >
           {t('app.menu')}

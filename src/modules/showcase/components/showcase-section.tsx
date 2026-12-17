@@ -3,6 +3,7 @@ import { useInView } from 'react-intersection-observer'
 
 import { t } from '#shared/i18n'
 
+import { hasMotion } from '../showcase.service'
 import type { ShowcaseView } from '../showcase.types'
 import { ExamplePicker } from './example-picker'
 import { PanelControls } from './panel-controls'
@@ -27,16 +28,21 @@ const Request = ({ text }: RequestProps) => {
   )
 }
 
+/** First in the section, so a screen reader meets its name before the controls. */
+const SectionTitle = () => {
+  return (
+    <h2
+      id="showcase-title"
+      className="sr-only"
+    >
+      {t('showcase.title')}
+    </h2>
+  )
+}
+
 const WindowBar = () => {
   return (
     <div className="flex items-center justify-between gap-6 border-b border-line px-4 py-3.5 text-label text-text-muted sm:px-6">
-      <h2
-        id="showcase-title"
-        className="sr-only"
-      >
-        {t('showcase.title')}
-      </h2>
-
       <span>{t('showcase.window')}</span>
 
       <span className="max-sm:hidden">{t('showcase.samePrompt')}</span>
@@ -69,7 +75,7 @@ const PickerRow = (props: PickerRowProps) => {
         onDone={onDone}
       />
 
-      {showcases.length > 1 && (
+      {hasMotion(showcases) && (
         <PanelControls
           isPlaying={isPlaying}
           onToggle={onToggle}
@@ -108,6 +114,8 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
       aria-labelledby="showcase-title"
       className="group/showcase mx-auto flex w-full max-w-[120rem] flex-col gap-5"
     >
+      <SectionTitle />
+
       <PickerRow
         showcases={showcases}
         index={index}

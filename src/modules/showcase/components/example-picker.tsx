@@ -19,7 +19,8 @@ type ProgressProps = {
 
 /**
  * The current pill's underline fills up while its example is on screen, then hands over. It holds
- * while paused or while the pointer rests on the section; without motion it is simply full.
+ * while paused, while the pointer rests on the section or while the focus is inside it, so the
+ * example never swaps out from under the keyboard; without motion it is simply full.
  */
 const Progress = ({ isPlaying, onDone }: ProgressProps) => {
   const state = isPlaying ? '' : '[animation-play-state:paused]'
@@ -28,7 +29,7 @@ const Progress = ({ isPlaying, onDone }: ProgressProps) => {
     <span
       aria-hidden="true"
       onAnimationEnd={onDone}
-      className={`absolute inset-x-0 bottom-0 h-0.5 origin-left animate-progress bg-mint group-hover/showcase:[animation-play-state:paused] motion-reduce:animate-none ${state}`}
+      className={`absolute inset-x-0 bottom-0 h-0.5 origin-left animate-progress bg-mint group-focus-within/showcase:[animation-play-state:paused] group-hover/showcase:[animation-play-state:paused] motion-reduce:animate-none ${state}`}
     />
   )
 }
@@ -55,7 +56,7 @@ export const ExamplePicker = ({
           type="button"
           aria-pressed={showcase.slug === value}
           onClick={() => onChange(showcase.slug)}
-          className="relative h-9 shrink-0 press overflow-hidden rounded-pill border border-edge bg-scrim px-3.5 text-label whitespace-nowrap text-text-muted hover:text-text aria-pressed:border-mint-edge aria-pressed:bg-mint-tint aria-pressed:text-text"
+          className="relative h-9 shrink-0 press overflow-hidden rounded-pill border border-edge bg-scrim px-3.5 text-label whitespace-nowrap text-text-soft hover:text-text aria-pressed:border-mint-edge aria-pressed:bg-mint-tint aria-pressed:text-text"
         >
           {showcase.title}
 

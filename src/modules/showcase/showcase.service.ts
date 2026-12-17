@@ -59,3 +59,15 @@ export const typedLength = (length: number, elapsed: number) => {
 
   return Math.floor((elapsed / duration) * length)
 }
+
+/**
+ * Whether the panel moves on its own and so needs a pause: the examples take turns when there
+ * are several, and recordings loop even when there is only one.
+ */
+export const hasMotion = (showcases: readonly ShowcaseView[]) => {
+  if (showcases.length > 1) return true
+
+  return showcases.some(
+    (showcase) => showcase.before.kind === 'video' || showcase.after.kind === 'video',
+  )
+}

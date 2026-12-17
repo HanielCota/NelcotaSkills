@@ -28,7 +28,7 @@ const Badge = ({ count, hasShowcase }: CatalogHeroProps) => {
       {hasShowcase && <span className="hidden h-3 w-px bg-line sm:block" />}
 
       {hasShowcase && (
-        <span className="hidden text-text-muted sm:inline">{t('catalog.badge')}</span>
+        <span className="hidden text-text-soft sm:inline">{t('catalog.badge')}</span>
       )}
     </p>
   )

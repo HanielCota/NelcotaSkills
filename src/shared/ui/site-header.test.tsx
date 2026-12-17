@@ -103,28 +103,33 @@ test('leaving every section clears the mark', async () => {
   )
 })
 
-test('on a phone, Menu opens a panel with every section, and picking one closes it', async () => {
+test('on a phone, Menu opens a modal dialog with every section, and picking one closes it', async () => {
   await renderHeader()
 
   const button = screen.getByRole('button', { name: 'Menu' })
-  const menu = document.getElementById(button.getAttribute('popovertarget') ?? '')
+  const menu = document.getElementById(button.getAttribute('commandfor') ?? '')
 
-  if (menu === null) throw new Error('missing menu')
+  if (!(menu instanceof HTMLDialogElement)) throw new Error('missing menu')
 
-  const hide = mock(() => undefined)
+  const close = mock(() => undefined)
 
-  menu.hidePopover = hide
+  menu.close = close
 
+  // The dialog is closed, so its content counts as hidden until it opens.
   const rows = within(menu)
+  const nav = rows.getByRole('navigation', { name: 'Principal', hidden: true })
 
-  expect(rows.getByRole('link', { name: 'Baixar uma skill' })).toBeDefined()
+  expect(button.getAttribute('command')).toBe('show-modal')
+  expect(
+    within(nav).getByRole('link', { name: 'Instalar uma skill', hidden: true }),
+  ).toBeDefined()
 
-  fireEvent.click(rows.getByRole('link', { name: /Como instalar/ }))
+  fireEvent.click(rows.getByRole('link', { name: /Como instalar/, hidden: true }))
 
-  expect(hide).toHaveBeenCalledTimes(1)
-  expect(rows.getByRole('button', { name: 'Fechar' }).getAttribute('popovertargetaction')).toBe(
-    'hide',
-  )
+  expect(close).toHaveBeenCalledTimes(1)
+  expect(
+    rows.getByRole('button', { name: 'Fechar', hidden: true }).getAttribute('command'),
+  ).toBe('close')
 })
 
 const MENU_LINK = 'email-writer'

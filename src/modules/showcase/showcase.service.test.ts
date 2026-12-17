@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { toShowcaseView, typedLength, typingDuration } from './showcase.service'
+import { hasMotion, toShowcaseView, typedLength, typingDuration } from './showcase.service'
 
 const tools = {
   renderMarkdown: (text: string) => `<p>${text}</p>`,
@@ -65,4 +65,22 @@ test('a .webm side becomes a video at its public path', () => {
     src: '/showcase/writer/gravado/depois.webm',
     size: null,
   })
+})
+
+test('the panel needs a pause with several examples or with a recording that loops', () => {
+  const recording = toShowcaseView(
+    {
+      slug: 'gravacao',
+      title: 'Gravação',
+      prompt: 'Anime',
+      before: { kind: 'image', file: 'antes.webm', size: null },
+      after: { kind: 'image', file: 'depois.webm', size: null },
+    },
+    tools,
+  )
+
+  expect(hasMotion([view])).toBe(false)
+  expect(hasMotion([])).toBe(false)
+  expect(hasMotion([recording])).toBe(true)
+  expect(hasMotion([view, view])).toBe(true)
 })
