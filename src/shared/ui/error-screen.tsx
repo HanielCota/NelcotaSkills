@@ -16,10 +16,10 @@ export const ErrorScreen = ({ id, code, title, hint, children }: ErrorScreenProp
 
   return (
     <section
-      className="relative isolate flex min-h-[max(40rem,43vw)] flex-col items-center justify-center px-6 pt-28 pb-16 text-center"
+      className="relative isolate flex min-h-dvh flex-col items-center justify-center px-6 pt-28 pb-16 text-center"
       aria-labelledby={titleId}
     >
-      <HeroBackdrop />
+      <HeroBackdrop fit="section" />
 
       <p className="animate-rise rounded-pill border border-edge bg-bg/40 px-4 py-1.5 font-mono text-note text-text backdrop-blur-sm">
         {code}
