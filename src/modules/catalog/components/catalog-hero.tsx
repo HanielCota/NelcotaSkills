@@ -65,28 +65,6 @@ const HeroActions = () => {
   )
 }
 
-const FACTS = ['catalog.free', 'catalog.offline'] as const
-
-const Facts = () => {
-  return (
-    <ul className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-note text-text-muted">
-      {FACTS.map((fact) => (
-        <li
-          key={fact}
-          className="flex items-center gap-1.5"
-        >
-          <Icon
-            name="check"
-            className="size-4 text-mint"
-          />
-
-          {t(fact)}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 export const CatalogHero = ({ count }: CatalogHeroProps) => {
   return (
     <section
@@ -110,8 +88,6 @@ export const CatalogHero = ({ count }: CatalogHeroProps) => {
         </p>
 
         <HeroActions />
-
-        <Facts />
       </div>
 
       <div className="mt-16 sm:mt-20">

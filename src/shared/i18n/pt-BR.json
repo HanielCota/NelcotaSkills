@@ -28,8 +28,6 @@
     "countOne": "1 skill publicada",
     "countOther": "{count} skills publicadas",
     "countZero": "Nenhuma skill publicada ainda",
-    "free": "Download grátis",
-    "offline": "Funciona no Claude Code e no app",
     "sectionHint": "Busque pelo nome ou pelo que a skill faz. A página de cada uma mostra os arquivos e, quando houver, um exemplo.",
     "searchLabel": "Buscar skills",
     "searchPlaceholder": "Buscar por nome ou descrição",
@@ -51,10 +49,12 @@
     "title": "Skills do Claude para baixar",
     "sectionTitle": "Todas as skills",
     "worksWith": "Funciona em",
-    "platformCode": "Claude Code",
-    "platformApp": "App do Claude",
-    "platformApi": "API do Claude",
-    "sectionLink": "Como instalar"
+    "sectionLink": "Como instalar",
+    "brandClaude": "Claude",
+    "brandCodex": "Codex",
+    "brandGemini": "Gemini",
+    "brandCursor": "Cursor",
+    "brandCopilot": "GitHub Copilot"
   },
   "howTo": {
     "hint": "O Claude lê a descrição de cada skill e só abre o resto quando o pedido combina com ela.",
