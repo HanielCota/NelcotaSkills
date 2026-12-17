@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { parseArgs, USAGE, type Parsed } from './cli/args.ts'
-import { composeShots, diffReports, diffText, hasFailedRun, hasRegression, readReport } from './cli/compare.ts'
+import { composeShots, diffReports, diffText, hasFailedRun, hasRegression, readReport, type Diff } from './cli/compare.ts'
 import { loadConfig } from './cli/config.ts'
 import { resolvePlan } from './cli/plan.ts'
 import { exitCodeOf, toJson, toText } from './cli/report.ts'
@@ -40,6 +40,15 @@ const audit = async (parsed: Parsed) => {
   return { code: exitCodeOf(report.value, plan.value.failOn), error: null }
 }
 
+// A browser that cannot start costs the images, never the diff already printed or the exit code.
+const printShots = async (diffs: Diff[], afterDir: string, browser: string | null) => {
+  const lines = await composeShots(diffs, afterDir, browser).catch((error: unknown) => [`shots: not composed, ${firstLine(error)}`])
+
+  if (lines.length === 0) return
+
+  console.log(lines.join('\n'))
+}
+
 const compare = async (parsed: Parsed) => {
   const [beforeDir, afterDir] = parsed.positional
 
@@ -55,9 +64,11 @@ const compare = async (parsed: Parsed) => {
 
 
   const diffs = diffReports(before.value, after.value)
-  const shots = parsed.flags.shots ? await composeShots(diffs, afterDir, parsed.flags.browser) : []
 
-  console.log([diffText(diffs), ...shots.map((file) => `shot: ${file}`)].join('\n'))
+  // The diff is the answer; the side-by-side images are extra and must never hide it.
+  console.log(diffText(diffs))
+
+  if (parsed.flags.shots) await printShots(diffs, afterDir, parsed.flags.browser)
 
   if (hasFailedRun(diffs)) return { code: RUNTIME_ERROR, error: null }
 

@@ -174,24 +174,44 @@ const watchRequests = (cdp: Cdp) => {
   }
 }
 
-// The status of the latest main document response; about: pages have none.
+// A document response and the navigation it belongs to; about: pages have no status.
+const documentStatusOf = (params: unknown) => {
+  const response = isRecord(params) ? params['response'] : undefined
+
+  if (!isRecord(params) || params['type'] !== 'Document' || typeof params['loaderId'] !== 'string' || !isRecord(response)) return null
+
+
+  const status = response['status']
+
+  return typeof status === 'number' && status > 0 ? { loaderId: params['loaderId'], status } : null
+}
+
+// Document statuses by navigation: iframes load documents too, so only the main frame's navigation is read.
 const watchDocumentStatus = (cdp: Cdp) => {
-  const status: { last: number | null } = { last: null }
+  const statuses = new Map<string, number>()
 
   cdp.on('Network.responseReceived', (params) => {
-    const response = isRecord(params) ? params['response'] : undefined
+    const found = documentStatusOf(params)
 
-    if (!isRecord(params) || params['type'] !== 'Document' || !isRecord(response)) return
-
-    status.last = typeof response['status'] === 'number' && response['status'] > 0 ? response['status'] : null
+    if (found !== null) statuses.set(found.loaderId, found.status)
   })
 
   return {
-    read: () => status.last,
-    reset: () => {
-      status.last = null
-    },
+    read: (loaderId: string) => statuses.get(loaderId) ?? null,
+    reset: () => statuses.clear(),
   }
+}
+
+// Starts a navigation and returns its loader; none for a same-document one (a hash), which fires no load event.
+const startNavigation = async (cdp: Cdp, url: string) => {
+  const response = await cdp.send('Page.navigate', { url })
+  const errorText = isRecord(response) ? response['errorText'] : undefined
+  const loaderId = isRecord(response) ? response['loaderId'] : undefined
+
+  if (typeof errorText === 'string' && errorText !== '') throw new Error(`cannot open ${url}: ${errorText}`)
+
+
+  return typeof loaderId === 'string' ? loaderId : null
 }
 
 const freeze = (evaluate: Page['evaluate']) =>
@@ -225,27 +245,30 @@ const dismissDialogs = (cdp: Cdp) =>
     cdp.send('Page.handleJavaScriptDialog', { accept: false }).catch(() => undefined)
   })
 
+// Navigates and waits for the load event, which a same-document navigation never fires.
+const loadDocument = async (cdp: Cdp, url: string) => {
+  const loaded = cdp.once('Page.loadEventFired', NAVIGATION_TIMEOUT)
+
+  try {
+    const loaderId = await startNavigation(cdp, url)
+
+    if (loaderId !== null) await loaded.done
+
+    return loaderId
+  } finally {
+    loaded.cancel()
+  }
+}
+
 const navigateWith = (cdp: Cdp, evaluate: Page['evaluate'], requests: ReturnType<typeof watchRequests>) => {
   const status = watchDocumentStatus(cdp)
 
   return async (url: string) => {
-    const loaded = cdp.once('Page.loadEventFired', NAVIGATION_TIMEOUT)
-
     status.reset()
     requests.clear()
 
-    try {
-      const response = await cdp.send('Page.navigate', { url })
-      const errorText = isRecord(response) ? response['errorText'] : undefined
-
-      if (typeof errorText === 'string' && errorText !== '') throw new Error(`cannot open ${url}: ${errorText}`)
-
-      await loaded.done
-    } finally {
-      loaded.cancel()
-    }
-
-    const code = status.read()
+    const loaderId = await loadDocument(cdp, url)
+    const code = loaderId === null ? null : status.read(loaderId)
 
     if (code !== null && code >= HTTP_ERROR) throw new Error(`${url} answered HTTP ${String(code)}`)
 

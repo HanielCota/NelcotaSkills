@@ -24,8 +24,8 @@ export const removeOverlay = () => {
 }
 
 const place = (el: HTMLElement, box: Box) => {
-  el.style.left = `${String(box.l + window.scrollX)}px`
-  el.style.top = `${String(box.t + window.scrollY)}px`
+  el.style.left = `${String(box.l)}px`
+  el.style.top = `${String(box.t)}px`
   el.style.width = `${String(Math.max(box.r - box.l, 2))}px`
   el.style.height = `${String(Math.max(box.b - box.t, 2))}px`
 }
@@ -47,8 +47,8 @@ const markEl = (mark: Mark, label: string | null) => {
   tag.className = 'tag'
   tag.textContent = label
   tag.style.background = TONES[mark.sev]
-  tag.style.left = `${String(mark.box.l + window.scrollX)}px`
-  tag.style.top = `${String(Math.max(mark.box.t - 2, TAG_HEIGHT) + window.scrollY)}px`
+  tag.style.left = `${String(mark.box.l)}px`
+  tag.style.top = `${String(Math.max(mark.box.t - 2, TAG_HEIGHT))}px`
   fragment.append(tag)
 
   return fragment

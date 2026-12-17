@@ -177,6 +177,19 @@ const boxCause = (box: Element, icon: Element, isX: boolean, base: number | null
   return isX ? horizontalCause(box, style, base) : verticalCause(box, icon, style, base)
 }
 
+// Optical when the glyph's mass sits centered while its ink does not. With no centroid (a <use> sprite, an image)
+// the optical test cannot run: the ink verdict stands and no centroid is quoted.
+export const inkVerdict = (sev: Severity, delta: number, offset: number | null, subpixel: number): { sev: Severity; is: string } => {
+  const ink = `ink ${String(round2(delta))}px`
+
+  if (offset === null) return { sev, is: ink }
+
+
+  const isOptical = Math.abs(offset) <= subpixel + 0.5 && Math.abs(offset) < Math.abs(delta) / 2
+
+  return { sev: isOptical ? 'optical' : sev, is: `${ink}, centroid ${String(round2(offset))}px` }
+}
+
 // Ink off-center while the frame is centered: legitimate when the glyph's mass (centroid) is the part centered.
 const inkFinding = (icon: SVGSVGElement, center: { x: number; y: number }, context: CheckContext): { sev: Severity; delta: number; is: string } | null => {
   const ink = svgInk(icon)
@@ -192,10 +205,8 @@ const inkFinding = (icon: SVGSVGElement, center: { x: number; y: number }, conte
 
   // The glyph's mass is compared on the same axis the ink is off on.
   const centroid = svgCentroid(icon)
-  const offset = centroid === null ? Number.POSITIVE_INFINITY : axisOffset(centroid, center, isX)
-  const isOptical = Math.abs(offset) <= context.options.subpixel + 0.5 && Math.abs(offset) < Math.abs(delta) / 2
 
-  return { sev: isOptical ? 'optical' : sev, delta, is: `ink ${String(round2(delta))}px, centroid ${String(round2(offset))}px` }
+  return { ...inkVerdict(sev, delta, centroid === null ? null : axisOffset(centroid, center, isX), context.options.subpixel), delta }
 }
 
 const checkBox = (box: Element, context: CheckContext, output: CheckOutput) => {

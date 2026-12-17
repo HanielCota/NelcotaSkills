@@ -17,12 +17,15 @@ export const unionBox = (boxes: Box[]): Box | null => {
   )
 }
 
-export const clipBox = (box: Box, frame: Box): Box => ({
-  l: Math.max(box.l, frame.l),
-  t: Math.max(box.t, frame.t),
-  r: Math.min(box.r, frame.r),
-  b: Math.min(box.b, frame.b),
-})
+// The part of a box inside a frame; null when they do not overlap, so a reversed box never stands for ink.
+export const clipBox = (box: Box, frame: Box): Box | null => {
+  const clipped = { l: Math.max(box.l, frame.l), t: Math.max(box.t, frame.t), r: Math.min(box.r, frame.r), b: Math.min(box.b, frame.b) }
+
+  if (clipped.r <= clipped.l || clipped.b <= clipped.t) return null
+
+
+  return clipped
+}
 
 export const midX = (box: Box) => (box.l + box.r) / 2
 

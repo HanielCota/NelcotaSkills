@@ -14,7 +14,7 @@ import { fail, firstLine, isRecord, ok, type Result } from './result.ts'
 import { enrichCauses, watchSheets } from './rules.ts'
 import { buildSnippet } from './snippet.ts'
 
-type Session = { page: Page; cdp: Cdp; sheets: ReturnType<typeof watchSheets>; attached: boolean; close: () => Promise<void> }
+type Session = { page: Page; cdp: Cdp; sheets: ReturnType<typeof watchSheets>; attached: boolean; base: string | null; close: () => Promise<void> }
 
 // Screenshots stop at a few screens: a long feed would make an image nobody reads.
 const MAX_SHOT_SCREENS = 4
@@ -28,6 +28,16 @@ const noTabMessage = (http: string, plan: Plan) => {
   return `no open tab at ${http}`
 }
 
+// A scenario URL can be relative to the audited page ("/settings") or a full URL; null when it cannot be resolved.
+export const scenarioUrl = (url: string, base: string | null): string | null => {
+  if (URL.canParse(url)) return url
+
+
+  return base !== null && URL.canParse(url, base) ? new URL(url, base).href : null
+}
+
+export const unresolvedScenario = (scenarios: Scenario[], base: string | null) => scenarios.find((scenario) => scenario.url !== null && scenarioUrl(scenario.url, base) === null) ?? null
+
 const attach = async (http: string, plan: Plan, attached: boolean, stop: () => void): Promise<Result<Session>> => {
   // A launched browser has one blank tab to use; an attached one has the user's tabs to choose from.
   const target = pickTarget(await listTargets(http), plan.tab, attached ? plan.target : null)
@@ -36,6 +46,16 @@ const attach = async (http: string, plan: Plan, attached: boolean, stop: () => v
     stop()
 
     return fail(noTabMessage(http, plan))
+  }
+
+  // With --cdp and no URL, relative scenario URLs resolve against the tab as it is open now.
+  const base = plan.target ?? target.url
+  const unresolved = unresolvedScenario(plan.scenarios, base)
+
+  if (unresolved !== null) {
+    stop()
+
+    return fail(`scenario "${unresolved.name}" has the relative url "${unresolved.url ?? ''}" and ${base} is no page to resolve it against: give a full URL or the page to audit`)
   }
 
   const cdp = await connectCdp(target.webSocketDebuggerUrl)
@@ -56,7 +76,7 @@ const attach = async (http: string, plan: Plan, attached: boolean, stop: () => v
     stop()
   }
 
-  return ok({ page, cdp, sheets, attached, close })
+  return ok({ page, cdp, sheets, attached, base, close })
 }
 
 const noBrowserMessage = (named: string | null) => {
@@ -104,17 +124,9 @@ const ensureProbe = async (page: Page, snippet: string) => {
 const isProbeResult = (value: unknown): value is ProbeResult =>
   isRecord(value) && value['v'] === 1 && typeof value['items'] === 'number' && Array.isArray(value['clusters']) && isRecord(value['sum']) && isRecord(value['scale'])
 
-// A scenario URL can be relative to the audited page ("/settings") or a full URL.
-const scenarioUrl = (url: string, base: string | null) => {
-  if (URL.canParse(url)) return url
-
-
-  return base !== null && URL.canParse(url, base) ? new URL(url, base).href : url
-}
-
 const prepare = async (session: Session, plan: Plan, breakpoint: Breakpoint, scenario: Scenario) => {
   const { page } = session
-  const url = scenario.url === null ? plan.target : scenarioUrl(scenario.url, plan.target)
+  const url = scenario.url === null ? plan.target : (scenarioUrl(scenario.url, session.base) ?? scenario.url)
 
   await page.setViewport(breakpoint.width, breakpoint.height)
   await page.setMedia(scenario.colorScheme)

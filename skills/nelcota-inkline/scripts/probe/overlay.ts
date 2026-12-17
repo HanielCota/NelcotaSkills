@@ -33,6 +33,10 @@ const place = (el: HTMLElement, box: Box) => {
   el.style.height = `${String(Math.max(box.b - box.t, 1))}px`
 }
 
+// The tag's top in page coordinates: clamped against the top of the page, not of the viewport,
+// so on a scrolled page each tag stays by its own box.
+export const tagTop = (boxTop: number, scrollY: number) => Math.max(boxTop + scrollY - 2, TAG_HEIGHT)
+
 const markEl = (mark: Mark, label: string | null) => {
   const fragment = document.createDocumentFragment()
   const outline = document.createElement('div')
@@ -51,7 +55,7 @@ const markEl = (mark: Mark, label: string | null) => {
   tag.textContent = label
   tag.style.background = TONES[mark.tone]
   tag.style.left = `${String(mark.box.l + window.scrollX)}px`
-  tag.style.top = `${String(Math.max(mark.box.t - 2, TAG_HEIGHT) + window.scrollY)}px`
+  tag.style.top = `${String(tagTop(mark.box.t, window.scrollY))}px`
   fragment.append(tag)
 
   return fragment

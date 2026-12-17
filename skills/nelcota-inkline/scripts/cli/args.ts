@@ -79,8 +79,9 @@ const defaultFlags = (): Flags => ({
 
 const list = (value: string) => value.split(',').map((part) => part.trim()).filter((part) => part !== '')
 
+// Number('') and Number(' ') are 0: a blank value must never become a threshold of zero.
 const readNumber = (name: string, value: string): Result<number> => {
-  const number = Number(value)
+  const number = value.trim() === '' ? Number.NaN : Number(value)
 
   return Number.isFinite(number) && number >= 0 ? ok(number) : fail(`--${name} needs a number of pixels, got "${value}"`)
 }
@@ -134,7 +135,7 @@ const splitFlag = (arg: string) => {
 }
 
 const readValue = (flags: Flags, name: string, given: { value: string | undefined; next: number }): Result<{ flags: Flags; next: number }> => {
-  if (given.value === undefined || given.value.startsWith('--')) return fail(`--${name} needs a value`)
+  if (given.value === undefined || given.value === '' || given.value.startsWith('--')) return fail(`--${name} needs a value`)
 
 
   const applied = applyValue(flags, name, given.value)

@@ -56,7 +56,28 @@ export const findRawValues = (model: PageModel): Finding[] =>
     return [{ kind: 'bad-text' as const, sev: 'major' as const, el, box: elementBox(el), cause: { kind: 'raw-value' as const, el, is: node.data.trim().slice(0, 40) } }]
   })
 
-const isBroken = (el: Element) => el instanceof HTMLImageElement && el.complete && el.naturalWidth === 0 && (el.getAttribute('src') ?? '') + (el.getAttribute('srcset') ?? '') !== ''
+const SVG_SOURCE = /^data:image\/svg\+xml|\.svg(?:[?#]|$)/i
 
-export const findBrokenImages = (model: PageModel): Finding[] =>
-  [...model.visible].filter(isBroken).map((el) => ({ kind: 'broken-image', sev: 'major', el, box: elementBox(el), cause: { kind: 'no-image-fallback', el } }))
+const hasSource = (img: HTMLImageElement) => (img.getAttribute('src') ?? '') + (img.getAttribute('srcset') ?? '') !== ''
+
+const imageUrl = (img: HTMLImageElement) => (img.currentSrc === '' ? (img.getAttribute('src') ?? '') : img.currentSrc)
+
+const hasNoPixels = (el: Element): el is HTMLImageElement => el instanceof HTMLImageElement && el.complete && el.naturalWidth === 0 && hasSource(el)
+
+// A loaded SVG with no width, height or viewBox has no natural size either: only decode() tells it from a failure.
+const isBroken = async (img: HTMLImageElement) => {
+  if (!SVG_SOURCE.test(imageUrl(img))) return true
+
+
+  return img.decode().then(
+    () => false,
+    () => true,
+  )
+}
+
+export const findBrokenImages = async (model: PageModel): Promise<Finding[]> => {
+  const candidates = [...model.visible].filter(hasNoPixels)
+  const verdicts = await Promise.all(candidates.map(isBroken))
+
+  return candidates.filter((_, index) => verdicts[index] === true).map((el) => ({ kind: 'broken-image', sev: 'major', el, box: elementBox(el), cause: { kind: 'no-image-fallback', el } }))
+}

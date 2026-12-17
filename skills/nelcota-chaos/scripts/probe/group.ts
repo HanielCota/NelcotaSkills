@@ -1,13 +1,15 @@
 // Findings in, root-cause groups out: one group per cause and component, however many elements it breaks.
 
 import { FIXES, type CauseRef } from './cause.ts'
-import { round } from './geometry.ts'
+import { round, toPage } from './geometry.ts'
 import { describe, signaturePath } from './selector.ts'
 import { sourceOf } from './source.ts'
 import type { Box, Cause, FindingKind, RawGroup, Severity } from './types.ts'
 
-export type Finding = { kind: FindingKind; sev: Severity; el: Element; box: Box; cause: CauseRef; metric?: number; note?: string }
+// box is in viewport coordinates at the time of the finding; page is set by findings kept across a scroll.
+export type Finding = { kind: FindingKind; sev: Severity; el: Element; box: Box; page?: Box; cause: CauseRef; metric?: number; note?: string }
 
+// A mark's box is in page coordinates, so the overlay lands on the element wherever the page scrolled since.
 export type Mark = { key: string; box: Box; sev: Severity }
 
 export const SEVERITY_RANK: Record<Severity, number> = { critical: 0, major: 1, warning: 2 }
@@ -65,7 +67,7 @@ export const groupFindings = (findings: readonly Finding[]) => {
 
     add(known, finding)
     pending.set(key, known)
-    marks.push({ key, box: finding.box, sev: finding.sev })
+    marks.push({ key, box: finding.page ?? toPage(finding.box), sev: finding.sev })
   }
 
   const groups = [...pending].map(([key, value]) => toGroup(key, value))

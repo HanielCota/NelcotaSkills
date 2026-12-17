@@ -13,7 +13,11 @@ const CRITICAL = '[role="alert"], [role="status"], [aria-live]:not([aria-live="o
 
 const isClipping = (value: string) => value === 'hidden' || value === 'clip'
 
-const clips = (style: CSSStyleDeclaration) => style.overflowX !== 'visible' || style.overflowY !== 'visible'
+// Overflow does not apply to inline boxes, whatever the computed value says, and display: contents has no box:
+// their client size is 0, so measuring them as clips would cut every letter.
+const hasOwnBox = (style: CSSStyleDeclaration) => style.display !== 'inline' && style.display !== 'contents'
+
+export const clips = (style: CSSStyleDeclaration) => hasOwnBox(style) && (style.overflowX !== 'visible' || style.overflowY !== 'visible')
 
 export const isCritical = (el: Element) => MONEY.test(el.textContent) || el.closest(CRITICAL) !== null
 
@@ -77,7 +81,7 @@ const blockFinding = (el: Element, style: CSSStyleDeclaration, metric: number): 
   return { kind: 'clipped-text', sev: 'major', el, box: elementBox(el), cause, metric }
 }
 
-const isRoot = (el: Element) => el === document.body || el === document.documentElement
+export const isRoot = (el: Element) => el === document.body || el === document.documentElement
 
 const isAudited = (model: PageModel, el: Element, style: CSSStyleDeclaration) => !isRoot(el) && model.visible.has(el) && !isVisuallyHidden(el, style)
 

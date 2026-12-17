@@ -52,6 +52,24 @@ const launched = async (plan: Plan): Promise<Result<Opened>> => {
   return ok({ target, url: null, stop: () => Promise.resolve(browser.close()) })
 }
 
+const isWebPage = (target: Target) => /^(?:https?|file):/i.test(target.url)
+
+// The tab whose URL the audit repeats: the one --tab names, none when a URL was given, else the first open web page.
+const sourceTab = async (plan: Plan, http: string): Promise<Result<Target | null>> => {
+  if (plan.tab !== null) {
+    const named = pickTarget(await listTargets(http), plan.tab, null)
+
+    return named === null ? fail(`no tab whose URL contains "${plan.tab}"`) : ok(named)
+  }
+
+  if (plan.target !== null || plan.local !== null) return ok(null)
+
+
+  const first = pickTarget((await listTargets(http)).filter(isWebPage), null, null)
+
+  return first === null ? fail('no open tab to audit: give a URL, or --tab <text> naming the tab') : ok(first)
+}
+
 // The user's tab is never driven: the audit opens its own tab, which shares the profile's cookies.
 const attached = async (plan: Plan, http: string): Promise<Result<Opened>> => {
   const reachable = await fetch(`${http}/json/version`).then((response) => response.ok, () => false)
@@ -59,9 +77,9 @@ const attached = async (plan: Plan, http: string): Promise<Result<Opened>> => {
   if (!reachable) return fail(`nothing answers at ${http}: start Chrome with --remote-debugging-port=9222 and its own --user-data-dir`)
 
 
-  const source = plan.tab === null ? null : pickTarget(await listTargets(http), plan.tab, null)
+  const source = await sourceTab(plan, http)
 
-  if (plan.tab !== null && source === null) return fail(`no tab whose URL contains "${plan.tab}"`)
+  if (!source.ok) return fail(source.error)
 
 
   const target = await openTab(http)
@@ -69,7 +87,7 @@ const attached = async (plan: Plan, http: string): Promise<Result<Opened>> => {
   if (target === null) return fail(`${http} did not open a new tab (PUT /json/new)`)
 
 
-  return ok({ target, url: source?.url ?? null, stop: () => closeTab(http, target) })
+  return ok({ target, url: source.value?.url ?? null, stop: () => closeTab(http, target) })
 }
 
 const targetUrl = async (plan: Plan, opened: Opened) => {

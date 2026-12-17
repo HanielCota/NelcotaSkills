@@ -80,6 +80,12 @@ test('the token behind a side comes from its slot in the shorthand', () => {
   expect(tokenOf({ name: 'border-left', value: '3px solid var(--accent)' }, 'border-left-width')).toBeNull()
 })
 
+test('column-gap reads the second value of gap, and mixed shorthands give no width token', () => {
+  expect(tokenOf({ name: 'gap', value: 'var(--space-4) var(--space-2)' }, 'column-gap')).toBe('--space-2')
+  expect(tokenOf({ name: 'border-inline-start', value: '3px solid var(--accent)' }, 'border-left-width')).toBeNull()
+  expect(tokenOf({ name: 'padding-inline-start', value: 'var(--space-3)' }, 'padding-left')).toBe('--space-3')
+})
+
 test('values split on spaces but keep functions whole', () => {
   expect(splitValues('calc(var(--spacing) * 3)  8px')).toEqual(['calc(var(--spacing) * 3)', '8px'])
   expect(splitValues('10px var(--space-4)')).toEqual(['10px', 'var(--space-4)'])

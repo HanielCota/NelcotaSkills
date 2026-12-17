@@ -70,3 +70,19 @@ test('unknown breakpoint or scenario names are errors', () => {
   expect(planFor(['--breakpoint', 'tablet'])).toEqual({ ok: false, error: 'unknown breakpoint "tablet"' })
   expect(planFor(['--scenario', 'nope'])).toEqual({ ok: false, error: 'unknown scenario "nope"' })
 })
+
+test('a size the browser cannot take is refused', () => {
+  expect(errorOf({ breakpoints: { phone: '0x0' } })).toContain('breakpoints.phone')
+  expect(errorOf({ breakpoints: { phone: 390.5 } })).toContain('breakpoints.phone')
+  expect(errorOf({ breakpoints: { phone: { width: -390, height: 844 } } })).toContain('breakpoints.phone')
+
+  const viewport = planFor(['--viewport', '0x900'])
+
+  expect(viewport.ok ? null : viewport.error).toContain('--viewport')
+})
+
+test('thresholds must be finite and keep their order', () => {
+  expect(errorOf({ thresholds: { window: Number.POSITIVE_INFINITY } })).toContain('thresholds.window')
+  expect(planFor(['--window', '0'])).toEqual({ ok: false, error: 'window (0px) must be larger than subpixel (0.75px)' })
+  expect(planFor(['--miss', '0.5'])).toEqual({ ok: false, error: 'miss (0.5px) must be at least subpixel (0.75px)' })
+})
