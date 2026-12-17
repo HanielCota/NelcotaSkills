@@ -10,7 +10,13 @@ import { typedLength } from '../showcase.service'
  * is interactive, the full text shows at once. `replay` restarts the typing.
  */
 export const useTypewriter = (text: string) => {
-  const { ref, inView: isInView } = useInView({ threshold: 0.4, triggerOnce: true })
+  // A share-of-element threshold never fires for an answer taller than the screen, so the typing
+  // starts once the top of the block is a fifth of the screen up from the bottom edge.
+  const { ref, inView: isInView } = useInView({
+    threshold: 0,
+    rootMargin: '0px 0px -20% 0px',
+    triggerOnce: true,
+  })
   const isReduced = useReducedMotion()
   const [run, setRun] = useState(0)
   const [typed, setTyped] = useState(0)

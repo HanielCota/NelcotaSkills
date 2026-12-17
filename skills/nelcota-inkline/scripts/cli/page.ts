@@ -178,16 +178,39 @@ const screenshotWith = (cdp: Cdp, evaluate: Page['evaluate']) => async (path: st
 
 const HTTP_ERROR = 400
 
+// The HTTP status of a document response of the top frame: an iframe's document must not stand for the page.
+// undefined when the event is another response; null when the document has no status (file://, about:).
+export const mainDocumentStatus = (params: unknown, mainFrame: string): number | null | undefined => {
+  const response = isRecord(params) ? params['response'] : undefined
+
+  if (!isRecord(params) || params['type'] !== 'Document' || params['frameId'] !== mainFrame || !isRecord(response)) return undefined
+
+
+  return typeof response['status'] === 'number' && response['status'] > 0 ? response['status'] : null
+}
+
+const mainFrameOf = async (cdp: Cdp) => {
+  const tree = await cdp.send('Page.getFrameTree')
+  const frameTree = isRecord(tree) ? tree['frameTree'] : undefined
+  const frame = isRecord(frameTree) ? frameTree['frame'] : undefined
+  const id = isRecord(frame) ? frame['id'] : undefined
+
+  if (typeof id !== 'string') throw new Error('Page.getFrameTree returned no main frame')
+
+
+  return id
+}
+
 // The status of the latest main document response; file:// and about: pages have none.
-const watchDocumentStatus = (cdp: Cdp) => {
+const watchDocumentStatus = (cdp: Cdp, mainFrame: string) => {
   const status: { last: number | null } = { last: null }
 
   cdp.on('Network.responseReceived', (params) => {
-    const response = isRecord(params) ? params['response'] : undefined
+    const code = mainDocumentStatus(params, mainFrame)
 
-    if (!isRecord(params) || params['type'] !== 'Document' || !isRecord(response)) return
+    if (code === undefined) return
 
-    status.last = typeof response['status'] === 'number' && response['status'] > 0 ? response['status'] : null
+    status.last = code
   })
 
   return {
@@ -245,7 +268,7 @@ export const openPage = async (cdp: Cdp): Promise<Page> => {
   const evaluate = evaluateWith(cdp)
   const act = actWith(cdp, evaluate)
   const { settle, unsettle } = settlerOf(evaluate)
-  const status = watchDocumentStatus(cdp)
+  const status = watchDocumentStatus(cdp, await mainFrameOf(cdp))
 
   const navigate = async (url: string) => {
     const loaded = cdp.once('Page.loadEventFired', NAVIGATION_TIMEOUT)

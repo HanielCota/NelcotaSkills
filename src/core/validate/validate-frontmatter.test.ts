@@ -24,6 +24,13 @@ test('each missing field gets a clear message', () => {
   })
 })
 
+test('a field left without a value is reported as missing', () => {
+  expect(skill('name:\ndescription: d')).toEqual({
+    ok: false,
+    issues: [{ path: 'SKILL.md', message: 'name is required' }],
+  })
+})
+
 test('a file without frontmatter or with an empty one fails', () => {
   expect(validateFrontmatter('SKILL.md', '# Title', skillFrontmatterSchema)).toEqual({
     ok: false,

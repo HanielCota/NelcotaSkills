@@ -56,7 +56,19 @@ const toRgba = (text: string): Rgba | null => {
 
 type Backdrop = { color: Rgba; review: boolean }
 
-const canvasColor = () => (getComputedStyle(document.documentElement).colorScheme.split(' ').includes('dark') ? { ...BLACK } : { ...WHITE })
+// "dark" alone paints a dark canvas; "light dark" follows the user's preference.
+const isDarkCanvas = () => {
+  const schemes = getComputedStyle(document.documentElement).colorScheme.split(' ')
+
+  if (!schemes.includes('dark')) return false
+
+  if (!schemes.includes('light')) return true
+
+
+  return matchMedia('(prefers-color-scheme: dark)').matches
+}
+
+const canvasColor = () => (isDarkCanvas() ? { ...BLACK } : { ...WHITE })
 
 // Climbs shared by every text of one measurement: siblings reuse their parents' backdrop and opacity.
 type Climbs = { model: PageModel; canvas: Rgba; backdrops: Map<Element, Climbed<Backdrop>>; opacities: Map<Element, Climbed<number>> }

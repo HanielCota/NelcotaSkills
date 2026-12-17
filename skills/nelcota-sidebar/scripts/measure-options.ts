@@ -109,7 +109,14 @@ export const readSelectorFile = (file: string | null, read: (path: string) => st
 
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return { selectors: null, error: `--selectors: ${file} is not a JSON object` }
 
-  return { selectors: Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === 'string')), error: null }
+  const pairs = Object.entries(parsed)
+    .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+    .map(([key, selector]) => [key, selector.trim()] as const)
+  const empty = pairs.find(([, selector]) => selector === '')
+
+  if (empty !== undefined) return { selectors: null, error: `--selectors: "${empty[0]}" in ${file} needs a selector` }
+
+  return { selectors: Object.fromEntries(pairs), error: null }
 }
 
 // Every --set must be key=selector; a missing "=" would otherwise cut the key short.
@@ -125,11 +132,18 @@ const readPairs = (flags: Flags) => {
   return pairs.filter((pair) => pair !== null)
 }
 
+// An empty selector would make querySelectorAll('') throw in the page, far from the flag that caused it.
+const findEmptyPair = (pairs: (readonly [string, string])[]) => pairs.find(([, selector]) => selector === '') ?? null
+
 const readSelectors = (flags: Flags): Selectors => {
   const pairs = readPairs(flags)
   const file = readSelectorFile(flagValue(flags, 'selectors'))
 
   if (pairs === null) return { selectors: null, error: '--set takes <key>=<selector>, e.g. --set "icons=.nav-item > svg"' }
+
+  const empty = findEmptyPair(pairs)
+
+  if (empty !== null) return { selectors: null, error: `--set ${empty[0]}= needs a selector after "="` }
 
   if (file.selectors === null) return file
 
@@ -147,7 +161,12 @@ export const readViewport = (value: string | null) => {
 
   if (match === null) return null
 
-  return { width: Number(match[1]), height: Number(match[2]) }
+  const size = { width: Number(match[1]), height: Number(match[2]) }
+
+  // The browser treats a size of 0 as "no override": the run would measure some other width.
+  if (size.width <= 0 || size.height <= 0) return null
+
+  return size
 }
 
 // A file becomes a file:// URL; "localhost:5173" gets the http:// it was missing.

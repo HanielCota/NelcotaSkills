@@ -13,9 +13,11 @@ export const separate = (context: Context, left: ESTree.Node, right: ESTree.Node
   }
 
   const { text } = context.sourceCode
+  const gapText = text.slice(left.range[1], right.range[0])
 
-  // Object properties keep their comma between them; anything else means a comment.
-  const between = text.slice(left.range[1], right.range[0]).trim()
+  // A comment at the end of the left node's own line explains that line; only one on a line of
+  // its own separates the groups. Object properties keep their comma between them.
+  const between = (gap === 1 ? gapText.slice(gapText.indexOf('\n') + 1) : gapText).trim()
 
   if (between.length > 0 && between !== ',') {
     return

@@ -117,7 +117,8 @@ const visitElement = (model: PageModel, visit: Visit, selector: string): Visit[]
 export const readPage = (ignore: readonly string[]): PageModel => {
   const model: PageModel = { elements: [], visible: new Set(), visibleList: [], styles: new Map(), texts: [], capped: false, rects: new Map(), selections: new Map(), heights: new Map() }
   const selector = ignoreSelector(ignore)
-  const stack: Visit[] = [{ el: document.body, painted: true }]
+  // An SVG or XML document has no body: its root element holds what renders.
+  const stack: Visit[] = [{ el: document.querySelector('body') ?? document.documentElement, painted: true }]
 
   for (let visit = stack.pop(); visit !== undefined; visit = stack.pop()) {
     if (model.elements.length >= ELEMENT_LIMIT) {

@@ -95,7 +95,10 @@ const SIDE_INDEX: Record<string, number[]> = {
   bottom: [0, 0, 2, 2],
   left: [0, 1, 1, 3],
 }
-const BOX_SHORTHANDS = new Set(['padding', 'margin', 'inset', 'gap'])
+const BOX_SHORTHANDS = new Set(['padding', 'margin', 'inset'])
+
+// Shorthands that mix a width with a style and a colour: a var() in them may be the colour, never trusted as the width.
+const MIXED_SHORTHANDS = new Set(['border', 'border-left', 'border-right', 'border-inline', 'border-inline-start', 'border-inline-end', 'font'])
 
 // Space-separated values, keeping functions whole: "calc(var(--spacing) * 3) 8px" is two values.
 const depthOf = (part: string) => (part.match(/\(/g) ?? []).length - (part.match(/\)/g) ?? []).length
@@ -121,22 +124,31 @@ const INLINE_SHORTHANDS = new Set(['padding-inline', 'margin-inline'])
 // The variable behind the culprit's side: from the longhand itself, or from its slot in padding/margin/inset/gap.
 const isWholeValue = (name: string, prop: string) => name === prop || name.endsWith('-start') || name.endsWith('-end')
 
-const slotOf = (name: string, side: string, count: number) => {
-  if (INLINE_SHORTHANDS.has(name)) return side === 'right' && count > 1 ? 1 : 0
+const sideOf = (prop: string) => /-(top|right|bottom|left)(?:-|$)/.exec(prop)?.[1] ?? 'top'
+
+// The second value of a two-value shorthand, when the culprit is its second part.
+const secondWhen = (isSecond: boolean, count: number) => (isSecond && count > 1 ? 1 : 0)
+
+// gap is "row column": column-gap is its second value when there are two.
+const slotOf = (name: string, prop: string, count: number) => {
+  if (name === 'gap') return secondWhen(prop === 'column-gap', count)
+
+  if (INLINE_SHORTHANDS.has(name)) return secondWhen(sideOf(prop) === 'right', count)
 
   if (!BOX_SHORTHANDS.has(name)) return null
 
 
-  return SIDE_INDEX[side]?.[count - 1] ?? 0
+  return SIDE_INDEX[sideOf(prop)]?.[count - 1] ?? 0
 }
 
 const valueFor = (declaration: Declaration, prop: string) => {
+  if (MIXED_SHORTHANDS.has(declaration.name) && declaration.name !== prop) return null
+
   if (isWholeValue(declaration.name, prop)) return declaration.value
 
 
-  const side = /-(top|right|bottom|left)(?:-|$)/.exec(prop)?.[1] ?? 'top'
   const values = splitValues(declaration.value)
-  const slot = slotOf(declaration.name, side, values.length)
+  const slot = slotOf(declaration.name, prop, values.length)
 
   return slot === null ? null : (values[slot] ?? null)
 }

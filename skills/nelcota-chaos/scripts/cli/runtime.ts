@@ -13,13 +13,23 @@ const MAX_TEXT = 160
 
 const firstLine = (text: string) => (text.split('\n')[0] ?? '').trim().slice(0, MAX_TEXT)
 
+// A RemoteObject as console.log would print it: strings as they are, numbers, booleans and null too
+// (console.error(404) is "404"), objects and NaN by their description.
 const describeValue = (value: unknown) => {
   if (!isRecord(value)) return ''
 
 
-  const text = value['value'] ?? value['description']
+  const raw = value['value']
+  const description = value['description']
 
-  return typeof text === 'string' ? text : ''
+  if (typeof raw === 'string') return raw
+
+  if (typeof description === 'string') return description
+
+  if (typeof raw === 'number' || typeof raw === 'boolean' || raw === null) return String(raw)
+
+
+  return value['type'] === 'undefined' ? 'undefined' : ''
 }
 
 const exceptionText = (params: unknown) => {

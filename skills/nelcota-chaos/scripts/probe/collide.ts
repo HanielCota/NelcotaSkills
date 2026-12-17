@@ -3,6 +3,7 @@
 // sticky and fixed bars, decorative layers and anything in the top layer.
 
 import { escapeCause, layoutCause, spillCause, type CauseRef } from './cause.ts'
+import { clips, isRoot } from './clip.ts'
 import { elementBox, heightOf, intersectionOf, paddingBox, TOLERANCE, unionOf, widthOf } from './geometry.ts'
 import type { Finding } from './group.ts'
 import { foldDown, pushTo } from './memo.ts'
@@ -20,12 +21,12 @@ const MAX_FINDINGS = 40
 
 const UNCLIPPED: Box = { l: -Infinity, t: -Infinity, r: Infinity, b: Infinity }
 
-const hidesOverflow = (style: CSSStyleDeclaration) => style.overflowX !== 'visible' || style.overflowY !== 'visible'
-
 // What the overflow clips of the element and its ancestors leave visible; null when they hide it all. Siblings
-// share their ancestors' answer: each element is folded once.
+// share their ancestors' answer: each element is folded once. body and html add nothing, like the clipping check:
+// overflow there clips the viewport, and html's client box is only the first screen, so it would drop everything
+// below the fold.
 const areaStep = (model: PageModel) => (el: Element, above: Box | null) => {
-  if (above === null || !hidesOverflow(styleOf(model, el))) return above
+  if (above === null || isRoot(el) || !clips(styleOf(model, el))) return above
 
 
   return intersectionOf(above, paddingBox(el))

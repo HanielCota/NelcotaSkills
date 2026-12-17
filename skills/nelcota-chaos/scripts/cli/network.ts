@@ -41,6 +41,8 @@ type Paused = {
   method: string
   postData: string | undefined
   resourceType: string
+  // Paused after the response arrived: a status, or the network error that replaced one.
+  isResponse: boolean
   status: number | null
   headers: Header[]
 }
@@ -61,6 +63,7 @@ const readPaused = (params: unknown): Paused | null => {
     method: String(request['method']),
     postData: typeof request['postData'] === 'string' ? request['postData'] : undefined,
     resourceType: String(params['resourceType']),
+    isResponse: 'responseStatusCode' in params || 'responseErrorReason' in params,
     status: typeof params['responseStatusCode'] === 'number' ? params['responseStatusCode'] : null,
     headers: readHeaders(params['responseHeaders']),
   }
@@ -182,7 +185,7 @@ export const installNetwork = async (cdp: Cdp, options: { seed: number; allowWri
 
     if (paused === null) return
 
-    const handle = paused.status === null ? onRequest(cdp, paused, state) : onResponse(cdp, paused, state)
+    const handle = paused.isResponse ? onResponse(cdp, paused, state) : onRequest(cdp, paused, state)
 
     // A request the page cancelled meanwhile cannot be answered; that is not an error of the audit.
     handle.catch(() => cdp.send('Fetch.continueRequest', { requestId: paused.requestId }).catch(() => undefined))

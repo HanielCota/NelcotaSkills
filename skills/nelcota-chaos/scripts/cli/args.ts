@@ -91,10 +91,11 @@ const applyChoice = (flags: Flags, name: string, value: string): Result<Flags> =
   return fail(`--fail-on is critical, major, warning or none, got "${value}"`)
 }
 
+// Digits only: Number('') and Number(' ') are 0, and Number('1e3') or '0x10' would pass for a seed nobody typed.
 const applySeed = (flags: Flags, value: string): Result<Flags> => {
-  const seed = Number(value)
+  const seed = /^\d+$/.test(value.trim()) ? Number(value) : Number.NaN
 
-  return Number.isInteger(seed) && seed >= 0 ? ok({ ...flags, seed }) : fail(`--seed needs a whole number, got "${value}"`)
+  return Number.isSafeInteger(seed) ? ok({ ...flags, seed }) : fail(`--seed needs a whole number, got "${value}"`)
 }
 
 const LISTS: Record<string, 'scenarios' | 'viewports' | 'routes'> = { scenarios: 'scenarios', viewports: 'viewports', routes: 'routes' }

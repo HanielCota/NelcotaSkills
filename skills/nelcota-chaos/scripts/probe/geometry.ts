@@ -11,6 +11,9 @@ export const boxOf = (rect: DOMRect): Box => ({ l: rect.left, t: rect.top, r: re
 
 export const elementBox = (el: Element) => boxOf(el.getBoundingClientRect())
 
+// A viewport box in page coordinates: it stays right however far the page scrolls before the overlay is drawn.
+export const toPage = (box: Box): Box => ({ l: box.l + window.scrollX, t: box.t + window.scrollY, r: box.r + window.scrollX, b: box.b + window.scrollY })
+
 export const widthOf = (box: Box) => box.r - box.l
 
 export const heightOf = (box: Box) => box.b - box.t

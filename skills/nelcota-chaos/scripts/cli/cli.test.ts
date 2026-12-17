@@ -2,16 +2,19 @@
 // mode, merging runs into groups, exit codes, bounded concurrency and the in-page snippet.
 
 import { expect, test } from 'bun:test'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { Script } from 'node:vm'
 
 import type { RawGroup } from '../probe/types.ts'
 import { parseArgs } from './args.ts'
-import { compareReports, exitCodeOfComparison } from './compare.ts'
+import { compareReports, exitCodeOfComparison, readReport } from './compare.ts'
 import { parseConfig } from './config.ts'
 import { buildReport, createRegistry } from './merge.ts'
 import { patternsFor } from './network.ts'
 import { parseViewport, resolvePlan, viewportName } from './plan.ts'
-import { exitCodeOf, toText, type Report, type RunResult } from './report.ts'
+import { exitCodeOf, isReport, toText, type Report, type RunResult } from './report.ts'
 import { forEachLimited } from './rules.ts'
 import { runtimeGroups } from './runtime.ts'
 import { executionOrder, expandScenarios, SCENARIOS } from './scenarios.ts'
@@ -37,6 +40,15 @@ const parsesFlags = () => {
   expect(parseArgs(['launch']).ok).toBe(false)
 }
 
+const seedIsDigitsOnly = () => {
+  expect(flagsOf('--seed=0').flags.seed).toBe(0)
+  expect(parseArgs(['audit', '--seed=']).ok).toBe(false)
+  expect(parseArgs(['audit', '--seed', ' ']).ok).toBe(false)
+  expect(parseArgs(['audit', '--seed=1e3']).ok).toBe(false)
+  expect(parseArgs(['audit', '--seed=-1']).ok).toBe(false)
+  expect(parseArgs(['audit', '--seed=99999999999999999999']).ok).toBe(false)
+}
+
 const validatesConfig = () => {
   const config = parseConfig({ $schema: './x.json', url: 'http://localhost:5173', viewports: [1280, '375x812'], clicks: ['#save'], steps: [{ click: '#menu' }, { wait: 300 }] }, '/app')
 
@@ -57,6 +69,11 @@ const plansViewports = () => {
   expect(parseViewport('375')).toEqual({ ok: true, value: { width: 375, height: 740 } })
   expect(parseViewport('1280x720')).toEqual({ ok: true, value: { width: 1280, height: 720 } })
   expect(parseViewport('wide').ok).toBe(false)
+  expect(parseViewport('4096x4096').ok).toBe(true)
+  expect(parseViewport('1280x0').ok).toBe(false)
+  expect(parseViewport('1280x150').ok).toBe(false)
+  expect(parseViewport('1280x5000').ok).toBe(false)
+  expect(parseViewport('5000').ok).toBe(false)
   expect(viewportName({ width: 1280, height: 800 })).toBe('1280')
   expect(viewportName({ width: 1280, height: 720 })).toBe('1280x720')
 }
@@ -96,6 +113,17 @@ const mergesRunsByCause = () => {
   expect(toText(report)).toContain('G2 critical page-overflow · new under chaos')
 }
 
+const failedBaselineMarksNothingNew = () => {
+  const strings = run('strings@375', 'strings', [group('b', 'major')])
+  const errored = reportOf([{ ...run('baseline@375', 'baseline', []), error: 'net::ERR_CONNECTION_REFUSED' }, strings])
+  const skipped = reportOf([{ ...run('baseline@375', 'baseline', []), skipped: 'the page made no data requests' }, strings])
+  const missing = reportOf([strings])
+
+  expect(errored.groups[0]?.new).toBeUndefined()
+  expect(skipped.groups[0]?.new).toBeUndefined()
+  expect(missing.groups[0]?.new).toBeUndefined()
+}
+
 const exitCodesFollowFailOn = () => {
   const report = reportOf([run('baseline@375', 'baseline', [group('a', 'major')])])
   const broken = reportOf([{ ...run('baseline@375', 'baseline', []), error: 'net::ERR_CONNECTION_REFUSED' }])
@@ -116,6 +144,24 @@ const compareFlagsRegressions = () => {
   expect(compareReports(before, fixed).fixed).toBe(1)
   expect(compareReports(before, regressed).added.map((item) => item.key)).toEqual(['c'])
   expect(exitCodeOfComparison(compareReports(before, regressed))).toBe(1)
+}
+
+const reportJsonIsValidated = () => {
+  const report = reportOf([run('baseline@375', 'baseline', [group('a', 'major')])])
+  const [firstRun] = report.runs
+  const dir = mkdtempSync(join(tmpdir(), 'chaos-report-'))
+
+  expect(isReport(report)).toBe(true)
+  expect(isReport({ ...report, sum: { critical: 0 } })).toBe(false)
+  expect(isReport({ ...report, runs: [{ ...firstRun, sum: null }] })).toBe(false)
+  expect(isReport({ ...report, groups: [{ id: 'G1' }] })).toBe(false)
+  expect(isReport({ ...report, plan: { ...report.plan, viewports: '375' } })).toBe(false)
+
+  writeFileSync(join(dir, 'report.json'), '{"v":1,"tool":"nelcota-')
+  expect(readReport(dir).ok).toBe(false)
+
+  writeFileSync(join(dir, 'report.json'), JSON.stringify(report))
+  expect(readReport(dir).ok).toBe(true)
 }
 
 const runtimeErrorsGroupAcrossRuns = () => {
@@ -179,6 +225,8 @@ const snippetCompiles = () => {
 
 test('flags parse into the plan, bad flags fail', parsesFlags)
 
+test('--seed takes digits only: empty, blank or exponent values fail', seedIsDigitsOnly)
+
 test('the config is validated key by key', validatesConfig)
 
 test('groups expand to scenarios with the baseline first; double-click needs clicks', plansScenarios)
@@ -189,9 +237,13 @@ test('flags win over the config, which wins over the report repeated with --agai
 
 test('runs merge into one group per root cause, with the worst severity', mergesRunsByCause)
 
+test('without a measured baseline nothing is marked new under chaos', failedBaselineMarksNothingNew)
+
 test('exit code 1 at --fail-on or worse, 3 when a run fails', exitCodesFollowFailOn)
 
 test('compare fails on new critical or major groups, not on new warnings', compareFlagsRegressions)
+
+test('a corrupt or partial report.json is refused, not parsed into a crash', reportJsonIsValidated)
 
 test('runtime errors group by message with numbers stripped', runtimeErrorsGroupAcrossRuns)
 

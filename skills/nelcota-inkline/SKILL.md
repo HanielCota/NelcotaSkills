@@ -13,6 +13,7 @@ description: >-
   they never say "alignment". Works on local files, dev servers and logged-in
   apps through an open Chrome tab. Not for color, contrast, copy or layout
   redesigns. Ends with the count of misses before and after, and screenshots.
+license: MIT
 ---
 
 # Nelcota Inkline

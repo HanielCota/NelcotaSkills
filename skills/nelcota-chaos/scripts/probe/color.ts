@@ -62,12 +62,16 @@ const channel = (value: number) => {
 
 export const luminance = (color: Rgba) => 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b)
 
+// Float noise in the luminance math can land a hair under an exact threshold (2.9999999999 for 3).
+const RATIO_EPSILON = 1e-6
+
 // Floored to two decimals, like the checkers people compare with: 4.499 fails 4.5.
+export const floorRatio = (ratio: number) => Math.floor(ratio * 100 + RATIO_EPSILON) / 100
+
 export const contrastRatio = (a: Rgba, b: Rgba) => {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-  const ratio = ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05)
 
-  return Math.floor(ratio * 100) / 100
+  return floorRatio(((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05))
 }
 
 export const requiredRatio = (fontSize: number, fontWeight: number) => {

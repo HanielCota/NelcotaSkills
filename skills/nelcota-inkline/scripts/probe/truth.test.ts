@@ -49,3 +49,8 @@ test('deviations are ignored below the subpixel limit, warned below the miss lim
   expect(classify(-2, 0.75, 2)).toBe('miss')
   expect(classify(3, 0.75, 2)).toBe('miss')
 })
+
+test('a delta that was not measured gets no verdict', () => {
+  expect(classify(Number.NaN, 0.75, 2)).toBeNull()
+  expect(classify(Number.POSITIVE_INFINITY, 0.75, 2)).toBeNull()
+})
