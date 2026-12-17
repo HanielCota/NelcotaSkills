@@ -8,7 +8,8 @@ import { cases, handler, valid, validServer } from './rule-cases.ts'
 // Each rule of the plugin runs alone on the samples of rule-cases.ts, without the project config.
 // check-rules.ts still lints the same samples through oxlint.config.ts, overrides included.
 RuleTester.describe = describe
-RuleTester.it = it
+// Setting `it` makes RuleTester read `it.only`, which Bun refuses when CI is set. No case uses only.
+RuleTester.it = (text, fn) => it(text, fn)
 
 type Lang = 'ts' | 'tsx'
 

@@ -1,8 +1,15 @@
 import { expect, test } from 'bun:test'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import { readOptions, readSelectorFile, readViewport, readWait, toUrl, type Files } from './measure-options.ts'
 
-const files: Files = { isFile: (path) => path.endsWith('.html'), absolute: (path) => `D:/app/${path}` }
+// An absolute folder on any system: D:/app only is one on Windows, so CI on Linux needs its own.
+const APP_DIR = resolve('/app')
+
+const PAGE_URL = pathToFileURL(resolve(APP_DIR, 'page.html')).href
+
+const files: Files = { isFile: (path) => path.endsWith('.html'), absolute: (path) => resolve(APP_DIR, path) }
 
 const read = (args: string[]) => readOptions(args, files)
 
@@ -36,7 +43,7 @@ test('a flag that takes a value refuses a missing one', () => {
 test('switches take no value, so the next argument stays the page', () => {
   const { options } = read(['--rtl', 'page.html', '--no-persist', '--no-mobile', '--map'])
 
-  expect(options).toMatchObject({ url: 'file:///D:/app/page.html', isRtl: true, isMap: true, shouldPersist: false, hasMobile: false })
+  expect(options).toMatchObject({ url: PAGE_URL, isRtl: true, isMap: true, shouldPersist: false, hasMobile: false })
 })
 
 test('repeated columns and selector overrides are all kept', () => {
@@ -79,7 +86,7 @@ test('a bad viewport or wait is refused', () => {
 })
 
 test('a file becomes a file URL and a bare host gets http', () => {
-  expect(toUrl('page.html', files)).toBe('file:///D:/app/page.html')
+  expect(toUrl('page.html', files)).toBe(PAGE_URL)
   expect(toUrl('localhost:5173/inbox', files)).toBe('http://localhost:5173/inbox')
   expect(toUrl('https://example.com', files)).toBe('https://example.com')
 })
