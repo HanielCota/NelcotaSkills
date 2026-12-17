@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Oxlint and Oxfmt load their TypeScript configs through Node.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.0'
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: Verify the runtime and install dependencies
+        run: |
+          bun -e "if (Bun.version !== (await Bun.file('package.json').json()).engines.bun) process.exit(1)"
+          bun ci
+      - run: bun audit
+      - run: bun run check
+      - name: Verify formatting is stable
+        run: |
+          bun run fmt
+          git diff --exit-code
+      - run: bun run build
+      - name: Verify the generated route tree and the static output
+        run: |
+          git diff --exit-code -- src/routeTree.gen.ts
+          test -s dist/client/index.html
+          test -s dist/client/404/index.html
+          test -d dist/client/assets
+      - name: Test the production image
+        run: |
+          docker build -f infra/Dockerfile -t nelcota-skills:ci .
+          id="$(docker run --detach --publish 127.0.0.1:8080:80 nelcota-skills:ci)"
+          trap 'docker rm -f "$id"' EXIT
+          deadline=$((SECONDS + 60))
+          until [ "$(docker inspect --format='{{.State.Health.Status}}' "$id")" = healthy ]; do
+            if (( SECONDS >= deadline )); then exit 1; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8080/ > /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/nao-existe)" = 404
+          curl -fsSI http://127.0.0.1:8080/ | grep -qi '^cache-control: no-cache'

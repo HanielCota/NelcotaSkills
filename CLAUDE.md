@@ -17,7 +17,8 @@ O site é gerado de forma **estática** (prerender de todas as rotas no build) e
 - **Toolchain Oxc** para tudo que ela cobre:
   - **Oxlint** para lint, com regras type-aware e plugins de React (`oxlint.config.ts`)
   - **Oxfmt** para formatação, ordenação de imports e de classes Tailwind (`oxfmt.config.ts`)
-- **Vitest** + Testing Library para testes
+- **Bun Test** + Testing Library (DOM do happy-dom) para testes
+- Tooling de qualidade herdado da NelcotaEnterprise em `tools/`: plugin próprio do Oxlint (`tools/quality`), verificador de estrutura + Knip (`tools/structure`), classes canônicas do Tailwind (`tools/tailwind`), React Doctor e typecheck com **tsrs** e **tsc** nos três perfis do TypeScript
 - **nginx** servindo o build em produção
 
 Use sempre `bun` / `bunx`. Nunca use npm, pnpm ou yarn, nem crie outro lockfile além do `bun.lock`.
@@ -33,7 +34,8 @@ Este projeto usa **a versão mais recente de tudo**, não LTS.
 - Ao instalar ou atualizar, use sempre a última versão estável publicada (`bun add <pacote>@latest`). Nunca escolha uma versão mais antiga por "segurança".
 - Antes de adicionar uma dependência ou escrever config, **confira a versão atual e a documentação atual** dela. Não confie em memória: APIs e nomes de opções mudam.
 - Node: versão **Current** mais recente (não LTS), também na máquina e no CI.
-- Imagens Docker: tags da versão mais recente (`oven/bun:latest`, `nginx:mainline-alpine`).
+- Imagens Docker: `nginx:mainline-alpine` e, no build, `oven/bun` na mesma versão de `engines.bun` do `package.json` (o Renovate sobe as duas juntas).
+- Patches de tipos de dependências ficam em `patches/` (necessários com `skipLibCheck: false`). Ao atualizar, confira se ainda se aplicam.
 - `bun.lock` versionado, para o build ser reproduzível entre atualizações.
 - Para atualizar tudo: `bun update --latest`, depois `bun run check` e `bun run build`.
 - Se uma versão nova quebrar algo, corrija o código para a versão nova. Só faça downgrade se for impossível, e explique o motivo.
@@ -44,8 +46,8 @@ Este projeto usa **a versão mais recente de tudo**, não LTS.
 ## Somente TypeScript
 
 - **Nenhum arquivo `.js`, `.jsx`, `.mjs` ou `.cjs`** no repositório. Código é `.ts` ou `.tsx`.
-- Configs em TS: `vite.config.ts`, `oxlint.config.ts`, `oxfmt.config.ts`.
-- JSON só onde a ferramenta exige: `package.json` e `tsconfig.json`.
+- Configs em TS: `vite.config.ts`, `oxlint.config.ts`, `oxfmt.config.ts`, `knip.config.ts`. O plugin do Oxlint também é TS (`tools/quality/quality-plugin.ts`).
+- JSON só onde a ferramenta exige: `package.json`, `tsconfig*.json`, `doctor.config.json`, `renovate.json` e o catálogo de textos `src/shared/i18n/pt-BR.json`.
 - `tsconfig` com `allowJs: false`.
 - Scripts rodam direto com `bun`, sem etapa de compilação.
 
@@ -67,9 +69,7 @@ skills/                       ← só conteúdo, nenhum código
 
 src/
   core/                       ← domínio puro: ler, validar, empacotar skills
-    parse/
-    validate/
-    bundle/
+    parse/  validate/  read/  bundle/  render/  result/  skill/
     __fixtures__/             ← skills de teste (nunca em skills/)
     index.ts
   modules/                    ← funcionalidades do site
@@ -78,9 +78,9 @@ src/
     showcase/                 ← antes/depois, slider, toggle, digitação
     download/                 ← geração e link dos .zip
   shared/
-    ui/                       ← componentes base (button, badge, card)
+    ui/                       ← componentes base (ícone, cabeçalho, HTML confiável)
     motion/                   ← utilitários de animação + reduced motion
-    lib/                      ← helpers puros
+    i18n/                     ← pt-BR.json + t()
   routes/                     ← rotas do TanStack Router, finas
     __root.tsx
     index.tsx
@@ -90,16 +90,20 @@ src/
     global.css
   router.tsx
 
-scripts/
-  validate-skills.ts          ← usado no CI, importa de #core
-  build-bundles.ts            ← gera os .zip antes do build
+tools/
+  skills/                     ← validate-skills.ts e build-bundles.ts (importam de #core)
+  quality/                    ← plugin do Oxlint, testes das regras, typecheck
+  structure/                  ← onde cada arquivo pode ficar
+  tailwind/                   ← classes canônicas do Tailwind
+  testing/                    ← DOM dos testes e servidor estático do preview
 
 public/
 infra/
   Dockerfile
   nginx.conf
 
-vite.config.ts                ← inclui a config do Vitest
+vite.config.ts                ← prerender
+knip.config.ts
 oxlint.config.ts
 oxfmt.config.ts
 tsconfig.json
@@ -110,13 +114,14 @@ bun.lock
 ### Responsabilidades
 
 - `skills/` é só conteúdo. Adicionar uma skill nunca deve exigir mudar código.
-- `src/core` **não conhece React, TanStack nem UI**. É TypeScript puro, testável isolado, usado pelo site e pelo `scripts/`.
+- `src/core` **não conhece React, TanStack nem UI**. É TypeScript puro, testável isolado, usado pelo site e por `tools/skills/`.
 - `src/modules` é organizado **por funcionalidade**, não por tipo de arquivo.
 - `src/routes` não tem lógica. A rota declara o `loader`, chama o módulo e renderiza componentes do módulo.
 
 ### Dados
 
-- Leitura de arquivos acontece **só no servidor/build**, em server functions (`createServerFn`) dentro de `<modulo>.server.ts`, que chamam o `core`.
+- Leitura de arquivos acontece **só no servidor/build**. A server function (`createServerFn` com `.validator(schema)`) fica em `<modulo>.operations.ts` e, dentro do `handler`, faz `import()` dinâmico de `server/<modulo>.server.ts`, que chama o `core`.
+- `SKILLS_DIR=src/core/__fixtures__/valid bun run build` gera o site com as skills de teste, útil enquanto `skills/` está vazia.
 - Como o site é estático, prefira as **static server functions** do TanStack Start, para que os dados sejam resolvidos no build.
 - Rotas carregam dados pelo `loader` e leem com `Route.useLoaderData()`. Nada de `useEffect` para buscar dados.
 - Todas as rotas são prerenderizadas, incluindo `/skills/<name>` para cada skill encontrada.
@@ -133,8 +138,9 @@ routes → modules → core
 - `shared` não importa de `modules`.
 - Um módulo só importa outro pelo `index.ts`.
 - Código `.server.ts` nunca é importado por componente diretamente, só via server function.
+- Código do navegador não importa `node:*`, `bun`, `fflate`, `marked` nem valores de `#core` (só tipos).
 
-Essas regras são garantidas no `oxlint.config.ts` com `no-restricted-imports`.
+Essas regras são garantidas no `oxlint.config.ts` com `no-restricted-imports` e pela regra `quality/server-import`. O `bun run check:structure` confere onde cada arquivo pode ficar.
 
 ### Imports
 
@@ -144,13 +150,14 @@ Use **subpath imports** nativos (campo `imports` do `package.json`), nunca camin
 "imports": {
   "#core": "./src/core/index.ts",
   "#modules/*": "./src/modules/*/index.ts",
-  "#shared/*": "./src/shared/*"
+  "#shared/*": "./src/shared/*/index.ts"
 }
 ```
 
 ```ts
-import { parseSkill } from '#core'
-import { SkillShowcase } from '#modules/showcase'
+import { readSkills } from '#core'
+import { ShowcaseSection } from '#modules/showcase'
+import { t } from '#shared/i18n'
 ```
 
 Import relativo só dentro do próprio módulo.
@@ -173,7 +180,7 @@ Import relativo só dentro do próprio módulo.
 | Constantes globais | SCREAMING_SNAKE_CASE | `MAX_EXAMPLES` |
 | Booleanos | `is`, `has`, `should` | `hasShowcase` |
 
-Sufixos de papel: `.service.ts` (lógica pura), `.server.ts` (server functions), `.schema.ts` (validação), `.types.ts` (tipos), `.test.ts` (teste).
+Sufixos de papel: `.service.ts` (lógica pura), `.operations.ts` (server functions), `server/*.server.ts` (código privado do build), `.schema.ts` (validação), `.types.ts` (tipos), `.test.ts` (teste).
 
 ---
 
@@ -190,7 +197,9 @@ modules/<modulo>/
   <modulo>.schema.ts
   <modulo>.service.ts
   <modulo>.service.test.ts
-  <modulo>.server.ts
+  <modulo>.operations.ts     ← createServerFn
+  server/
+    <modulo>.server.ts      ← lê arquivos, chama o core
   <modulo>.types.ts
   index.ts                  ← API pública do módulo
 ```
@@ -210,6 +219,9 @@ modules/<modulo>/
 - **Early return** para todo caso inválido ou vazio, no topo da função ou do componente.
 - **Linha em branco** separando guardas, lógica e retorno.
 - Funções de serviço **não lançam erro em caso esperado**: retornam `null` ou um `Result`. `throw` só para erro realmente inesperado.
+- **Código em inglês** (nomes, comentários, testes, logs). **Texto para o usuário em pt-BR**, sempre do catálogo `src/shared/i18n/pt-BR.json` via `t()`. A regra `quality/no-ui-literals` barra texto solto no JSX.
+- `curly` em modo `multi-line`: guarda de uma linha pode ficar sem chaves; o resto, com chaves.
+- Limites do lint: 300 linhas por arquivo, 50 por função, complexidade 8, aninhamento 3, 4 parâmetros, JSX com profundidade 5.
 - **Named exports** sempre. `default export` só onde a ferramenta exige (configs).
 - Funções pequenas, com nomes que dizem o que fazem. Prefira `const fn = () => {}`.
 - Sem `any`. Use `unknown` e estreite o tipo.
@@ -365,7 +377,8 @@ Geist para a interface e Geist Mono para códigos, hex, nomes de arquivo e trech
 
 - Todo `SKILL.md` precisa de frontmatter com `name` e `description`. O build **falha com mensagem clara** se faltar.
 - O `name` da skill define a URL: `/skills/<name>`.
-- O `.zip` de download contém a pasta da skill **sem** `showcase/`, com o `SKILL.md` no topo. Gerado por `scripts/build-bundles.ts` antes do build.
+- O `.zip` de download contém a pasta da skill **sem** `showcase/`, com o `SKILL.md` no topo. Gerado por `tools/skills/build-bundles.ts` antes do build, junto com as imagens do showcase em `public/showcase/`.
+- O `name` precisa ser igual ao nome da pasta, com letras minúsculas, números e hífens.
 - Showcase é opcional. Skill sem showcase funciona normalmente, só sem a seção de antes e depois.
 - `antes` e `depois` podem ser markdown ou imagem (`.png`, `.jpg`, `.webp`).
 - Markdown é renderizado **no build**, nunca no navegador.
@@ -393,18 +406,22 @@ bun run dev                # servidor de desenvolvimento
 bun run build              # bundles + build com prerender
 bun run preview            # serve o build localmente
 
-bun run lint               # oxlint
+bun run lint               # oxlint (type-aware + plugin quality)
 bun run lint:fix           # oxlint com auto-fix
-bun run fmt                # oxfmt
+bun run fmt                # oxfmt + lint:fix + classes do Tailwind + oxfmt
 bun run fmt:check          # oxfmt --check
-bun run typecheck          # checagem de tipos (TypeScript 7)
-bun run test               # vitest
+bun run typecheck          # tsrs e tsc nos três perfis
+bun run test               # bun test
+bun run test:rules         # confere que cada regra do lint dispara
+bun run check:structure    # localização dos arquivos + Knip
+bun run check:tailwind     # classes canônicas do Tailwind
+bun run check:react        # React Doctor
 bun run validate:skills    # valida a pasta skills/
 
-bun run check              # fmt:check + lint + typecheck + test + validate:skills
+bun run check              # tudo acima, na ordem do CI
 ```
 
-Use `bun run test` (Vitest), e não `bun test`, que é o test runner nativo do Bun.
+`bun run preview` serve `dist/client` como o nginx faria (arquivos, índices de pasta e 404).
 
 Os configs `oxlint.config.ts` e `oxfmt.config.ts` precisam de um Node que execute TypeScript instalado na máquina e no CI (use o Node Current mais recente).
 
@@ -414,7 +431,7 @@ Antes de dar uma tarefa como concluída, rode `bun run check` e `bun run build`.
 
 ## Deploy
 
-- Imagem definida em `infra/Dockerfile`, multi-stage: build com `oven/bun:latest` (`bun install --frozen-lockfile` + `bun run build`), depois `nginx:mainline-alpine` servindo a saída estática do prerender na porta 80.
+- Imagem definida em `infra/Dockerfile`, multi-stage: build com `oven/bun` na versão de `engines.bun` (`bun ci` + `bun run build`), depois `nginx:mainline-alpine` servindo a saída estática do prerender na porta 80.
 - O contexto do build é a raiz do repositório (`.`).
 - No Dokploy: Build Type `Dockerfile`, Docker File `infra/Dockerfile`, contexto `.`, porta `80`.
 - `infra/nginx.conf` com cache longo para assets com hash, sem cache para HTML e página 404 personalizada.
