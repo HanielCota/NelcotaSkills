@@ -372,7 +372,7 @@ Geist para a interface e Geist Mono para códigos, hex, nomes de arquivo e trech
 - Contraste mínimo AA para todo texto.
 - No antes e depois: o lado "sem a skill" usa tons neutros (`text-muted`, `border`); o lado "com a skill" ganha o destaque em `mint`.
 - O anel de foco usa `mint` e é sempre visível.
-- Molduras estreladas (`art`) e janelas escuras (`glass`) ficam em `global.css` e só misturam tokens, no estilo da referência visual hyzecloud.com. O topo das páginas usa a ilustração `public/hero/hero.webp` pelo componente `HeroBackdrop`, e as seções de baixo da página inicial têm o jardim `public/hero/garden.webp` bem apagado ao fundo (`GardenBackdrop`).
+- Molduras estreladas (`art`) e janelas escuras (`glass`) ficam em `global.css` e só misturam tokens, no estilo da referência visual hyzecloud.com. O topo das páginas usa a ilustração `public/hero/hero.webp` pelo componente `HeroBackdrop`, e as seções de baixo da página inicial têm o jardim com o sábio lendo, `public/hero/garden.webp`, espelhado e bem apagado ao fundo (`GardenBackdrop`).
 
 ---
 
