@@ -14,8 +14,8 @@ type SkillHeaderProps = {
 
 export const SkillHeader = ({ skill }: SkillHeaderProps) => {
   return (
-    <header className="relative isolate -mx-6 px-6 pt-32 pb-4 sm:pt-40">
-      <HeroBackdrop />
+    <header className="relative isolate -mx-6 px-6 pt-32 pb-20 sm:pt-40">
+      <HeroBackdrop fit="section" />
 
       <div
         aria-hidden="true"

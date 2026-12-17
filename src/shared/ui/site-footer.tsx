@@ -1,18 +1,74 @@
+import { Link } from '@tanstack/react-router'
+
 import { t } from '#shared/i18n'
 
 import { Logo } from './logo'
 
+/** Read once when the module loads: the site is built and served statically. */
+const CURRENT_YEAR = new Date().getFullYear()
+
+const LINK = 'text-label text-text/70 transition-colors hover:text-text'
+
+const FooterLinks = () => {
+  return (
+    <nav aria-label={t('app.footerNavigation')}>
+      <ul className="flex flex-wrap gap-x-6 gap-y-3">
+        <li>
+          <Link
+            to="/"
+            hash="skills"
+            className={LINK}
+          >
+            {t('app.catalogLink')}
+          </Link>
+        </li>
+
+        <li>
+          <Link
+            to="/"
+            hash="como-usar"
+            className={LINK}
+          >
+            {t('app.howToLink')}
+          </Link>
+        </li>
+
+        <li>
+          <a
+            href="#content"
+            className={LINK}
+          >
+            {t('app.backToTop')}
+          </a>
+        </li>
+      </ul>
+    </nav>
+  )
+}
+
 export const SiteFooter = () => {
   return (
     <footer className="mt-32 border-t border-border">
-      <div className="mx-auto flex max-w-page flex-col gap-4 px-6 py-10 sm:flex-row sm:items-center sm:justify-between">
-        <p className="flex items-center gap-2 text-label font-medium text-text">
-          <Logo className="size-4" />
+      <div className="mx-auto flex max-w-page flex-col gap-8 px-6 py-12 md:flex-row md:items-start md:justify-between">
+        <div className="max-w-sm">
+          <p className="flex items-center gap-2 text-body font-semibold tracking-tight text-text">
+            <Logo className="size-5" />
 
-          {t('app.name')}
-        </p>
+            {t('app.name')}
+          </p>
 
-        <p className="text-note text-text-muted">{t('app.footerNote')}</p>
+          <p className="mt-3 text-note text-text-muted">{t('app.footerNote')}</p>
+        </div>
+
+        <FooterLinks />
+      </div>
+
+      <div className="border-t border-border">
+        <div className="mx-auto flex max-w-page flex-col gap-2 px-6 py-5 text-note text-text-muted sm:flex-row sm:justify-between">
+          <p>{t('app.copyright', { year: CURRENT_YEAR })}</p>
+
+          <p>{t('app.footerAgents')}</p>
+        </div>
       </div>
     </footer>
   )

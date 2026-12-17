@@ -5,12 +5,15 @@
     "title": "NelcotaSkills · Skills para agentes de IA",
     "description": "Skills prontas para baixar e usar no Claude, no Codex, no Gemini e em outros agentes, com exemplos reais de antes e depois.",
     "skipToContent": "Pular para o conteúdo",
-    "home": "Início",
     "primaryNavigation": "Principal",
     "catalogLink": "Skills",
     "howToLink": "Como instalar",
-    "footerNote": "Skills para agentes de IA mantidas neste repositório.",
-    "navAction": "Baixar uma skill"
+    "footerNote": "Skills prontas para agentes de IA, com página, .zip e exemplos reais de antes e depois.",
+    "navAction": "Baixar uma skill",
+    "footerNavigation": "Rodapé",
+    "backToTop": "Voltar ao topo",
+    "copyright": "© {year} NelcotaSkills",
+    "footerAgents": "Funciona no Claude, no Codex, no Gemini e em outros agentes."
   },
   "errors": {
     "unexpected": "Algo deu errado. Tente novamente.",

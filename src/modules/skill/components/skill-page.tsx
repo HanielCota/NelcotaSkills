@@ -13,7 +13,7 @@ type SkillPageProps = {
 
 export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
   return (
-    <article className="flex flex-col gap-16 px-6">
+    <article className="flex flex-col gap-6 px-6">
       <SkillHeader skill={skill} />
 
       <div className="mx-auto flex w-full max-w-page flex-col gap-16">
