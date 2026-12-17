@@ -36,7 +36,7 @@ export const EmptyCatalog = () => {
       />
 
       <div className="relative flex max-w-prose flex-col items-center">
-        <span className="grid size-14 place-items-center rounded-field border border-border-strong bg-card text-mint">
+        <span className="grid size-14 place-items-center rounded-field border border-border-strong bg-surface text-mint">
           <Icon
             name="folder"
             className="size-6"

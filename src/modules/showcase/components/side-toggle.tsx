@@ -15,13 +15,13 @@ const OPTIONS = [
 /** Picks the visible result on small screens. Desktop shows both side by side. */
 export const SideToggle = ({ value, onChange }: SideToggleProps) => {
   return (
-    <fieldset className="inline-flex w-fit rounded-pill border border-border-strong bg-card p-1 lg:hidden">
+    <fieldset className="inline-flex w-fit rounded-pill border border-border-strong bg-surface p-1 lg:hidden">
       <legend className="sr-only">{t('showcase.sideChoice')}</legend>
 
       {OPTIONS.map((option) => {
         const isActive = option.side === value
         const activeTone =
-          option.side === 'after' ? 'bg-mint text-on-primary' : 'bg-surface text-text'
+          option.side === 'after' ? 'bg-mint text-on-primary' : 'bg-border text-text'
 
         return (
           <button

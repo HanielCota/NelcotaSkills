@@ -20,7 +20,7 @@ type StepCardProps = {
 
 const StepCard = ({ step, number }: StepCardProps) => {
   return (
-    <li className="flex reveal flex-col rounded-card border border-border bg-card p-6">
+    <li className="flex reveal flex-col rounded-card border border-border bg-surface p-6">
       <span className="font-mono text-note text-mint">{t('howTo.stepLabel', { number })}</span>
 
       <h3 className="mt-4 text-subtitle text-text">{t(step.title)}</h3>
@@ -28,7 +28,7 @@ const StepCard = ({ step, number }: StepCardProps) => {
       <p className="mt-2 text-body text-text-muted">{t(step.body)}</p>
 
       {step.code !== undefined && (
-        <code className="mt-5 block overflow-x-auto rounded-field border border-border bg-surface px-3 py-2 font-mono text-note text-text">
+        <code className="mt-5 block overflow-x-auto rounded-field border border-border bg-card px-3 py-2 font-mono text-note text-text">
           {t(step.code)}
         </code>
       )}

@@ -12,7 +12,7 @@ export const FileList = ({ files }: FileListProps) => {
   return (
     <section
       aria-labelledby="files-title"
-      className="rounded-card border border-border bg-card"
+      className="rounded-card border border-border bg-surface"
     >
       <div className="border-b border-border px-5 py-4">
         <h2

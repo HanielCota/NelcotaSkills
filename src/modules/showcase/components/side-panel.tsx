@@ -43,7 +43,7 @@ const SideContent = ({ side, isAfter, title }: SidePanelProps) => {
 
 /** One result. The side without the skill stays neutral; the side with it gets mint. */
 export const SidePanel = ({ side, isAfter, title, className = '' }: SidePanelProps) => {
-  const tone = isAfter ? 'border-mint/35 bg-mint/[0.03]' : 'border-border bg-card'
+  const tone = isAfter ? 'border-mint/35 bg-mint/[0.03]' : 'border-border bg-surface'
   const label = isAfter ? 'text-mint' : 'text-text-muted'
 
   return (

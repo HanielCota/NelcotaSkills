@@ -31,7 +31,7 @@ const Example = ({ showcase }: { showcase: ShowcaseView }) => {
 
 const Prompt = ({ text }: { text: string }) => {
   return (
-    <figure className="rounded-card border border-border bg-card px-5 py-4">
+    <figure className="rounded-card border border-border bg-surface px-5 py-4">
       <figcaption className="text-note text-text-muted">{t('showcase.prompt')}</figcaption>
 
       <blockquote className="mt-2 font-mono text-label text-text">{text}</blockquote>

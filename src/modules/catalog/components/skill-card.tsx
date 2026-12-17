@@ -20,7 +20,7 @@ export const SkillCard = ({ skill }: SkillCardProps) => {
   const hasShowcase = skill.showcaseCount > 0
 
   return (
-    <article className="group relative flex h-full flex-col rounded-card border border-border bg-card p-6 transition-colors hover:border-border-strong hover:bg-surface">
+    <article className="group relative flex h-full flex-col rounded-card border border-border bg-surface p-6 transition-colors hover:border-border-strong">
       <ViewTransition name={`skill-${skill.name}`}>
         <h3 className="font-mono text-subtitle tracking-tight text-text">
           <Link

@@ -350,9 +350,9 @@ Geist para a interface e Geist Mono para códigos, hex, nomes de arquivo e trech
 
 | Token | Hex | Uso |
 |---|---|---|
-| `bg` | `#0E0E10` | fundo da página |
-| `card` | `#141416` | cards e formulários |
-| `surface` | `#18181B` | janelas, avisos, blocos de código |
+| `bg` | `#0E0E10` | texto do botão principal e detalhes mais escuros sobre imagens |
+| `card` | `#141416` | fundo da página e blocos de código dentro de cards |
+| `surface` | `#18181B` | cards, campos, janelas e avisos |
 | `panel` | `#131315` | fundo do painel e do menu |
 | `border` | `#2A2A2F` | divisões |
 | `border-strong` | `#35353B` | campos, botões secundários |
