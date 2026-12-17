@@ -132,6 +132,46 @@ test('on a phone, Menu opens a modal dialog with every section, and picking one 
   ).toBe('close')
 })
 
+const BRAND = 'NelcotaSkills'
+
+/** Swaps window.scrollTo for a spy during one test. */
+const spyScroll = () => {
+  const realScroll = window.scrollTo
+  const scroll = mock((_options?: ScrollToOptions | number) => undefined)
+
+  window.scrollTo = scroll
+
+  return { scroll, restore: () => (window.scrollTo = realScroll) }
+}
+
+test('on the home page the logo takes the visitor back to the top', async () => {
+  await renderHeader()
+
+  const { scroll, restore } = spyScroll()
+
+  fireEvent.click(screen.getByRole('link', { name: BRAND }))
+  restore()
+
+  expect(scroll).toHaveBeenCalledWith({ top: 0 })
+})
+
+test('the logo inside the phone menu also closes the menu', async () => {
+  await renderHeader()
+
+  const menu = document.getElementById('site-menu')
+
+  if (!(menu instanceof HTMLDialogElement)) throw new Error('missing menu')
+
+  const close = mock(() => undefined)
+  const { restore } = spyScroll()
+
+  menu.close = close
+  fireEvent.click(within(menu).getByRole('link', { name: BRAND, hidden: true }))
+  restore()
+
+  expect(close).toHaveBeenCalledTimes(1)
+})
+
 const MENU_LINK = 'email-writer'
 
 const OUTSIDE = 'outside'

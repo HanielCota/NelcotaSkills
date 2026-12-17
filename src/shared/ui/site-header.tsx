@@ -26,10 +26,34 @@ const MENU_ID = 'site-menu'
 
 const DIVIDER = 'border-line'
 
+/** Closes the phone menu when the click came from inside it; the link itself does the rest. */
+const closeMenu = (event: MouseEvent<HTMLElement>) => {
+  event.currentTarget.closest('dialog')?.close()
+}
+
+/** The root's scroll-behavior makes it glide, or jump for visitors who asked for less motion. */
+const scrollToTop = () => {
+  window.scrollTo({ top: 0 })
+}
+
+/**
+ * The logo leads home. On the home page it glides back to the top instead of doing nothing, and
+ * drops a section from the address; the router stays out of that scroll, which would jump.
+ */
 const Brand = () => {
+  const isHome = useRouterState({ select: (state) => state.location.pathname === '/' })
+
+  const onClick = (event: MouseEvent<HTMLElement>) => {
+    closeMenu(event)
+
+    if (isHome) scrollToTop()
+  }
+
   return (
     <Link
       to="/"
+      resetScroll={!isHome}
+      onClick={onClick}
       className="flex shrink-0 items-center gap-2.5 text-body font-semibold tracking-tight text-text"
     >
       <Logo className="size-6" />
@@ -96,11 +120,6 @@ const NavLinks = ({ menu }: MenuSlotProps) => {
       ))}
     </ul>
   )
-}
-
-/** Closes the phone menu; the link itself takes the visitor to the section. */
-const closeMenu = (event: MouseEvent<HTMLElement>) => {
-  event.currentTarget.closest('dialog')?.close()
 }
 
 const MenuRows = () => {
