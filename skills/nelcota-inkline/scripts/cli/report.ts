@@ -63,9 +63,17 @@ const restoreRun = (run: unknown) => {
   return { ...run, clusters: run['clusters'].map(restoreCluster) }
 }
 
-// A report.json read back from disk, or null when the text is not one.
+const parseJson = (text: string): unknown => {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
+// A report.json read back from disk, or null when the text is not valid JSON or not an inkline report.
 export const fromJson = (text: string): Report | null => {
-  const raw: unknown = JSON.parse(text)
+  const raw = parseJson(text)
 
   if (!isRecord(raw) || !Array.isArray(raw['runs'])) return null
 
@@ -124,6 +132,9 @@ export const toText = (report: Report) => {
     const capped = run.sum.capped === true ? ' · capped: narrow it with --scope' : ''
 
     lines.push(`${head}: ${String(run.sum.miss)} miss · ${String(run.sum.warn)} warn · ${String(run.sum.optical)} optical · ${String(run.sum.ok)} aligned${capped}`)
+
+    if (run.scale.base !== null) lines.push(`  scale: ${String(run.scale.base)}px (${run.scale.src})`)
+
     lines.push(...run.clusters.map(clusterLine))
 
     if (run.shot !== undefined) lines.push(`  shot: ${run.shot}`)

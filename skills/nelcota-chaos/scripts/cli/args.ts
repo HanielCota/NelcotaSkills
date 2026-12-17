@@ -45,10 +45,10 @@ Audit options:
   --seed <n>             seed for the generated content (default: 1)
   --ignore <selector>    skip matching elements (repeatable)
   --no-shots             skip the 2x screenshots
-  --fail-on <level>      exit 1 at this severity or worse: critical, major or warning
+  --fail-on <level>      exit 1 at this severity or worse: critical, major, warning or none
   --strict               same as --fail-on major
   --allow-writes         let POST, PUT, PATCH and DELETE reach the server (local dev only)
-  --format <json|text>   stdout format (default: json)
+  --format <json|text>   stdout format (default: json; shorthand: --json)
 
 Exit codes: 0 pass, 1 findings at --fail-on or a regression, 2 usage or config error, 3 browser or page error.`
 
@@ -74,7 +74,7 @@ const defaultFlags = (): Flags => ({
   against: null,
 })
 
-export const list = (value: string) =>
+const list = (value: string) =>
   value
     .split(',')
     .map((part) => part.trim())

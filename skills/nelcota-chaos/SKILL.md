@@ -129,7 +129,8 @@ These shortcuts hide a break instead of fixing it, and they are forbidden:
 - **Never** truncate critical information blindly (money, error messages,
   alerts) with `truncate` or `text-overflow: ellipsis`. Let it wrap cleanly
   (`break-words`, `overflow-wrap: anywhere`) or, only if it truly must stay
-  on one line, give it an accessible tooltip. Reported as
+  on one line, give it an accessible tooltip (`title` or `aria-describedby`,
+  or `data-chaos-ignore` for custom JS tooltips). Reported as
   `truncated-critical`.
 - **Never** keep a fixed height (`h-[...]`, `height`) on a box of text that
   overflows at 200% zoom or under pseudo-localization. Use `min-height`.

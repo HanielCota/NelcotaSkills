@@ -11,6 +11,15 @@ const OUTLINE_SAMPLES = 48
 type Point = { x: number; y: number }
 type Weighted = Point & { weight: number }
 
+const isUnpainted = (paint: string) => paint === 'none' || paint === 'rgba(0, 0, 0, 0)' || paint === 'transparent'
+
+const isZeroOpacity = (opacity: string) => opacity !== '' && Number(opacity) === 0
+
+const hasSvgFill = (style: CSSStyleDeclaration) => !isUnpainted(style.fill) && !isZeroOpacity(style.fillOpacity)
+
+const hasSvgStroke = (style: CSSStyleDeclaration) =>
+  !isUnpainted(style.stroke) && !isZeroOpacity(style.strokeOpacity) && Number.parseFloat(style.strokeWidth) > 0
+
 const isPainted = (shape: Element) => {
   if (shape.closest(NOT_PAINTED) !== null) return false
 
@@ -20,14 +29,14 @@ const isPainted = (shape: Element) => {
   if (style.display === 'none' || style.visibility !== 'visible' || Number(style.opacity) === 0) return false
 
 
-  return style.fill !== 'none' || style.stroke !== 'none'
+  return hasSvgFill(style) || hasSvgStroke(style)
 }
 
 // getBBox covers the fill only; half the stroke width spills out on every side.
 const strokePad = (shape: Element) => {
   const style = getComputedStyle(shape)
 
-  if (style.stroke === 'none') return 0
+  if (!hasSvgStroke(style)) return 0
 
 
   const width = Number.parseFloat(style.strokeWidth)

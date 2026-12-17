@@ -7,8 +7,8 @@ import type { Severity } from './types.ts'
 
 export type Shift = { value: number; time: number; node: Element | null; area: number }
 
-export const CLS_WARNING = 0.1
-export const CLS_MAJOR = 0.25
+const CLS_WARNING = 0.1
+const CLS_MAJOR = 0.25
 
 const WINDOW_GAP = 1000
 const WINDOW_LENGTH = 5000
@@ -55,7 +55,7 @@ const largestSource = (entry: LayoutShiftEntry) => {
   return { node: node instanceof Element ? node : null, area: sorted[0] === undefined ? 0 : sorted[0].currentRect.width * sorted[0].currentRect.height }
 }
 
-export const collectShifts = () =>
+const collectShifts = () =>
   new Promise<Shift[]>((resolve) => {
     const shifts: Shift[] = []
     const observer = new PerformanceObserver((list) => {

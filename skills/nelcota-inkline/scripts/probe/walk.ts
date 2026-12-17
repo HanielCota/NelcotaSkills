@@ -56,12 +56,27 @@ export const walkComposed = (root: Element, visit: (el: Element) => boolean) => 
 
 export const isSkippedTag = (el: Element) => SKIPPED_TAGS.has(el.localName) || el.id === OVERLAY_ID
 
-// Rendered and visible: hidden subtrees never produce samples.
-export const isHidden = (style: CSSStyleDeclaration) => {
+const isClippedOverflow = (value: string) => value === 'hidden' || value === 'clip'
+
+const isVisuallyHidden = (el: Element, style: CSSStyleDeclaration) => {
+  if (style.getPropertyValue('clip') === 'rect(0px, 0px, 0px, 0px)' || style.clipPath === 'inset(50%)') return true
+
+  if (!isClippedOverflow(style.overflowX) || !isClippedOverflow(style.overflowY)) return false
+
+
+  const rect = el.getBoundingClientRect()
+
+  return rect.width <= 1 && rect.height <= 1
+}
+
+// Rendered and visible: hidden and screen-reader-only subtrees never produce samples.
+export const isHidden = (el: Element, style: CSSStyleDeclaration) => {
   if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return true
 
+  if (Number(style.opacity) === 0) return true
 
-  return Number(style.opacity) === 0
+
+  return isVisuallyHidden(el, style)
 }
 
 export const hasArea = (el: Element) => {

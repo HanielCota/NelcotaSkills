@@ -14,7 +14,7 @@ import { fail, firstLine, isRecord, ok, type Result } from './result.ts'
 import { enrichCauses, watchSheets } from './rules.ts'
 import { buildSnippet } from './snippet.ts'
 
-type Session = { page: Page; cdp: Cdp; sheets: ReturnType<typeof watchSheets>; attached: boolean; base: string | null; close: () => Promise<void> }
+type Session = { page: Page; cdp: Cdp; sheets: ReturnType<typeof watchSheets>; attached: boolean; base: string | null; dirty: boolean; close: () => Promise<void> }
 
 // Screenshots stop at a few screens: a long feed would make an image nobody reads.
 const MAX_SHOT_SCREENS = 4
@@ -76,7 +76,7 @@ const attach = async (http: string, plan: Plan, attached: boolean, stop: () => v
     stop()
   }
 
-  return ok({ page, cdp, sheets, attached, base, close })
+  return ok({ page, cdp, sheets, attached, base, dirty: false, close })
 }
 
 const noBrowserMessage = (named: string | null) => {
@@ -126,14 +126,21 @@ const isProbeResult = (value: unknown): value is ProbeResult =>
 
 const prepare = async (session: Session, plan: Plan, breakpoint: Breakpoint, scenario: Scenario) => {
   const { page } = session
-  const url = scenario.url === null ? plan.target : (scenarioUrl(scenario.url, session.base) ?? scenario.url)
+  const restoreUrl = session.dirty && session.base !== null ? session.base : null
+  const url = scenario.url === null ? (plan.target ?? restoreUrl) : (scenarioUrl(scenario.url, session.base) ?? scenario.url)
 
   await page.setViewport(breakpoint.width, breakpoint.height)
   await page.setMedia(scenario.colorScheme)
 
-  if (url !== null) await page.navigate(url)
+  if (url !== null) {
+    await page.navigate(url)
+    session.dirty = scenario.url !== null
+  }
 
-  for (const step of scenario.steps) await page.act(step)
+  for (const step of scenario.steps) {
+    session.dirty = true
+    await page.act(step)
+  }
 
   await page.settle()
 }

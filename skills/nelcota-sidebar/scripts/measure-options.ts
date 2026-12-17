@@ -40,7 +40,7 @@ export const USAGE = `Usage: node scripts/measure.ts <page> [options]   (or bun 
 --viewport <w>x<h>     default 1280x800
 --wait <ms>            extra wait after load, only for pages that keep changing (default 0)
 --shots <folder>       save open.png and closed.png at 2x and, with --menu, the phone shots at 3x
---browser <path>       a Chrome or Chromium to use instead of Playwright's
+--browser <path>       a Chromium executable to use (overrides CHROME_PATH and auto-detection)
 
 Errors in the page's console fail the run too: a sidebar that throws is not done.
 Exit code: 0 when everything passes, 1 when something fails, 2 when it could not run.`
@@ -55,27 +55,94 @@ export type Files = { isFile: (path: string) => boolean; absolute: (path: string
 
 const fail = (error: string): Parsed => ({ options: null, error })
 
-// A switch takes no value; any other flag takes the next argument, checked later.
-const readFlags = (args: string[]) => {
+const pushFlag = (flags: Flags, name: string, value: string) => {
+  flags.set(name, [...(flags.get(name) ?? []), value])
+}
+
+type Scan = { depth: number; quote: string }
+
+const DEPTH_DELTA: Record<string, number> = { '[': 1, '(': 1, ']': -1, ')': -1 }
+
+const advanceScan = (scan: Scan, ch: string, prev: string) => {
+  if (scan.quote !== '') {
+    if (ch === scan.quote && prev !== '\\') scan.quote = ''
+
+    return false
+  }
+
+  if (ch === '"' || ch === "'") {
+    scan.quote = ch
+
+    return false
+  }
+
+  scan.depth = Math.max(0, scan.depth + (DEPTH_DELTA[ch] ?? 0))
+
+  return ch === ',' && scan.depth === 0
+}
+
+// Splits a CSS selector list on top-level commas (outside [...] and (...) and quotes).
+export const splitSelectors = (selector: string): string[] => {
+  const parts: string[] = []
+  const scan: Scan = { depth: 0, quote: '' }
+  let start = 0
+
+  for (let index = 0; index < selector.length; index += 1) {
+    if (!advanceScan(scan, selector[index] ?? '', selector[index - 1] ?? '')) continue
+
+    parts.push(selector.slice(start, index).trim())
+    start = index + 1
+  }
+
+  parts.push(selector.slice(start).trim())
+
+  return parts.filter((part) => part !== '')
+}
+
+type RawFlags = { flags: Flags; positional: string[]; badShort: string | null }
+
+const consumeLongFlag = (flags: Flags, arg: string, next: string | undefined) => {
+  const eq = arg.indexOf('=')
+
+  if (eq > 2) {
+    pushFlag(flags, arg.slice(2, eq), arg.slice(eq + 1))
+
+    return 0
+  }
+
+  const name = arg.slice(2)
+  const isSwitch = SWITCHES.has(name)
+
+  pushFlag(flags, name, isSwitch ? 'on' : (next ?? ''))
+
+  return isSwitch ? 0 : 1
+}
+
+// Supports both "--flag value" and "--flag=value". Unknown single-dash flags are rejected.
+const readFlags = (args: string[]): RawFlags => {
   const flags: Flags = new Map()
   const positional: string[] = []
+  let badShort: string | null = null
 
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index] ?? ''
-    const name = arg.slice(2)
 
-    if (!arg.startsWith('--')) {
-      positional.push(arg)
+    if (arg.startsWith('--')) {
+      index += consumeLongFlag(flags, arg, args[index + 1])
 
       continue
     }
 
-    const isSwitch = SWITCHES.has(name)
-    flags.set(name, [...(flags.get(name) ?? []), isSwitch ? 'on' : (args[index + 1] ?? '')])
-    index += isSwitch ? 0 : 1
+    if (arg.startsWith('-') && arg.length > 1) {
+      badShort ??= arg
+
+      continue
+    }
+
+    positional.push(arg)
   }
 
-  return { flags, positional }
+  return { flags, positional, badShort }
 }
 
 // The last value given for a flag, or null.
@@ -179,7 +246,9 @@ export const toUrl = (target: string, files: Files) => {
 }
 
 // Every flag must be known, and every flag that is not a switch must carry a value.
-const findFlagError = (flags: Flags) => {
+const findFlagError = (flags: Flags, badShort: string | null) => {
+  if (badShort !== null) return `unknown flag ${badShort}`
+
   const unknown = [...flags.keys()].find((name) => !VALUE_FLAGS.has(name) && !SWITCHES.has(name))
 
   if (unknown !== undefined) return `unknown flag --${unknown}`
@@ -207,28 +276,39 @@ export const readWait = (value: string | null) => {
   return wait
 }
 
-const buildOptions = (flags: Flags, page: string, files: Files) => {
-  const columns = flags.get('column') ?? []
+const resolveColumns = (flags: Flags, selectors: Record<string, string>) => {
+  const direct = flags.get('column') ?? []
 
-  return {
-    url: toUrl(page, files),
-    toggle: flagValue(flags, 'toggle'),
-    menu: flagValue(flags, 'menu'),
-    shortcut: flagValue(flags, 'shortcut'),
-    columns: columns.length > 0 ? columns : DEFAULT_COLUMNS,
-    hasOwnColumns: columns.length > 0,
-    shots: flagValue(flags, 'shots'),
-    browser: flagValue(flags, 'browser'),
-    isRtl: flags.has('rtl'),
-    isMap: flags.has('map'),
-    shouldPersist: !flags.has('no-persist'),
-    hasMobile: !flags.has('no-mobile'),
+  if (direct.length > 0) return { columns: direct, hasOwnColumns: true }
+
+  const overridden = selectors['columns']
+
+  if (overridden !== undefined) {
+    const split = splitSelectors(overridden)
+
+    if (split.length > 0) return { columns: split, hasOwnColumns: true }
   }
+
+  return { columns: DEFAULT_COLUMNS, hasOwnColumns: false }
 }
 
+const buildOptions = (flags: Flags, selectors: Record<string, string>, page: string, files: Files) => ({
+  url: toUrl(page, files),
+  toggle: flagValue(flags, 'toggle'),
+  menu: flagValue(flags, 'menu'),
+  shortcut: flagValue(flags, 'shortcut'),
+  ...resolveColumns(flags, selectors),
+  shots: flagValue(flags, 'shots'),
+  browser: flagValue(flags, 'browser'),
+  isRtl: flags.has('rtl'),
+  isMap: flags.has('map'),
+  shouldPersist: !flags.has('no-persist'),
+  hasMobile: !flags.has('no-mobile'),
+})
+
 export const readOptions = (args: string[], files: Files): Parsed => {
-  const { flags, positional } = readFlags(args)
-  const inputError = findPageError(positional) ?? findFlagError(flags)
+  const { flags, positional, badShort } = readFlags(args)
+  const inputError = findFlagError(flags, badShort) ?? findPageError(positional)
 
   if (inputError !== null) return fail(inputError)
 
@@ -243,6 +323,5 @@ export const readOptions = (args: string[], files: Files): Parsed => {
 
   if (selectors === null) return fail(error)
 
-
-  return { options: { ...buildOptions(flags, positional[0] ?? '', files), selectors, viewport, wait }, error: null }
+  return { options: { ...buildOptions(flags, selectors, positional[0] ?? '', files), selectors, viewport, wait }, error: null }
 }

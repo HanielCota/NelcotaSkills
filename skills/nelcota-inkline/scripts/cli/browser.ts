@@ -62,13 +62,21 @@ const systemBrowsers = () => {
     return ['/Applications', join(homedir(), 'Applications')].flatMap((root) => apps.map((app) => join(root, app)))
   }
 
-  const names = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge']
+  const names = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'microsoft-edge-stable']
+  const pathDirs = (process.env['PATH'] ?? '').split(':').filter((dir) => dir !== '')
+  const dirs = [...new Set([...pathDirs, '/usr/bin', '/usr/local/bin', '/snap/bin', '/opt/google/chrome'])]
 
-  return ['/usr/bin', '/snap/bin'].flatMap((root) => names.map((name) => join(root, name)))
+  return dirs.flatMap((root) => names.map((name) => join(root, name)))
 }
 
 // A folder such as "Google Chrome.app" is not the executable inside it.
-const isFile = (path: string) => existsSync(path) && statSync(path).isFile()
+const isFile = (path: string) => {
+  try {
+    return statSync(path, { throwIfNoEntry: false })?.isFile() === true
+  } catch {
+    return false
+  }
+}
 
 // A browser the user named must exist: falling back to another one would audit with a browser they did not choose.
 export const findBrowser = (explicit: string | null): string | null => {
@@ -116,30 +124,84 @@ const waitForDevTools = (child: ChildProcess) =>
     })
   })
 
-const PROFILE_PREFIX = 'inkline-'
+const launchFlags = () => {
+  const isLinuxRoot = process.platform === 'linux' && typeof process.getuid === 'function' && process.getuid() === 0
+
+  return isLinuxRoot ? [...LAUNCH_FLAGS, '--no-sandbox'] : LAUNCH_FLAGS
+}
+
+const PROFILE_PREFIX = 'inkline-profile-'
 const STALE_PROFILE = 60 * 60 * 1000
+
+const isStaleProfile = (root: string, name: string) => {
+  if (!name.startsWith(PROFILE_PREFIX)) return false
+
+
+  try {
+    const info = statSync(join(root, name), { throwIfNoEntry: false })
+
+    return info !== undefined && Date.now() - info.mtimeMs > STALE_PROFILE
+  } catch {
+    return false
+  }
+}
+
+const listEntries = (root: string) => {
+  try {
+    return readdirSync(root)
+  } catch {
+    return []
+  }
+}
 
 // Profiles Windows kept locked when an earlier run ended; an hour later nothing uses them.
 const removeStaleProfiles = () => {
   const root = tmpdir()
-  const stale = readdirSync(root).filter((name) => name.startsWith(PROFILE_PREFIX) && Date.now() - statSync(join(root, name)).mtimeMs > STALE_PROFILE)
+  const stale = listEntries(root).filter((name) => isStaleProfile(root, name))
 
-  for (const name of stale) void rm(join(root, name), { recursive: true, force: true }).catch(() => undefined)
+  for (const name of stale) rm(join(root, name), { recursive: true, force: true }).catch(() => undefined)
 }
 
 export const launchBrowser = async (executable: string): Promise<Launched> => {
   removeStaleProfiles()
 
   const profile = mkdtempSync(join(tmpdir(), PROFILE_PREFIX))
-  const child = spawn(executable, [...LAUNCH_FLAGS, `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+  const child = spawn(executable, [...launchFlags(), `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+  const state = { closed: false }
 
   // Windows keeps the profile locked for a moment after the kill; a leftover temp folder is harmless.
-  const removeProfile = () => rm(profile, { recursive: true, force: true, maxRetries: 5 }).catch(() => undefined)
+  const removeProfile = () => {
+    rm(profile, { recursive: true, force: true, maxRetries: 5 }).catch(() => undefined)
+  }
 
-  const close = () => {
-    child.once('exit', () => void removeProfile())
+  const stopChild = () => {
+    if (state.closed) return
+
+    state.closed = true
+
+    if (child.exitCode !== null || child.signalCode !== null) {
+      removeProfile()
+
+      return
+    }
+
+    child.once('exit', removeProfile)
     child.kill()
   }
+
+  const onSignal = (signal: NodeJS.Signals) => {
+    stopChild()
+    process.kill(process.pid, signal)
+  }
+
+  const close = () => {
+    process.off('SIGINT', onSignal)
+    process.off('SIGTERM', onSignal)
+    stopChild()
+  }
+
+  process.once('SIGINT', onSignal)
+  process.once('SIGTERM', onSignal)
 
   try {
     return { http: await waitForDevTools(child), close }

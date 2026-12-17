@@ -29,15 +29,15 @@ stay.
 
 ```html
 <div class="app-shell">
-  <nav class="sidebar" aria-label="Navegação">…</nav>
+  <nav class="sidebar" aria-label="Navigation">…</nav>
   <main>
     <header class="main-topbar">
-      <button class="icon-button menu-button" aria-label="Abrir menu"
+      <button class="icon-button menu-button" aria-label="Open menu"
               aria-controls="drawer" aria-expanded="false">…</button>
       …
     </header>
   </main>
-  <dialog id="drawer" class="drawer" aria-label="Navegação">
+  <dialog id="drawer" class="drawer" aria-label="Navigation">
     <nav class="sidebar">…</nav>
   </dialog>
 </div>
@@ -98,7 +98,7 @@ back to the menu button when it closes. A `<div>` needs all of that by hand.
   background: rgb(0 0 0 / 0.45);
   transition: opacity 300ms, display 300ms allow-discrete, overlay 300ms allow-discrete;
 }
-.drawer:not([open])::backdrop { opacity: 0; }
+.drawer:not([open])::backdrop { opacity: 0; transition-duration: 200ms; }
 @starting-style {
   .drawer[open]::backdrop { opacity: 0; }
 }
@@ -116,13 +116,14 @@ html:has(.drawer[open]) { overflow: hidden; }
   width whatever the grid says: open, closed, or a state remembered from the
   desktop. A flex shell ignores `grid-column` and gives it the room anyway.
 - The menu button is the first thing in the top bar, an icon button whose
-  centre sits `spine` from the screen's start edge: the same place as the
+  center sits `spine` from the screen's start edge: the same place as the
   icons in the drawer, so the eye finds the drawer's first row right above
   where it tapped.
 - `width: min(20rem, 100% - 3.5rem)` leaves a strip of the page visible. It
   shows the drawer is on top of the page, and it is what people tap to close.
 - The drawer slides in from the start edge with the same strong ease-out as
-  iOS sheets, and leaves faster (`200ms`) than it arrives.
+  iOS sheets, and leaves faster (`200ms`) than it arrives, with its backdrop
+  matching both durations.
 - `@starting-style` and `allow-discrete` animate the opening and the closing
   of a dialog. Where a browser lacks them the drawer simply appears and
   disappears, which is fine.
@@ -154,11 +155,16 @@ drawer.addEventListener('click', (event) => {
   // Choosing a destination closes it.
   if (event.target.closest('a[href]')) drawer.close()
 })
+// Close the drawer if the viewport widens to desktop while it is open.
+matchMedia('(width < 48rem)').addEventListener('change', (event) => {
+  if (!event.matches && drawer.open) drawer.close()
+})
 ```
 
-- It closes with Esc (native), a tap on the backdrop, the close button, and on
-  every navigation. In a single-page app that does not reload, close it from
-  the router as well, for links that live outside the drawer.
+- It closes with Esc (native), a tap on the backdrop, the close button, a
+  resize back to desktop, and on every navigation. In a single-page app that
+  does not reload, close it from the router as well, for links that live
+  outside the drawer.
 - `showModal()` focuses the first focusable element inside. Put `autofocus` on
   the current page's row, so a keyboard user starts from where they are.
 - The `closedby="any"` attribute does the backdrop tap without script, where
@@ -209,7 +215,7 @@ its width in a drawer, so it has nothing to keep fixed.
 - [ ] The drawer is a modal dialog: the page behind is inert, Tab stays
       inside, Esc and a tap on the backdrop close it, and focus returns to the
       menu button.
-- [ ] Choosing a link closes the drawer.
+- [ ] Choosing a link or widening back to desktop closes the drawer.
 - [ ] Inside the drawer the spine, `textX` and the right column hold, as in
       any column.
 - [ ] On touch screens rows are at least `44px` tall.

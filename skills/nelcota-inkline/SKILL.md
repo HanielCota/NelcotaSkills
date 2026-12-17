@@ -2,7 +2,7 @@
 name: nelcota-inkline
 description: >-
   Audits and fixes the visual alignment of a web interface the way an eye sees
-  it: measures where icons and text actually put ink (not their boxes) in a
+  it: measures text glyph ink, icon frames, and SVG ink + visual centroids in a
   real browser, finds what nearly lines up but misses by a few pixels, traces
   each miss to the one CSS declaration that causes it, and fixes it at the
   right level (token, component, container or local) without magic numbers.
@@ -11,19 +11,22 @@ description: >-
   for a pixel-perfect or design QA pass, wants alignment checked before a
   release or in CI, or wants an icon optically centered in its button, even if
   they never say "alignment". Works on local files, dev servers and logged-in
-  apps through an open Chrome tab. Not for color, contrast, copy or layout
-  redesigns. Ends with the count of misses before and after, and screenshots.
+  apps through an open Chrome tab. Not for building navigation architecture or
+  sidebars from scratch, color, contrast, copy or layout redesigns. Ends with
+  the count of misses before and after, and screenshots.
 license: MIT
 ---
 
 # Nelcota Inkline
 
-People do not see boxes, they see ink: the strokes of an icon and the letters
-of a label. Two rows can have perfectly equal padding and still look crooked,
-because one icon draws further left in its 24px frame, or one label sits on a
-row with a 3px border. Inkline measures the ink in a real browser, compares
-each element with the siblings that are meant to share a line with it, and
-names the CSS declaration that moved it.
+People do not see CSS boxes, they see what is drawn: the letters of a label,
+the frames of icons in a column, and the actual strokes and visual weight of an
+icon inside a button or avatar. Two rows can look crooked because a row adds a
+3px border, a table header uses a different padding token, or an SVG's drawing
+sits off-center inside its 24px box. Inkline measures text ink (`label-x`,
+`label-end`, `center-y`), icon frames (`icon-x`), and SVG ink + visual centroids
+(`box-center`) in a real browser, compares each element with the peers that
+share its line, and names the CSS declaration that moved it.
 
 It is a linter with a closed loop: measure, diagnose from the top down, fix
 once at the root, measure again.
@@ -31,7 +34,7 @@ once at the root, measure again.
 ## What it checks
 
 Each axis compares an element with the peers of its group (at least three
-elements less than 6px apart; lines 6px or more apart are deliberate). The truth is the value most peers share,
+elements less than 6px apart and in the same stretch of the page; lines 6px or more apart are deliberate). The truth is the value most peers share,
 never an average, so one outlier cannot drag the line.
 
 | Axis | The line it checks |
@@ -78,8 +81,10 @@ node <skill>/scripts/inkline.ts audit http://localhost:5173 --out .inkline/befor
 ```
 
 If the project has an `.inklinerc.json`, it supplies the URL, breakpoints and
-states (menus open, hover, dark mode). If not, and the screen changes between
-phone and desktop, create one first: [references/config.md](references/config.md).
+states (menus open, hover, dark mode). For a quick single-width check, pass
+`--viewport <WxH>` (e.g. `--viewport 390x844`). If there is no config and the
+screen changes between phone and desktop, create one first:
+[references/config.md](references/config.md).
 
 The report lands in `<out>/report.json` with a 2x screenshot per run, drawn
 over with the measured lines and each cluster's tag. Look at the screenshot:
@@ -161,7 +166,9 @@ than stacking overrides.
 
 End with a short message: the line from `compare` (`desktop: miss 12 → 0`),
 one sentence per cluster on what was changed and where, and the
-`compare-<run>.png` screenshot. No long report.
+`compare-<run>.png` screenshot. No long report. Once the user has seen the
+result, clean up `.inkline/` (or ensure it is ignored in `.gitignore`) so
+temporary reports and screenshots do not pollute the repository.
 
 ## Logged-in apps
 
@@ -170,13 +177,17 @@ For a page behind a login, audit the tab the user already has open. Chrome
 separate Chrome with its own profile, sign in there once, then attach:
 
 ```sh
+# macOS: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+# Linux: google-chrome  |  Windows: chrome.exe
 chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.inkline-chrome"
 node <skill>/scripts/inkline.ts audit --cdp http://127.0.0.1:9222 --tab dashboard
 ```
 
 `--tab` picks the tab whose URL contains the text. Given a URL instead, it
-picks a tab already on that site and never takes over another tab. Breakpoints
-and scenarios still apply; add `--overlay` to leave the lines drawn in the tab for the user
+picks a tab already on that site and never takes over another tab. Without a
+URL, Inkline audits the live tab in place (reloading the base URL only between
+scenarios that navigated or ran interactive steps). Breakpoints and scenarios
+still apply; add `--overlay` to leave the lines drawn in the tab for the user
 to see. Never type the user's password: ask them to sign in.
 
 ## In the browser console
@@ -188,10 +199,11 @@ clusters (without the CSS rule and file, which need the CLI), and
 
 ## In CI
 
-`--fail-on-miss` exits 1 on any miss, `--strict` on any miss or warn. Exit 2
-is a usage or config error and 3 a browser or page error, so a broken run
-never passes as clean. Example workflows are in the
-[README](README.md#ci).
+`--fail-on <none|miss|warn>` sets the failure threshold (`--fail-on-miss` is
+`miss`, `--strict` is `warn`). Default output is compact JSON (`--format json`
+or `--json`); use `--format text` for terminal logs. Exit 2 is a usage or
+config error and 3 a browser or page error, so a broken run never passes as
+clean. Example workflows are in the [README](README.md#ci).
 
 ## Files
 

@@ -42,7 +42,7 @@ owns the declaration, so every screen that uses it gets the fix.
 | Cause | Fix | Not this |
 |---|---|---|
 | `clip-without-ellipsis` | Let the text wrap. If it must stay on one line and is not critical: `text-overflow: ellipsis` and the full text in `title` (`truncate`) | leaving it cut mid-letter |
-| `critical-truncated` | Money, errors, alerts and statuses are never truncated: let them wrap (`break-words`) or give them their own line. Only if one line is a hard requirement, keep the full value in an accessible tooltip | **forbidden**: blind `truncate` on critical information |
+| `critical-truncated` | Money, errors, alerts and statuses are never truncated: let them wrap (`break-words`) or give them their own line. Only if one line is a hard requirement, keep the full value in an accessible tooltip (`title` or `aria-describedby`, or `data-chaos-ignore` for custom JS tooltips) | **forbidden**: blind `truncate` on critical information |
 
 What counts as critical: text with a currency amount, and anything inside
 `[role="alert"]`, `[role="status"]`, a live region, `[aria-invalid="true"]`,

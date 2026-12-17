@@ -20,7 +20,7 @@ const STUCK_WAIT = 3000
 
 const scenario = (name: string, checks: Check[], extra: Partial<Scenario> = {}): Scenario => ({ name, net: 'none', mutate: null, action: null, checks, wait: 0, ...extra })
 
-export const BASELINE = scenario('baseline', ['layout', 'images', 'contrast', 'targets', 'shift'])
+const BASELINE = scenario('baseline', ['layout', 'images', 'contrast', 'targets', 'shift'])
 
 export const SCENARIOS: readonly Scenario[] = [
   BASELINE,
@@ -39,14 +39,14 @@ export const SCENARIOS: readonly Scenario[] = [
 ]
 
 // double-click needs the selectors to click ("clicks" in the config), so a group adds it only when they exist.
-export const GROUPS: Record<string, readonly string[]> = {
+const GROUPS: Record<string, readonly string[]> = {
   viewport: ['baseline'],
   content: ['strings', 'i18n', 'media', 'density'],
   network: ['empty', 'empty-fields', 'slow', 'error', 'offline', 'double-click'],
   a11y: ['zoom', 'overlays'],
 }
 
-export const ALL_GROUPS = Object.keys(GROUPS)
+const ALL_GROUPS = Object.keys(GROUPS)
 
 const byName = new Map(SCENARIOS.map((item) => [item.name, item]))
 

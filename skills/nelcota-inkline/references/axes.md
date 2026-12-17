@@ -39,9 +39,22 @@ each other form a bin: they are on the same line. Lines start at the
 largest bins. A smaller bin less than `window` (6px) from a line deviates
 from it and joins its group; a bin `window` or more from every line is a line
 of its own, such as a deliberate indent (a sub-item at +6px or +16px), and
-is never compared with the others. Because groups grow around the shared
+is never compared with the others. Inside a `<table>`, each column uses a
+minimum window of 12px (`Math.max(window, 12)`), so a table header padded
+apart from its cells is still caught as a miss rather than split into a
+separate column. Because groups grow around the shared
 values, a stray value on one side of a column never splits off a near miss
-on the other. Groups of fewer than three members are not judged.
+on the other.
+
+A line is read top to bottom, so a group also ends where something drawn
+across it (text, a card, a picture or a video that starts before the line
+and ends past it) sits in a gap of more than 96px between two members, such
+as the heading and cards of the next section of a page: the members above
+and below are judged apart, each needing its own majority. Indented content,
+which never reaches the line, and empty space do not end it, so the lines of
+a code block or a footer pinned to the bottom of a sidebar are still
+compared with what is above them. Table columns are never split. Groups of
+fewer than three members are not judged.
 
 The truth of a group is the median of its largest bin. If two bins tie, or the largest
 bin has one member, the group is **ambiguous**: counted in `sum.ambiguous`
@@ -55,14 +68,17 @@ down), negative left (or up).
 - `icon-x`: the center of each icon's frame (the svg, img or icon element).
   The frame, not the ink, so icons with different artwork still line up by
   where the designer put them.
-- `label-x`: the left edge of the first letter. For an inline pill or chip
-  with a visible background or border, the box edge instead, because the
-  box is what the eye reads.
+- `label-x`: the left edge of the first letter. For a pill or chip with a
+  visible background or border, the box edge instead, because the box is
+  what the eye reads: an inline box, or a one-line item of a flex or grid
+  row narrower than the row. A label that opens with a bold word or a link
+  starts at that word.
 - `label-end`: the right edge of right-aligned or end-aligned text.
 - `trail-x`: the right edge of the last child of a row when it is pushed
   away from the rest (`justify-content: space-between`, a growing sibling, or
-  a gap of 16px or more). Text inside a trailing item is not also counted as
-  a label.
+  a gap of 16px or more). Icons and text inside a trailing item are not also
+  counted on `icon-x` or `label-x`. Start-aligned text that wraps is never
+  trailing: it ends where its words do, a ragged edge rather than a line.
 
 Centered text is skipped: its edges move with its length. That includes text
 centered by flex or grid (`justify-content: center` on a button or tab), found
@@ -75,11 +91,14 @@ checked on `label-end`, and trailing items sit on the left.
 
 ## Row axis: center-y
 
-In a flex row (row direction, at most 96px tall, two or more children), an
+In a flex row (row direction, at most 96px tall, two or more children — or one
+icon child paired with direct text like `<button><svg/>Save</button>`), an
 icon-only child followed within 24px by a text-only child. The icon frame's
 vertical center is compared with the middle of the label's cap height (cap
 top to baseline), which is where the eye puts the middle of a word. A label
-that wraps in a top-aligned row is skipped.
+of more than one line (wrapped, or a title over a description) in a
+top-aligned row is skipped: `start`, `baseline`, or the default stretch,
+which leaves an icon of fixed height at the top.
 
 There is no group here: the comparison is between the two, so the truth is
 the label. Rows whose difference comes from the font alone, with no CSS

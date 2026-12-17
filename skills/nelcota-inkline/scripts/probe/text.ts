@@ -8,6 +8,10 @@ export type TextInk = { l: number; r: number; capTop: number; baseline: number; 
 const metricsCache = new Map<string, Metrics>()
 const canvasHolder: { context: CanvasRenderingContext2D | null } = { context: null }
 
+export const resetMetrics = () => {
+  metricsCache.clear()
+}
+
 const canvasContext = () => {
   canvasHolder.context ??= document.createElement('canvas').getContext('2d')
 
@@ -77,6 +81,34 @@ const baselineOf = (rect: DOMRect, metrics: Metrics) => {
   return rect.top + metrics.ascent * (rect.height / content)
 }
 
+// A bold word or link that opens the text (`<li><strong>Band</strong>: the shared height</li>`) is where the
+// label starts: its own words begin after it. Leading elements with no text (a checkbox) are passed over.
+const leadingInline = (el: Element): Element | null => {
+  for (const node of el.childNodes) {
+    if (node instanceof Text && node.data.trim() !== '') return null
+
+    if (!(node instanceof Element) || node.textContent.trim() === '') continue
+
+
+    return getComputedStyle(node).display === 'inline' ? node : null
+  }
+
+  return null
+}
+
+// The edges of the first line, the opening inline element included (by its box, as a pill lines up by it):
+// on the left in left-to-right text, on the right in right-to-left text.
+const firstLineEdges = (el: Element, firstLine: DOMRect[]) => {
+  const l = Math.min(...firstLine.map((rect) => rect.left))
+  const r = Math.max(...firstLine.map((rect) => rect.right))
+  const lead = leadingInline(el)?.getClientRects()[0]
+
+  if (lead === undefined) return { l, r }
+
+
+  return { l: Math.min(l, lead.left), r: Math.max(r, lead.right) }
+}
+
 export const textInk = (el: Element): TextInk | null => {
   const range = textRange(ownTextNodes(el))
 
@@ -96,8 +128,7 @@ export const textInk = (el: Element): TextInk | null => {
   const lowest = rects.reduce((low, rect) => (rect.top > low.top ? rect : low), first)
 
   return {
-    l: Math.min(...firstLine.map((rect) => rect.left)),
-    r: Math.max(...firstLine.map((rect) => rect.right)),
+    ...firstLineEdges(el, firstLine),
     capTop: baseline - metrics.cap,
     baseline,
     lastBaseline: baselineOf(lowest, metrics),

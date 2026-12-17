@@ -1,40 +1,13 @@
-// Loads Playwright from the project, opens pages and injects the snippets of measure.md.
+// Launches Chromium over CDP, opens isolated pages, clicks with real actionability checks and injects the snippets of measure.md.
 
 import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { stripVTControlCharacters } from 'node:util'
 
+import { isRecord } from './measure-cdp.ts'
+import { findBrowser } from './measure-chrome.ts'
 import type { Options } from './measure-options.ts'
+import { openBrowser, type Browser, type ContextSettings, type Page } from './measure-page.ts'
 
-type PageEvent = { type: () => string; text: () => string; message: string }
-type Locator = {
-  click: (settings: { timeout: number }) => Promise<void>
-  waitFor: (settings: { state: 'visible'; timeout: number }) => Promise<void>
-  filter: (settings: { visible: boolean }) => Locator
-  first: () => Locator
-}
-
-export type Page = {
-  goto: (url: string, settings: { waitUntil: 'load' }) => Promise<unknown>
-  locator: (selector: string) => Locator
-  mouse: { move: (x: number, y: number) => Promise<void>; click: (x: number, y: number) => Promise<void> }
-  keyboard: { press: (key: string) => Promise<void> }
-  addInitScript: <A>(fn: (arg: A) => void, arg: A) => Promise<void>
-  reload: (settings: { waitUntil: 'load' }) => Promise<unknown>
-  addStyleTag: (tag: { content: string }) => Promise<unknown>
-  addScriptTag: (tag: { content: string }) => Promise<unknown>
-  evaluate: <R, A>(fn: (arg: A) => R | Promise<R>, arg: A) => Promise<R>
-  waitForTimeout: (ms: number) => Promise<void>
-  setDefaultTimeout: (ms: number) => void
-  screenshot: (shot: { path: string; animations: 'disabled'; caret: 'hide' }) => Promise<unknown>
-  on: (event: string, handler: (value: PageEvent) => void) => void
-}
-type Context = { newPage: () => Promise<Page>; close: () => Promise<void> }
-export type Browser = { newContext: (settings: object) => Promise<Context>; close: () => Promise<void> }
-type Chromium = { launch: (settings?: object) => Promise<Browser> }
-
+export type { Browser, ContextSettings, Page }
 export type Session = { browser: Browser; options: Options; source: string; errors: string[] }
 export type Measure = { pass?: boolean; failures?: string[]; error?: string }
 
@@ -43,16 +16,31 @@ declare global {
   var measureSidebar: () => Measure
 }
 
+const isStringList = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string')
+
+const toMeasure = (raw: unknown): Measure => {
+  if (!isRecord(raw)) return { error: 'measureSidebar returned nothing' }
+
+  const out: Measure = {}
+
+  if (typeof raw['pass'] === 'boolean') out.pass = raw['pass']
+
+  if (isStringList(raw['failures'])) out.failures = raw['failures']
+
+  if (typeof raw['error'] === 'string') out.error = raw['error']
+
+  return out
+}
+
 // Runs measureSidebar from measure.md in the page.
-export const measure = (page: Page) =>
-  page.evaluate(() => globalThis.measureSidebar(), null)
+export const measure = async (page: Page): Promise<Measure> => toMeasure(await page.evaluate(() => globalThis.measureSidebar(), null))
 
 // The first line of an error, which is the part a person needs.
 export const firstLine = (error: unknown) => (error instanceof Error ? error.message : String(error)).split('\n')[0] ?? ''
 
 // The js blocks of measure.md, with the selectors open to overrides and the functions made global.
 // Each block is found by what it defines, so new examples in the file never shift them.
-// Line endings are normalised: an editor on Windows may save the file with CRLF.
+// Line endings are normalized: an editor on Windows may save the file with CRLF.
 const readMeasureDoc = () => readFileSync(new URL('../references/measure.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 
 // The keys --set and --selectors may override: those of the SELECTORS object in measure.md.
@@ -76,75 +64,35 @@ export const loadSnippets = () => {
 
   if (!selectors.test(snippet)) throw new Error('measure.md has lost its SELECTORS object')
 
-
   const open = snippet
     .replace(selectors, 'const SELECTORS = Object.assign($1, globalThis.__sbSelectors ?? {})')
     .replace(/measureSidebar\(\)\s*$/, '')
   const globals = ['SELECTORS', 'measureSidebar', 'armCollapseTracker', 'trackCollapse', 'mapSidebar'].map((name) => `globalThis.${name} = ${name}`)
 
-  return [open, tracker, map, ...globals].join('\n')
+  return `(() => {\n${[open, tracker, map, ...globals].join('\n')}\n})()`
 }
 
-const resolveFrom = (require: NodeJS.Require, name: string) => {
+export const launch = async (executablePath: string | null) => {
+  const executable = findBrowser(executablePath)
+
+  if (executable === null) {
+    const named = executablePath ?? process.env['CHROME_PATH'] ?? ''
+    const detail = named === '' ? 'no Chrome, Edge or Chromium found' : `browser not found at ${named}`
+
+    return { browser: null, error: detail }
+  }
+
   try {
-    return require.resolve(name)
-  } catch {
-    return null
+    return { browser: await openBrowser(executable), error: null }
+  } catch (error) {
+    return { browser: null, error: firstLine(error) }
   }
-}
-
-// A CommonJS entry may expose its exports only on default.
-const pickChromium = (loaded: unknown): Chromium | null => {
-  if (typeof loaded !== 'object' || loaded === null) return null
-
-  const named = (loaded as { chromium?: Chromium }).chromium
-
-  if (named !== undefined) return named
-
-  return (loaded as { default?: { chromium?: Chromium } }).default?.chromium ?? null
-}
-
-// Playwright comes from the project being measured, never from the skill's folder.
-export const loadChromium = async () => {
-  const require = createRequire(join(process.cwd(), 'package.json'))
-
-  for (const name of ['playwright', 'playwright-core', '@playwright/test']) {
-    const path = resolveFrom(require, name)
-
-    if (path === null) continue
-
-
-    const loaded: unknown = await import(pathToFileURL(path).href)
-    const chromium = pickChromium(loaded)
-
-    if (chromium !== null) return chromium
-  }
-
-  return null
-}
-
-// Playwright's own Chromium first, then an installed Chrome or Edge. The last error explains a total failure.
-export const launch = async (chromium: Chromium, executablePath: string | null) => {
-  const tries: object[] = executablePath === null ? [{}, { channel: 'chrome' }, { channel: 'msedge' }] : [{ executablePath }]
-  let lastError = ''
-
-  for (const settings of tries) {
-    const browser = await chromium.launch(settings).catch((error: unknown) => {
-      lastError = firstLine(error)
-
-      return null
-    })
-
-    if (browser !== null) return { browser, error: null }
-  }
-
-  return { browser: null, error: lastError }
 }
 
 // Waits for fonts, for finite animations already running, and for two frames:
 // a condition, never a fixed delay. Infinite animations (spinners) are ignored.
-export const settle = (page: Page) =>
-  page.evaluate(async () => {
+export const settle = async (page: Page) => {
+  await page.evaluate(async () => {
     await document.fonts.ready
     const running = document.getAnimations().filter((animation) => {
       const iterations = animation.effect?.getTiming().iterations ?? 1
@@ -156,41 +104,133 @@ export const settle = (page: Page) =>
     await new Promise(requestAnimationFrame)
     await new Promise(requestAnimationFrame)
   }, null)
-
-// Playwright's call log names the cause ("<div> intercepts pointer events") below a generic timeout line.
-const clickReason = (error: unknown) => {
-  // The log is coloured for a terminal: drop the escape codes first.
-  const message = stripVTControlCharacters(error instanceof Error ? error.message : String(error))
-  const cause = message.split('\n').findLast((line) => /intercepts pointer events|not visible|not enabled|not stable|inert/.test(line))
-
-  return cause?.replace(/^\s*-\s*/, '').trim() ?? firstLine(error)
 }
 
-// A real click: Playwright waits until the toggle is visible, stable, enabled and is the element
-// under the pointer. A toggle covered by another element fails here instead of being clicked anyway.
-export const clickToggle = async (page: Page, toggle: string) => {
-  try {
-    // The visible match: a selector may also match the copy in a closed drawer.
-    await page.locator(toggle).filter({ visible: true }).first().click({ timeout: 5000 })
+type HitCheck = { ok: true; x: number; y: number } | { ok: false; reason: string }
 
-    return null
-  } catch (error) {
-    return `the toggle could not be clicked: ${clickReason(error)}`
+const isHitCheck = (value: unknown): value is HitCheck => {
+  if (!isRecord(value) || typeof value['ok'] !== 'boolean') return false
+
+  if (value['ok']) return typeof value['x'] === 'number' && typeof value['y'] === 'number'
+
+  return typeof value['reason'] === 'string'
+}
+
+const probeActionable = (selector: string): HitCheck => {
+  const isControlDisabled = (node: Element) => {
+    if (node.getAttribute('aria-disabled') === 'true') return true
+
+    return 'disabled' in node && node.disabled === true
   }
+
+  const describeBlocker = (hit: Element | null) => {
+    if (hit === null) return 'nothing intercepts pointer events'
+
+    const suffix = hit.id === '' ? '' : `#${hit.id}`
+
+    return `<${hit.tagName.toLowerCase()}${suffix}> intercepts pointer events`
+  }
+
+  const checkHit = (el: Element): HitCheck => {
+    const box = el.getBoundingClientRect()
+
+    if (box.width === 0 || box.height === 0) return { ok: false, reason: 'element is not visible' }
+
+    const x = box.left + box.width / 2
+    const y = box.top + box.height / 2
+    const hit = document.elementFromPoint(x, y)
+
+    if (hit !== null && el.contains(hit)) return { ok: true, x, y }
+
+    return { ok: false, reason: describeBlocker(hit) }
+  }
+
+  const matches = [...document.querySelectorAll(selector)]
+
+  if (matches.length === 0) return { ok: false, reason: `no element matches "${selector}"` }
+
+  const el = matches.find((node) => node.checkVisibility())
+
+  if (el === undefined) return { ok: false, reason: 'element is not visible' }
+
+  if (isControlDisabled(el)) return { ok: false, reason: 'element is not enabled' }
+
+  if (el.closest('[inert]') !== null) return { ok: false, reason: 'element is inert' }
+
+  return checkHit(el)
 }
 
-type PageSetup = { row: string | null; settings: object }
+const CLICK_TIMEOUT = 5000
+const POLL_STEP = 50
 
-// Client-rendered apps draw the shell after load: wait for it, and let checkTokens report a missing one.
-export const waitForShell = (page: Page, selectors: Record<string, string>) =>
-  page.locator(selectors['shell'] ?? '.app-shell').waitFor({ state: 'visible', timeout: 10_000 }).catch(() => null)
+// A real click: waits until the toggle is visible, enabled, not inert, and is the element under the
+// pointer. A toggle covered by another element fails here instead of being clicked anyway.
+export const clickToggle = async (page: Page, toggle: string) => {
+  const deadline = Date.now() + CLICK_TIMEOUT
+  let lastReason = 'element is not visible'
+
+  while (Date.now() <= deadline) {
+    const raw = await page.evaluate(probeActionable, toggle)
+    const check = isHitCheck(raw) ? raw : { ok: false as const, reason: 'could not inspect toggle' }
+
+    if (check.ok) {
+      await page.mouse.click(check.x, check.y)
+
+      return null
+    }
+
+    lastReason = check.reason
+    await page.waitForTimeout(POLL_STEP)
+  }
+
+  return `the toggle could not be clicked: ${lastReason}`
+}
+
+type PageSetup = { row: string | null; settings: Partial<ContextSettings> }
+
+// Client-rendered apps draw the shell after load: wait for it, and let findTokenProblem report a missing one.
+export const waitForShell = async (page: Page, selectors: Record<string, string>) => {
+  const shell = selectors['shell'] ?? '.app-shell'
+
+  await page.evaluate(
+    (selector) =>
+      new Promise<boolean>((done) => {
+        const ready = () => [...document.querySelectorAll(selector)].some((el) => el.checkVisibility())
+
+        if (ready()) {
+          done(true)
+
+          return
+        }
+
+        const observer = new MutationObserver(() => {
+          if (!ready()) return
+
+          observer.disconnect()
+          clearTimeout(timer)
+          done(true)
+        })
+        const timer = setTimeout(() => {
+          observer.disconnect()
+          done(false)
+        }, 10_000)
+
+        observer.observe(document, { childList: true, subtree: true, attributes: true })
+      }),
+    shell,
+  )
+}
 
 // Set before the app's own scripts run, and again on every reload.
 // The <html> element does not exist yet when an init script starts, so it waits for it.
 const setRtl = () => {
   const root = (): Element | null => document.documentElement
 
-  if (root() !== null) return root()?.setAttribute('dir', 'rtl')
+  if (root() !== null) {
+    root()?.setAttribute('dir', 'rtl')
+
+    return
+  }
 
   new MutationObserver((_, observer) => {
     if (root() === null) return
@@ -212,8 +252,6 @@ export const applyRow = async (page: Page, row: string) => {
 const preparePage = async (session: Session, page: Page, row: string | null) => {
   const { options, source, errors } = session
 
-  page.setDefaultTimeout(10_000)
-
   if (options.isRtl) await page.addInitScript(setRtl, null)
 
   page.on('pageerror', (error) => errors.push(`page error: ${error.message}`))
@@ -228,7 +266,12 @@ const preparePage = async (session: Session, page: Page, row: string | null) => 
 
   if (row !== null) await page.addStyleTag({ content: rowStyle(row) })
 
-  await page.evaluate((selectors) => Object.assign(globalThis, { __sbSelectors: selectors }), options.selectors)
+  await page.evaluate(
+    (selectors) => {
+      Object.assign(globalThis, { __sbSelectors: selectors })
+    },
+    options.selectors,
+  )
   await page.addScriptTag({ content: source })
   await settle(page)
 }

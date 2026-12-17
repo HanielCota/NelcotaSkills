@@ -13,7 +13,11 @@ import { composedChildren, hasArea } from './walk.ts'
 type RowPair = { row: Element; icon: Element; text: Element[]; iconUnit: Element; textUnit: Element; delta: number }
 
 const MAX_UNIT_GAP = 24
-const TOP_ALIGNED = /^(?:flex-)?start$|baseline/
+// Stretch (the default, read as normal) leaves an icon of fixed height at the top of the row, like start.
+const TOP_ALIGNED = /^(?:flex-)?start$|baseline|^normal$|^stretch$/
+
+export const isTopAligned = (alignItems: string) => TOP_ALIGNED.test(alignItems)
+
 const TEXT_HINT = 'label and icon centers differ by font metrics: trim the label with text-box: trim-both cap alphabetic'
 
 const textCenter = (texts: Element[]) => {
@@ -68,20 +72,32 @@ export const indexRows = (unitsByRow: Element[][], items: Item[]): RowIndex => {
 
 const unitsOf = (units: Element[], index: RowIndex): Unit[] => units.map((unit) => ({ unit, ...(index.units.get(unit) ?? { icons: [], texts: [] }) }))
 
-// An icon-only unit followed, close by, by a text-only unit.
+const isIconOnly = (unit: Unit) => unit.icons.length === 1 && unit.texts.length === 0
+
+const isTextOnly = (unit: Unit) => unit.texts.length > 0 && unit.icons.length === 0
+
+// Horizontal gap in either reading order (LTR, RTL, or flex-direction: row-reverse).
+const unitGap = (a: Element, b: Element) => {
+  const ar = a.getBoundingClientRect()
+  const br = b.getBoundingClientRect()
+
+  return Math.max(br.left - ar.right, ar.left - br.right)
+}
+
+// An icon-only unit followed, close by, by a text-only unit: scans past leading icons like disclosure chevrons.
 const iconThenText = (units: Unit[]) => {
-  const index = units.findIndex((unit) => unit.icons.length === 1 && unit.texts.length === 0)
-  const iconUnit = units[index]
-  const textUnit = units[index + 1]
+  for (let index = 0; index < units.length - 1; index += 1) {
+    const iconUnit = units[index]
+    const textUnit = units[index + 1]
 
-  if (iconUnit === undefined || textUnit === undefined) return null
+    if (iconUnit === undefined || textUnit === undefined) continue
 
-  if (textUnit.texts.length === 0 || textUnit.icons.length > 0) return null
+    if (!isIconOnly(iconUnit) || !isTextOnly(textUnit)) continue
 
+    if (unitGap(iconUnit.unit, textUnit.unit) <= MAX_UNIT_GAP) return { iconUnit, textUnit }
+  }
 
-  const gap = textUnit.unit.getBoundingClientRect().left - iconUnit.unit.getBoundingClientRect().right
-
-  return gap > MAX_UNIT_GAP ? null : { iconUnit, textUnit }
+  return null
 }
 
 // A button or link with the icon and the words straight inside it: <button><svg>Salvar</button>.
@@ -105,7 +121,7 @@ const pairOf = (row: Element, children: Element[], index: RowIndex): RowPair | n
   const { iconUnit, textUnit } = units
   const text = textCenter(textUnit.texts)
 
-  if (text === null || (text.lines > 1 && TOP_ALIGNED.test(getComputedStyle(row).alignItems))) return null
+  if (text === null || (text.lines > 1 && isTopAligned(getComputedStyle(row).alignItems))) return null
 
 
   return { row, icon, text: textUnit.texts, iconUnit: iconUnit.unit, textUnit: textUnit.unit, delta: midY(iconFrame(icon)) - text.center }
@@ -197,17 +213,38 @@ const axisOffset = (point: { x: number; y: number }, center: { x: number; y: num
 // The larger of the two offsets, and whether it is horizontal: each axis has its own causes.
 const larger = (dx: number, dy: number) => (Math.abs(dx) >= Math.abs(dy) ? { delta: dx, isX: true } : { delta: dy, isX: false })
 
-const horizontalCause = (box: Element, style: CSSStyleDeclaration, base: number | null) => {
-  if (style.paddingLeft !== style.paddingRight) return culpritOf(box, 'padding-left', style.paddingRight, base)
+const asymmetricPadding = (box: Element, pair: [string, string], delta: number, base: number | null) => {
+  const style = getComputedStyle(box)
+  const first = style.getPropertyValue(pair[0])
+  const second = style.getPropertyValue(pair[1])
+  const diff = Number.parseFloat(first) - Number.parseFloat(second)
 
-  if (style.display.includes('flex') && style.justifyContent !== 'center') return culpritOf(box, 'justify-content', 'center', base)
+  if (diff > 0 && delta > 0) return culpritOf(box, pair[0], second, base)
+
+  if (diff < 0 && delta < 0) return culpritOf(box, pair[1], first, base)
 
 
   return null
 }
 
-const verticalCause = (box: Element, icon: Element, style: CSSStyleDeclaration, base: number | null) => {
-  if (style.paddingTop !== style.paddingBottom) return culpritOf(box, 'padding-top', style.paddingBottom, base)
+const horizontalCause = (box: Element, delta: number, base: number | null) => {
+  const padding = asymmetricPadding(box, ['padding-left', 'padding-right'], delta, base)
+
+  if (padding !== null) return padding
+
+
+  const style = getComputedStyle(box)
+
+  return /flex|grid/.test(style.display) && style.justifyContent !== 'center' ? culpritOf(box, 'justify-content', 'center', base) : null
+}
+
+const verticalCause = (box: Element, icon: Element, delta: number, base: number | null) => {
+  const padding = asymmetricPadding(box, ['padding-top', 'padding-bottom'], delta, base)
+
+  if (padding !== null) return padding
+
+
+  const style = getComputedStyle(box)
 
   if (/flex|grid/.test(style.display) && style.alignItems !== 'center') return culpritOf(box, 'align-items', 'center', base)
 
@@ -215,11 +252,8 @@ const verticalCause = (box: Element, icon: Element, style: CSSStyleDeclaration, 
   return getComputedStyle(icon).display === 'inline' ? culpritOf(icon, 'vertical-align', 'middle', base) : null
 }
 
-const boxCause = (box: Element, icon: Element, isX: boolean, base: number | null): Culprit | null => {
-  const style = getComputedStyle(box)
-
-  return isX ? horizontalCause(box, style, base) : verticalCause(box, icon, style, base)
-}
+const boxCause = (box: Element, icon: Element, offset: { delta: number; isX: boolean }, base: number | null): Culprit | null =>
+  offset.isX ? horizontalCause(box, offset.delta, base) : verticalCause(box, icon, offset.delta, base)
 
 // Optical when the glyph's mass sits centered while its ink does not. With no centroid (a <use> sprite, an image)
 // the optical test cannot run: the ink verdict stands and no centroid is quoted.
@@ -267,7 +301,7 @@ const checkBox = (box: Element, context: CheckContext, output: CheckOutput) => {
   const sev = classify(delta, context.options.subpixel, context.options.miss)
 
   if (sev !== null) {
-    const culprit = boxCause(box, icon, isX, context.scale.base)
+    const culprit = boxCause(box, icon, { delta, isX }, context.scale.base)
 
     output.findings.push(makeFinding({ axis: 'box-center', sev, delta, el: icon, size: 1, culprit, hint: null }, context))
     output.marks.push({ box: frame, tone: sev, key: context.keyOf(icon) })

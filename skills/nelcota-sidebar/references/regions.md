@@ -67,7 +67,7 @@ rows: their marks land on the spine and their names on `textX`. They take the
 free width, so their names truncate instead of pushing the buttons out. A divider under the header or the top bar is drawn inside that height
 (`border-bottom` with border-box, or an inset shadow), so both bands keep the
 same height. On desktop apps with window controls (traffic lights), the band
-is also what keeps them vertically centred with the header.
+is also what keeps them vertically centered with the header.
 
 ## Rows
 
@@ -142,7 +142,7 @@ no width at all.
   position: absolute;
   top: 50%;
   inset-inline-end: calc(var(--sb-inset) + var(--sb-icon) / 2);   /* the right column */
-  translate: calc(50% * var(--sb-dir)) -50%;                       /* centred on it, at any width */
+  translate: calc(50% * var(--sb-dir)) -50%;                       /* centered on it, at any width */
   min-width: var(--sb-icon);
   max-width: var(--sb-row);   /* wider would stick out of the row's end */
   text-align: center;
@@ -150,9 +150,9 @@ no width at all.
 }
 ```
 
-The count is centred on the right column, so a plain `3`, a pill around `12`
+The count is centered on the right column, so a plain `3`, a pill around `12`
 and the chevrons and buttons above all share one line. A count may be up to
-one row wide (`32px` at the defaults): its centre is half a row from the
+one row wide (`32px` at the defaults): its center is half a row from the
 row's end, so anything wider is cut off by the row. The row's end padding
 reserves that width plus the gap, so long labels truncate before the count
 instead of running under it. Show `99+` past two digits.
@@ -165,6 +165,7 @@ Search, compose, settings and collapse:
 .icon-button {
   display: grid;
   place-items: center;
+  flex-shrink: 0;
   width: var(--sb-row);
   height: var(--sb-row);
   border-radius: var(--sb-radius);
@@ -173,12 +174,12 @@ Search, compose, settings and collapse:
 ```
 
 A trailing button pushed to the end with `margin-inline-start: auto` inside a header with
-`padding: var(--sb-pad)` centres on `width - spine`. The collapse button is the
+`padding: var(--sb-pad)` centers on `width - spine`. The collapse button is the
 exception. Anchor it to the header's end edge instead (see collapse.md), so
 it also lands on the spine when the column collapses.
 
 Several trailing buttons in one header (search and collapse, say) touch, like
-rows: the outermost centres on `width - spine` and each next one sits one
+rows: the outermost centers on `width - spine` and each next one sits one
 `--sb-row` further toward the start. The collapse button takes the outermost place, since
 it is the one that must survive the collapse. Because it is positioned
 absolutely, the header reserves its place with
@@ -200,12 +201,17 @@ would leave the band where the user expects it.
   padding-inline-end: var(--sb-inset);
   border-radius: var(--sb-radius);
 }
-.section-heading .chevron { width: var(--sb-icon); height: var(--sb-icon); margin-inline-start: auto; }
+:is(.section-heading, .nav-row) .chevron {
+  width: var(--sb-icon);
+  height: var(--sb-icon);
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
 ```
 
 The heading text starts at the icon column's start edge. The `1px` nudge is
 optical: a letter's side bearing makes text look further in than an icon's
-hard edge. The chevron, pushed right, sits on the right column.
+hard edge. The chevron, pushed to the end, sits on the right column.
 
 A heading that folds its group is a `<button>` with `aria-expanded` and
 `aria-controls`. The rows fold with a grid track, which animates to and from
@@ -219,8 +225,8 @@ the rows' real height without measuring it in script:
 }
 .fold > .fold-inner { min-height: 0; overflow: hidden; }
 .fold[data-folded] { grid-template-rows: 0fr; opacity: 0; transition-duration: 150ms; }
-.section-heading .chevron { transition: rotate 200ms cubic-bezier(0.23, 1, 0.32, 1); }
-.section-heading[aria-expanded="false"] .chevron { rotate: calc(-90deg * var(--sb-dir)); }
+:is(.section-heading, .nav-row) .chevron { transition: rotate 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+:is(.section-heading, .nav-row)[aria-expanded="false"] .chevron { rotate: calc(-90deg * var(--sb-dir)); }
 ```
 
 Set `inert` on a folded `.fold`, so its rows cannot take focus while they are
@@ -253,8 +259,10 @@ level has no line left to align to and turns the sidebar into a file tree,
 which is a different component (`role="tree"` with its own keyboard model).
 
 When the sidebar collapses, children keep their place, so no row below them
-moves. Their labels fade like any label and the line stays on the spine; each
-row keeps its name for the tooltip.
+moves. Their labels fade like any label, `.nav-children .nav-row` resets
+`padding-inline` to `var(--sb-inset)` (see collapse.md) so the collapsed pills
+do not overflow the rail, and the line stays on the spine; each row keeps its
+name for the tooltip.
 
 ## Marks, swatches and avatars
 
@@ -264,11 +272,11 @@ label to exactly `textX`.
 | Mark | Size | Radius | Text |
 | --- | --- | --- | --- |
 | Workspace monogram | `var(--sb-icon)` | `calc(var(--sb-icon) / 4)` | `calc(var(--sb-icon) * 0.625)`, `line-height: 1` |
-| Colour swatch | `calc(var(--sb-icon) * 0.875)`, centred in the column | `calc(var(--sb-icon) / 4)` | none |
-| Colour dot | `calc(var(--sb-icon) / 2)`, centred in the column | `50%` | none |
+| Color swatch | `calc(var(--sb-icon) * 0.875)`, centered in the column | `calc(var(--sb-icon) / 4)` | none |
+| Color dot | `calc(var(--sb-icon) / 2)`, centered in the column | `50%` | none |
 | Footer avatar | `var(--sb-icon)` | `50%` | initials at `calc(var(--sb-icon) * 0.5)`, `line-height: 1` |
 
-Swatches and dots sit in the row's `.icon` box, which centres them, so they
+Swatches and dots sit in the row's `.icon` box, which centers them, so they
 need no margins of their own.
 
 The footer's user row is a `.nav-row` with the avatar in its `.icon` box,
@@ -282,7 +290,7 @@ the inset shrinks to `6px`, and every rule still holds because everything is
 derived. Set it on the shell, or on the column together with `--sb-inset`
 (derived tokens computed on the shell keep the shell's values).
 
-Do not make a labelled avatar larger than the icon. A centred 24px avatar
+Do not make a labeled avatar larger than the icon. A centered 24px avatar
 pushes the name 4px past `textX`. Do not pull the name back with a wrapper, a
 transform or a negative margin either: it moves again as soon as a knob
 changes. Bigger avatars belong in an app rail, where no label follows them
@@ -300,7 +308,7 @@ With `dir="rtl"` on the page (or any ancestor of the shell), the logical
 properties above put the spine, the label edge and the right column on the
 mirrored side without any extra rule. Only three things need `--sb-dir`,
 because `translate`, `rotate` and `box-shadow` offsets are physical: the
-count's centring, the folded chevron, and the divider. The badge and the rail's
+count's centering, the folded chevron, and the divider. The badge and the rail's
 divider (app-rail.md) and the drawer's slide (mobile.md) use it the same way.
 
 Directional icons (back, forward, collapse arrows) flip with

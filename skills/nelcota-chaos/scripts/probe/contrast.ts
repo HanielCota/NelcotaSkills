@@ -6,7 +6,7 @@ import { alphaOf, BLACK, blend, contrastRatio, parseRgb, requiredRatio, toHex, W
 import { elementBox } from './geometry.ts'
 import type { Finding } from './group.ts'
 import { climbWithin, type Climbed, type ClimbStep } from './memo.ts'
-import { composedParent, styleOf, type PageModel } from './walk.ts'
+import { composedParent, isVisuallyHidden, styleOf, type PageModel } from './walk.ts'
 
 const MAX_DEPTH = 40
 // Pages use a few dozen colours: each string is converted once, up to this many.
@@ -99,14 +99,14 @@ const opacityStep = (climbs: Climbs) => (el: Element): ClimbStep<number> => {
 
 const opacityOf = (el: Element, climbs: Climbs) => climbWithin(el, climbs.opacities, { parentOf: composedParent, step: opacityStep(climbs), root: 1, limit: MAX_DEPTH }).value
 
-const isExempt = (el: Element, style: CSSStyleDeclaration) =>
-  el.matches(':disabled') || el.closest('[aria-disabled="true"], [aria-hidden="true"], [inert]') !== null || style.textShadow !== 'none'
+const isExempt = (model: PageModel, el: Element, style: CSSStyleDeclaration) =>
+  el.closest(':disabled, [aria-disabled="true"], [aria-hidden="true"], [inert]') !== null || style.textShadow !== 'none' || isVisuallyHidden(model, el)
 
 const contrastFinding = (el: Element, climbs: Climbs): Finding | null => {
   const style = styleOf(climbs.model, el)
   const text = toRgba(style.color)
 
-  if (text === null || isExempt(el, style)) return null
+  if (text === null || isExempt(climbs.model, el, style)) return null
 
 
   const backdrop = backdropOf(el, climbs)

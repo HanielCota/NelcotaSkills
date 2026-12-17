@@ -1,7 +1,7 @@
 // Before and after: the severity diff per run, groups the fix created (regressions), and side-by-side screenshots.
 
 import { existsSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { findBrowser, launchBrowser, listTargets, pickTarget } from './browser.ts'
@@ -104,11 +104,50 @@ Promise.all([...document.images].map((image) => image.decode()))`
 
 const label = (name: string, sum: Sum | null) => (sum === null ? name : `${name} · critical ${String(sum.critical)} · major ${String(sum.major)} · warning ${String(sum.warning)}`)
 
+const resolveShot = (shot: string | null, reportDir: string) => {
+  if (shot === null) return null
+
+  if (existsSync(shot)) return resolve(shot)
+
+
+  const fallback = join(reportDir, basename(shot))
+
+  return existsSync(fallback) ? resolve(fallback) : null
+}
+
+type ShotPair = { diff: Diff; before: string; after: string }
+
+const shotPairOf = (diff: Diff, dirs: { before: string; after: string }): ShotPair | null => {
+  if (isClean(diff)) return null
+
+
+  const before = resolveShot(diff.beforeShot, dirs.before)
+  const after = resolveShot(diff.afterShot, dirs.after)
+
+  return before === null || after === null ? null : { diff, before, after }
+}
+
+const maxWeight = (diff: Diff) => Math.max(weightOf(diff.before), weightOf(diff.after))
+
+const renderPair = async (page: Awaited<ReturnType<typeof openPage>>, pair: ShotPair, outDir: string) => {
+  const size = { before: pngSize(pair.before), after: pngSize(pair.after) }
+  const file = join(outDir, `compare-${pair.diff.run.replace(/[^\w@.-]+/g, '-')}.png`)
+  const width = Math.ceil((size.before.width + size.after.width) / 2 + GAP * 3)
+  const height = Math.ceil(Math.max(size.before.height, size.after.height) / 2 + GAP * 2 + LABEL_HEIGHT)
+
+  await page.setViewport(width, height)
+  await page.navigate(pathToFileURL(join(outDir, 'report.json')).href)
+  await page.evaluate(sideBySide(pair.before, pair.after, [label('before', pair.diff.before), label('after', pair.diff.after)]))
+  await page.screenshot(file, Math.ceil(Math.max(size.before.height, size.after.height) + GAP * 4 + LABEL_HEIGHT * 2))
+
+  return file
+}
+
 // Both shots load from disk as file URLs, so the page itself is a file URL too.
-export const composeShots = async (diffs: readonly Diff[], outDir: string, browserPath: string | null): Promise<string[]> => {
+export const composeShots = async (diffs: readonly Diff[], dirs: { before: string; after: string }, browserPath: string | null): Promise<string[]> => {
   const pairs = diffs
-    .filter((diff) => !isClean(diff) && diff.beforeShot !== null && diff.afterShot !== null && existsSync(diff.beforeShot) && existsSync(diff.afterShot))
-    .sort((a, b) => weightOf(b.before) - weightOf(a.before))
+    .flatMap((diff) => shotPairOf(diff, dirs) ?? [])
+    .sort((a, b) => maxWeight(b.diff) - maxWeight(a.diff))
     .slice(0, MAX_COMPOSITES)
   const executable = findBrowser(browserPath)
 
@@ -127,18 +166,7 @@ export const composeShots = async (diffs: readonly Diff[], outDir: string, brows
     const cdp = await connectCdp(target.webSocketDebuggerUrl)
     const page = await openPage(cdp)
 
-    for (const diff of pairs) {
-      const before = resolve(diff.beforeShot ?? '')
-      const after = resolve(diff.afterShot ?? '')
-      const size = { before: pngSize(before), after: pngSize(after) }
-      const file = join(outDir, `compare-${diff.run.replace(/[^\w@.-]+/g, '-')}.png`)
-
-      await page.setViewport((size.before.width + size.after.width) / 2 + GAP * 3, Math.max(size.before.height, size.after.height) / 2 + GAP * 2 + LABEL_HEIGHT)
-      await page.navigate(pathToFileURL(join(outDir, 'report.json')).href)
-      await page.evaluate(sideBySide(before, after, [label('before', diff.before), label('after', diff.after)]))
-      await page.screenshot(file, Math.max(size.before.height, size.after.height) + GAP * 4 + LABEL_HEIGHT * 2)
-      written.push(file)
-    }
+    for (const pair of pairs) written.push(await renderPair(page, pair, dirs.after))
 
     cdp.close()
   } finally {

@@ -32,7 +32,7 @@ const noBrowserMessage = (named: string | null) => {
   if (path !== '') return `no browser executable at ${path}`
 
 
-  return 'no Chromium found: pass --browser <path>, set CHROME_PATH, or run "bunx playwright install chromium"'
+  return 'no Chromium found: pass --browser <path>, set CHROME_PATH, or run "npx playwright install chromium"'
 }
 
 const launched = async (plan: Plan): Promise<Result<Opened>> => {
@@ -114,8 +114,8 @@ export const openSession = async (plan: Plan): Promise<Result<Session>> => {
 
     const close = async () => {
       cdp.close()
-      await served.close()
       await opened.value.stop()
+      await served.close()
     }
 
     const snippet = buildSnippet()

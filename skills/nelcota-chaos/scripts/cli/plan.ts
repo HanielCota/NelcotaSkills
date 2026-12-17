@@ -39,9 +39,9 @@ export type Plan = {
 // What a report keeps of its plan, so --against can run the same audit again.
 export type PlanRecord = { target: string | null; routes: string[]; viewports: string[]; scenarios: string[]; seed: number; ignore: string[] }
 
-export type Previous = { plan: PlanRecord; shotRuns: string[] }
+export type Previous = { plan: PlanRecord; shotRuns: string[]; dir?: string }
 
-export const DEFAULT_VIEWPORTS = ['1280', '768', '375', '320']
+const DEFAULT_VIEWPORTS = ['1280', '768', '375', '320']
 const DEFAULT_SEED = 1
 
 const HEIGHTS: [number, number][] = [
@@ -50,7 +50,7 @@ const HEIGHTS: [number, number][] = [
   [0, 740],
 ]
 
-export const heightFor = (width: number) => HEIGHTS.find(([min]) => width >= min)?.[1] ?? 740
+const heightFor = (width: number) => HEIGHTS.find(([min]) => width >= min)?.[1] ?? 740
 
 // A side under 200px is no real screen; past 4096px the screenshots grow too big to read or even capture.
 const MIN_SIDE = 200
@@ -74,26 +74,44 @@ export const viewportName = (viewport: Viewport) => (viewport.height === heightF
 const isUrl = (value: string) => /^https?:\/\//i.test(value)
 
 // A URL stays a URL; a file:// URL or a path that exists is served locally.
-const resolveTarget = (value: string | null, base: string): Result<{ target: string | null; local: string | null }> => {
+const resolveLocal = (value: string, bases: readonly string[]) => {
+  if (value.startsWith('file:')) {
+    const path = fileURLToPath(value)
+
+    return existsSync(path) ? path : null
+  }
+
+  for (const base of bases) {
+    const path = resolve(base, value)
+
+    if (existsSync(path)) return path
+  }
+
+  return null
+}
+
+const resolveTarget = (value: string | null, bases: readonly string[]): Result<{ target: string | null; local: string | null }> => {
   if (value === null) return ok({ target: null, local: null })
 
   if (isUrl(value)) return ok({ target: value, local: null })
 
 
-  const path = value.startsWith('file:') ? fileURLToPath(value) : resolve(base, value)
+  const local = resolveLocal(value, bases)
 
-  return existsSync(path) ? ok({ target: null, local: path }) : fail(`"${value}" is neither a URL nor an existing file`)
+  return local === null ? fail(`"${value}" is neither a URL nor an existing file`) : ok({ target: null, local })
 }
 
 const firstOf = <T>(...lists: readonly (readonly T[] | undefined)[]): T[] => [...(lists.find((list) => list !== undefined && list.length > 0) ?? [])]
 
 const targetValue = (positional: readonly string[], config: Config, previous: Previous | null) => {
-  if (positional[0] !== undefined) return { value: positional[0], base: process.cwd() }
+  if (positional[0] !== undefined) return { value: positional[0], bases: [process.cwd()] }
 
-  if (config.url !== null) return { value: config.url, base: config.dir }
+  if (config.url !== null) return { value: config.url, bases: [config.dir] }
 
 
-  return { value: previous?.plan.target ?? null, base: process.cwd() }
+  const bases = previous?.dir === undefined ? [process.cwd()] : [process.cwd(), previous.dir]
+
+  return { value: previous?.plan.target ?? null, bases }
 }
 
 type Sources = { flags: Flags; config: Config; previous: Previous | null }
@@ -137,7 +155,7 @@ const hasTarget = (target: { target: string | null; local: string | null }, flag
 
 export const resolvePlan = (positional: readonly string[], flags: Flags, config: Config, previous: Previous | null): Result<Plan> => {
   const wanted = targetValue(positional, config, previous)
-  const target = resolveTarget(wanted.value, wanted.base)
+  const target = resolveTarget(wanted.value, wanted.bases)
   const viewports = allOk(firstOf(flags.viewports, config.viewports, previous?.plan.viewports, DEFAULT_VIEWPORTS).map(parseViewport))
   const scenarios = expandScenarios(firstOf(flags.scenarios, config.scenarios, previous?.plan.scenarios), config.clicks.length > 0)
 
@@ -154,7 +172,7 @@ export const resolvePlan = (positional: readonly string[], flags: Flags, config:
 }
 
 export const recordOf = (plan: Plan, target: string): PlanRecord => ({
-  target: plan.local ?? target,
+  target,
   routes: plan.routes,
   viewports: plan.viewports.map(viewportName),
   scenarios: plan.scenarios,

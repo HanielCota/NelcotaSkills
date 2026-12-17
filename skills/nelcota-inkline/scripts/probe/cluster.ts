@@ -73,7 +73,9 @@ export const buildClusters = (findings: Finding[]) => {
   const clusters = ordered.map((entry, index): Cluster => {
     const id = `C${String(index + 1)}`
 
-    for (const finding of groups.get(entry.key) ?? []) labels.set(finding.elKey, id)
+    for (const finding of groups.get(entry.key) ?? []) {
+      if (!labels.has(finding.elKey)) labels.set(finding.elKey, id)
+    }
 
 
     return { id, ...entry.cluster }

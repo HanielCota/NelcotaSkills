@@ -14,17 +14,21 @@ const MAX_TEXTS = 3000
 const MAX_TEXT_LENGTH = 200
 const MIN_REPEAT = 2
 const SECTION = 'section, article, main, aside, dialog, [role="region"], [role="main"], [class*="card"], [class*="panel"]'
-const LOADING_TEXT = /^(?:loading|carregando|cargando|chargement|aguarde|please wait|wird geladen)\b|(?:\.\.\.|…)$/i
+const LOADING_TEXT = /^(?:(?:loading|fetching|saving|processing|carregando|cargando|chargement|aguarde|please wait|wird geladen)\b|(?:\.{3}|…)$)/i
 
-export const isLoadingText = (text: string) => text.length <= 40 && LOADING_TEXT.test(text)
+export const isLoadingText = (text: string) => {
+  const value = text.trim()
 
-const textsIn = (model: PageModel, scope: Element, skip: Element | null) =>
+  return value.length <= 40 && LOADING_TEXT.test(value)
+}
+
+export const textsIn = (model: PageModel, scope: Element, skip: Element | null) =>
   model.texts.filter((node) => containsComposed(scope, node) && (skip === null || !containsComposed(skip, node))).map((node) => node.data.trim())
 
 const uniqueTexts = (texts: readonly string[]) => [...new Set(texts.filter((text) => text.length <= MAX_TEXT_LENGTH))].slice(0, MAX_TEXTS)
 
 // Signatures and per-parent counts, each computed once while one page model is read.
-export type RepeatMemo = { signatures: Map<Element, string>; counts: Map<Element, Map<string, number>> }
+type RepeatMemo = { signatures: Map<Element, string>; counts: Map<Element, Map<string, number>> }
 
 export const createRepeatMemo = (): RepeatMemo => ({ signatures: new Map(), counts: new Map() })
 
@@ -98,14 +102,33 @@ const query = (selector: string) => {
 // Text that was not there before and is not a loading message: the feedback the screen gives.
 export const newTexts = (texts: readonly string[], known: ReadonlySet<string>) => texts.filter((text) => !known.has(text) && !isLoadingText(text))
 
-const emptyFinding = (collection: Collection, model: PageModel): Finding | null => {
+export const mainScope = (model: PageModel) => {
+  const main = document.querySelector('main, [role="main"]')
+
+  return main !== null && model.visible.has(main) ? main : document.body
+}
+
+const unmountedEmpty = (model: PageModel, baseline: Snapshot): Finding | null => {
+  const scope = mainScope(model)
+  const added = newTexts(textsIn(model, scope, null), new Set(baseline.texts))
+
+  if (added.length > 0) return null
+
+
+  return { kind: 'blank-empty-state', sev: 'major', el: scope, box: elementBox(scope), cause: { kind: 'no-empty-state', el: scope } }
+}
+
+const emptyFinding = (collection: Collection, model: PageModel, baseline: Snapshot): Finding | null => {
   const container = query(collection.sel)
   const section = query(collection.section)
 
-  if (section === null || (container !== null && repeatedCount(container) >= 1)) return null
+  if (section === null) return unmountedEmpty(model, baseline)
+
+  if (container !== null && repeatedCount(container) >= MIN_REPEAT) return null
 
 
-  const added = newTexts(textsIn(model, section, null), new Set(collection.texts))
+  const known = new Set([...baseline.texts, ...collection.texts])
+  const added = newTexts(textsIn(model, section, null), known)
 
   if (added.length > 0) return null
 
@@ -115,12 +138,11 @@ const emptyFinding = (collection: Collection, model: PageModel): Finding | null 
   return { kind: 'blank-empty-state', sev: 'major', el, box: elementBox(section), cause: { kind: 'no-empty-state', el } }
 }
 
-export const findBlankEmptyStates = (model: PageModel, baseline: Snapshot) => baseline.collections.flatMap((collection) => emptyFinding(collection, model) ?? [])
+export const findBlankEmptyStates = (model: PageModel, baseline: Snapshot) => baseline.collections.flatMap((collection) => emptyFinding(collection, model, baseline) ?? [])
 
 // No visible text in the page, or in its main region: a white screen, whatever the cause.
 export const findWhiteScreen = (model: PageModel): Finding[] => {
-  const main = document.querySelector('main, [role="main"]')
-  const scope = main !== null && model.visible.has(main) ? main : document.body
+  const scope = mainScope(model)
   const hasText = model.texts.some((node) => containsComposed(scope, node) && elementBox(node.parentElement ?? scope).r > 0)
 
   if (hasText) return []

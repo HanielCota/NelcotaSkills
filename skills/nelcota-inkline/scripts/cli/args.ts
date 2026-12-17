@@ -45,9 +45,10 @@ Audit options:
   --out <dir>            report and screenshots (default: .inkline)
   --no-shots             skip the 2x screenshots
   --overlay              with --cdp: leave the overlay drawn in the tab
-  --fail-on-miss         exit 1 when any miss is found
-  --strict               exit 1 when any miss or warn is found
-  --format <json|text>   stdout format (default: json)
+  --fail-on <none|miss|warn>  exit 1 when deviations reach this level
+  --fail-on-miss         exit 1 when any miss is found (same as --fail-on miss)
+  --strict               exit 1 when any miss or warn is found (same as --fail-on warn)
+  --format <json|text>   stdout format (default: json; --json is a shortcut)
   --scope <selector>     audit only this part of the page
   --ignore <selector>    skip matching elements (repeatable)
   --subpixel <px> --miss <px> --window <px>   thresholds (0.75, 2, 6)

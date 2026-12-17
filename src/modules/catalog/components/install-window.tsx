@@ -45,7 +45,7 @@ const AgentTabs = ({ selected, onSelect, tabs }: AgentTabsProps) => {
             className="size-4 shrink-0 opacity-60 grayscale transition-[opacity,filter] group-hover:opacity-100 group-hover:grayscale-0 group-aria-selected:opacity-100 group-aria-selected:grayscale-0"
           />
 
-          {t(item.label)}
+          <span className="text-trim">{t(item.label)}</span>
         </button>
       ))}
     </div>
@@ -111,7 +111,7 @@ export const InstallWindow = ({ step, onStepChange }: InstallWindowProps) => {
           onClick={() => onStepChange(isLast ? 0 : step + 1)}
           className="inline-flex h-8 press items-center gap-1.5 rounded-button px-2.5 text-note text-text hover:bg-tint"
         >
-          {t(isLast ? 'howTo.restart' : 'howTo.next')}
+          <span className="text-trim">{t(isLast ? 'howTo.restart' : 'howTo.next')}</span>
 
           <Icon
             name={isLast ? 'replay' : 'arrow'}

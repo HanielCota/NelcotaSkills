@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 import { clickToggle, measure, settle, withPage, type Page, type Session } from './measure-browser.ts'
 import { findBugs } from './measure-bugs.ts'
+import { isRecord } from './measure-cdp.ts'
 import { shoot } from './measure-states.ts'
 
 const PHONE = { width: 390, height: 844 }
@@ -21,11 +22,21 @@ type Phone = { page: Page; menu: string; isRtl: boolean; found: string[]; skippe
 declare global {
   var SELECTORS: Record<string, string>
   var __sbReadTab: () => boolean
+  var __sbPrevFocus: HTMLElement | null | undefined
 }
 
+const isDrawerState = (value: unknown): value is DrawerState =>
+  isRecord(value) &&
+  typeof value['isModal'] === 'boolean' &&
+  typeof value['hasFocus'] === 'boolean' &&
+  typeof value['focusable'] === 'number'
+
+const isEdges = (value: unknown): value is { left: number; right: number } =>
+  isRecord(value) && typeof value['left'] === 'number' && typeof value['right'] === 'number'
+
 // The width the columns still take beside the content, outside any drawer.
-const readInline = (page: Page) =>
-  page.evaluate(
+const readInline = async (page: Page): Promise<number> => {
+  const raw = await page.evaluate(
     (drawer) => {
       const selectors = globalThis.SELECTORS
       const columns = [...document.querySelectorAll(selectors['columns'] ?? '.sidebar')].filter((el) => el.closest(drawer) === null && el.checkVisibility())
@@ -42,30 +53,41 @@ const readInline = (page: Page) =>
     DRAWER,
   )
 
-const readDrawer = (page: Page, menu: string) =>
-  page.evaluate(
+  return typeof raw === 'number' ? raw : 0
+}
+
+const readDrawer = async (page: Page, menu: string): Promise<DrawerState | null> => {
+  const raw = await page.evaluate(
     ({ drawer, button }): DrawerState | null => {
       const dialog = document.querySelector(drawer)
 
       if (dialog === null) return null
 
-      const selectors = globalThis.SELECTORS
+      const readSmallest = (root: Element, targetSel: string) => {
+        const heights = [...root.querySelectorAll(targetSel)]
+          .filter((el) => el.checkVisibility() && el.getBoundingClientRect().width > 0)
+          .map((el) => Math.round(el.getBoundingClientRect().height * 10) / 10)
+
+        return heights.length > 0 ? Math.min(...heights) : null
+      }
+
       const active = document.activeElement
-      const heights = [...dialog.querySelectorAll(selectors['targets'] ?? 'a, button')]
-        .filter((el) => el.checkVisibility() && el.getBoundingClientRect().width > 0)
-        .map((el) => Math.round(el.getBoundingClientRect().height * 10) / 10)
       const focusable = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
+      const menuEl = [...document.querySelectorAll(button)].find((el) => el.checkVisibility()) ?? document.querySelector(button)
 
       return {
         isModal: dialog.matches(':modal') || dialog.getAttribute('aria-modal') === 'true',
         hasFocus: active !== null && dialog.contains(active),
-        expanded: document.querySelector(button)?.getAttribute('aria-expanded') ?? null,
-        smallest: heights.length > 0 ? Math.min(...heights) : null,
+        expanded: menuEl?.getAttribute('aria-expanded') ?? null,
+        smallest: readSmallest(dialog, globalThis.SELECTORS['targets'] ?? 'a, button'),
         focusable: dialog.querySelectorAll(focusable).length,
       }
     },
     { drawer: DRAWER, button: menu },
   )
+
+  return isDrawerState(raw) ? raw : null
+}
 
 // What is wrong with an open drawer, from what the page reported.
 export const judgeDrawer = (drawer: DrawerState | null) => {
@@ -129,17 +151,26 @@ const checkTab = async ({ page, found }: Phone, presses: number) => {
 
   for (let press = 0; press < presses; press += 1) await page.keyboard.press('Tab')
 
-  if (await page.evaluate(() => globalThis.__sbReadTab(), null)) found.push('Tab moves focus out of the drawer to the page behind it')
+  if ((await page.evaluate(() => globalThis.__sbReadTab(), null)) === true) found.push('Tab moves focus out of the drawer to the page behind it')
 }
 
-const readClosed = (page: Page, menu: string) =>
-  page.evaluate(
-    ({ drawer, button }) => ({
-      isOpen: document.querySelector(drawer) !== null,
-      isMenuFocused: document.querySelector(button)?.contains(document.activeElement) ?? false,
-    }),
+const readClosed = async (page: Page, menu: string): Promise<{ isOpen: boolean; isMenuFocused: boolean }> => {
+  const raw = await page.evaluate(
+    ({ drawer, button }) => {
+      const menuEl = [...document.querySelectorAll(button)].find((el) => el.checkVisibility()) ?? document.querySelector(button)
+
+      return {
+        isOpen: document.querySelector(drawer) !== null,
+        isMenuFocused: menuEl?.contains(document.activeElement) ?? false,
+      }
+    },
     { drawer: DRAWER, button: menu },
   )
+
+  if (!isRecord(raw)) return { isOpen: false, isMenuFocused: false }
+
+  return { isOpen: raw['isOpen'] === true, isMenuFocused: raw['isMenuFocused'] === true }
+}
 
 const checkEscape = async ({ page, menu, found }: Phone) => {
   await page.keyboard.press('Escape')
@@ -165,20 +196,27 @@ export const tapOutsideX = (drawer: { left: number; right: number }, width: numb
   return roomRight >= roomLeft ? width - roomRight / 2 : roomLeft / 2
 }
 
-const readDrawerEdges = (page: Page) =>
-  page.evaluate((drawer) => {
+const readDrawerEdges = async (page: Page): Promise<{ left: number; right: number } | null> => {
+  const raw = await page.evaluate((drawer) => {
     const box = document.querySelector(drawer)?.getBoundingClientRect()
 
     return box === undefined ? null : { left: box.left, right: box.right }
   }, DRAWER)
 
+  return isEdges(raw) ? raw : null
+}
+
 const checkTapOutside = async ({ page, menu, found, skipped }: Phone) => {
-  const clickError = await clickToggle(page, menu)
+  let edges = await readDrawerEdges(page)
 
-  if (clickError !== null) return
+  if (edges === null) {
+    const clickError = await clickToggle(page, menu)
 
-  await settle(page)
-  const edges = await readDrawerEdges(page)
+    if (clickError !== null) return
+
+    await settle(page)
+    edges = await readDrawerEdges(page)
+  }
 
   if (edges === null) return
 
@@ -213,13 +251,24 @@ const shootClosed = async ({ page, isRtl, shots }: Phone) => {
   await shoot(page, join(shots, 'phone.png'), { ...PHONE, isRtl })
 }
 
-// phone-drawer.png: the drawer just opened, with the pointer moved off it.
+// phone-drawer.png: the drawer just opened, with pointer and focus moved away (focus restored afterward for Tab checks).
 const shootDrawer = async ({ page, isRtl, shots, taken }: Phone) => {
   if (shots === null) return
 
   await page.mouse.move(isRtl ? 0 : PHONE.width - 1, PHONE.height - 1)
+  await page.evaluate(() => {
+    const active = document.activeElement
+
+    globalThis.__sbPrevFocus = active instanceof HTMLElement ? active : null
+
+    if (active instanceof HTMLElement) active.blur()
+  }, null)
   await settle(page)
   await page.screenshot({ path: join(shots, 'phone-drawer.png'), animations: 'disabled', caret: 'hide' })
+  await page.evaluate(() => {
+    globalThis.__sbPrevFocus?.focus({ preventScroll: true })
+    globalThis.__sbPrevFocus = null
+  }, null)
   taken.push(`shots: ${join(shots, 'phone.png')}, ${join(shots, 'phone-drawer.png')}`)
 }
 
@@ -241,12 +290,14 @@ const checkDrawer = async (phone: Phone) => {
   const drawer = await readDrawer(phone.page, phone.menu)
   phone.found.push(...judgeDrawer(drawer))
 
-  if (drawer !== null) await checkGeometry(phone)
+  if (drawer === null) {
+    if (phone.shots !== null) phone.taken.push('shots: drawer skipped, no open dialog found')
 
+    return
+  }
+
+  await checkGeometry(phone)
   await shootDrawer(phone)
-
-  if (drawer === null) return
-
   await checkTab(phone, Math.min(drawer.focusable + 2, 40))
   await checkEscape(phone)
   await checkTapOutside(phone)
@@ -260,9 +311,9 @@ const checkPhone = async (page: Page, session: Session) => {
   phone.found.push(...(await findBugs(page, { toggle: '', columns: '', state: 'loaded' })))
   const inline = await readInline(page)
 
-  if (inline > PHONE.width / 2) phone.found.push(`columns take ${Math.round(inline)}px of a ${PHONE.width}px screen: below 48rem the sidebar becomes a drawer (mobile.md)`)
+  if (inline > 1) phone.found.push(`columns take ${Math.round(inline)}px of a ${PHONE.width}px screen: below 48rem the sidebar becomes a drawer (mobile.md)`)
 
-  if (menu === null && inline === 0) phone.found.push('no sidebar on a phone and no --menu: pass --menu <the button that opens the drawer>')
+  if (menu === null && inline <= 1) phone.found.push('no sidebar on a phone and no --menu: pass --menu <the button that opens the drawer>')
 
   if (menu !== null) await checkDrawer(phone)
 

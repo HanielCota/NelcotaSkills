@@ -16,6 +16,20 @@ const MAX_CLIMB = 12
 
 const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null
 
+const propOf = (obj: object, key: string): unknown => Reflect.get(obj, key)
+
+const stringProp = (obj: object, key: string): string | null => {
+  const value = propOf(obj, key)
+
+  return typeof value === 'string' && value !== '' ? value : null
+}
+
+const numberProp = (obj: object, key: string): number | null => {
+  const value = propOf(obj, key)
+
+  return typeof value === 'number' ? value : null
+}
+
 const isFiber = (value: unknown): value is Fiber => isObject(value) && 'return' in value && 'type' in value
 
 const fiberOf = (el: Element): Fiber | null => {
@@ -42,9 +56,12 @@ const nameOfType = (type: unknown, depth: number): string | null => {
   if (!isObject(type) || depth > 2) return null
 
 
-  const wrapped = type as { displayName?: string; render?: unknown; type?: unknown }
+  const displayName = stringProp(type, 'displayName')
 
-  return wrapped.displayName ?? nameOfType(wrapped.render ?? wrapped.type, depth + 1)
+  if (displayName !== null) return displayName
+
+
+  return nameOfType(propOf(type, 'render') ?? propOf(type, 'type'), depth + 1)
 }
 
 // The first frame of the app in a React 19 _debugStack: where the JSX was written.
@@ -103,9 +120,12 @@ const vueSource = (el: Element): string | null => {
   if (!isObject(component)) return null
 
 
-  const type = (component as { type?: { __name?: string; name?: string; __file?: string } }).type
+  const type = propOf(component, 'type')
 
-  const parts = [type?.__name ?? type?.name, type?.__file].filter((part) => part !== undefined)
+  if (!isObject(type)) return null
+
+
+  const parts = [stringProp(type, '__name') ?? stringProp(type, 'name'), stringProp(type, '__file')].filter((part) => part !== null)
 
   return parts.length === 0 ? null : parts.join(' · ')
 }
@@ -116,9 +136,14 @@ const svelteSource = (el: Element): string | null => {
   if (!isObject(meta)) return null
 
 
-  const loc = (meta as { loc?: { file?: string; line?: number } }).loc
+  const loc = propOf(meta, 'loc')
 
-  return loc?.file === undefined ? null : `${loc.file}:${String((loc.line ?? 0) + 1)}`
+  if (!isObject(loc)) return null
+
+
+  const file = stringProp(loc, 'file')
+
+  return file === null ? null : `${file}:${String((numberProp(loc, 'line') ?? 0) + 1)}`
 }
 
 const attributeSource = (el: Element): string | null => {

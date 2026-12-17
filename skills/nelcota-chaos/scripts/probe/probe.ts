@@ -8,13 +8,14 @@ import { findClipping } from './clip.ts'
 import { findCollisions } from './collide.ts'
 import { findLowContrast } from './contrast.ts'
 import { findSmallTargets, findWrappedControls } from './controls.ts'
+import { elementBox, toPage } from './geometry.ts'
 import { groupFindings, type Finding, type Mark } from './group.ts'
 import { findBrokenImages, findRawValues, findSilentError, findStuckLoading } from './health.ts'
 import { drawOverlay } from './overlay.ts'
 import { findOverflow } from './overflow.ts'
 import { findLayoutShift } from './shift.ts'
 import { findBlankEmptyStates, findWhiteScreen, takeSnapshot } from './states.ts'
-import type { Check, MutateOptions, ProbeOptions, ProbeResult, RawGroup } from './types.ts'
+import type { Check, DrawOptions, ExtraMark, MutateOptions, ProbeOptions, ProbeResult, RawGroup } from './types.ts'
 import { readPage, type PageModel } from './walk.ts'
 
 const probeState: { marks: Mark[]; causes: Map<string, Element> } = { marks: [], causes: new Map() }
@@ -50,15 +51,26 @@ export const measureProbe = async (options: ProbeOptions): Promise<ProbeResult> 
   return { v: 1, groups, elements: model.elements.length, texts: model.texts.length, ...(model.capped ? { capped: true as const } : {}), ...(snapshot === null ? {} : { snapshot }) }
 }
 
-export const drawMarks = (labels: Readonly<Record<string, string>>, title: string) => {
-  drawOverlay(probeState.marks, labels, title)
+const extraMarkOf = (extra: ExtraMark): Mark | null => {
+  try {
+    const el = document.querySelector(extra.selector)
 
-  return probeState.marks.length
+    return el === null ? null : { key: extra.key, box: toPage(elementBox(el)), sev: extra.sev }
+  } catch {
+    return null
+  }
+}
+
+export const drawMarks = (labels: Readonly<Record<string, string>>, title: string, options: DrawOptions = {}) => {
+  const extra = (options.extra ?? []).flatMap((item) => extraMarkOf(item) ?? [])
+  const all = [...probeState.marks, ...extra]
+
+  drawOverlay(all, labels, title, options.counts)
+
+  return all.length
 }
 
 export const causeByKey = (key: string) => probeState.causes.get(key) ?? null
-
-export const snapshotPage = (ignore: readonly string[]) => takeSnapshot(readPage(ignore))
 
 const MUTATORS: Record<string, (options: MutateOptions) => number> = {
   strings: (options) => mutateStrings(options.seed, options.ignore),
@@ -67,7 +79,8 @@ const MUTATORS: Record<string, (options: MutateOptions) => number> = {
   zoom: (options) => zoomText(options.ignore),
 }
 
-export const mutatePage = (name: string, options: MutateOptions = { seed: 1, ignore: [] }) => MUTATORS[name]?.(options) ?? 0
+export const mutatePage = (name: string, options: Partial<MutateOptions> = {}) =>
+  MUTATORS[name]?.({ seed: options.seed ?? 1, ignore: options.ignore ?? [] }) ?? 0
 
 const PHONE = 768
 

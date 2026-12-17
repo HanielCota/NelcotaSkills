@@ -77,13 +77,16 @@ them instead:
 ```
 
 `.app-shell > [data-collapsed]` is the inline sidebar only, so the drawer's
-copy on a phone stays open.
+copy on a phone stays open. Keep `data-collapsed="false"` present in SSR and
+static HTML when expanded (never omit it with `data-collapsed={collapsed || undefined}`),
+or `:root[data-sidebar="collapsed"] .app-shell > [data-collapsed]` will not
+match before hydration and the sidebar will flash open on reload.
 
 ```html
 <nav class="w-(--sidebar-width) collapsed:w-(--sb-rail) …" data-collapsed="false">
   <a class="nav-row …">
     <svg class="size-(--sb-icon) shrink-0">…</svg>
-    <span class="min-w-0 flex-1 truncate transition-opacity duration-150 in-collapsed:opacity-0">Caixa de entrada</span>
+    <span class="min-w-0 flex-1 truncate transition-opacity duration-150 in-collapsed:opacity-0">Inbox</span>
   </a>
 </nav>
 ```

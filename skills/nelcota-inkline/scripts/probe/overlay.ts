@@ -37,7 +37,37 @@ const place = (el: HTMLElement, box: Box) => {
 // so on a scrolled page each tag stays by its own box.
 export const tagTop = (boxTop: number, scrollY: number) => Math.max(boxTop + scrollY - 2, TAG_HEIGHT)
 
-const markEl = (mark: Mark, label: string | null) => {
+export type TagRect = { label: string; l: number; t: number; r: number; b: number }
+
+const overlaps = (a: TagRect, b: TagRect) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b
+
+const tagWidth = (label: string) => label.length * 7 + 10
+
+// Avoids stacking tags on top of each other: drops duplicate labels at the same spot, nudges others right.
+export const placeTag = (box: Box, label: string, scroll: { x: number; y: number }, placed: TagRect[]): { left: number; top: number } | null => {
+  const width = tagWidth(label)
+  const top = tagTop(box.t, scroll.y)
+  let left = box.l + scroll.x
+
+  for (let step = 0; step < 8; step += 1) {
+    const rect: TagRect = { label, l: left, t: top - TAG_HEIGHT, r: left + width, b: top }
+    const hit = placed.find((other) => overlaps(rect, other))
+
+    if (hit === undefined) {
+      placed.push(rect)
+
+      return { left, top }
+    }
+
+    if (hit.label === label) return null
+
+    left = hit.r + 2
+  }
+
+  return { left, top }
+}
+
+const markEl = (mark: Mark, label: string | null, placed: TagRect[]) => {
   const fragment = document.createDocumentFragment()
   const outline = document.createElement('div')
 
@@ -49,13 +79,18 @@ const markEl = (mark: Mark, label: string | null) => {
   if (label === null) return fragment
 
 
+  const position = placeTag(mark.box, label, { x: window.scrollX, y: window.scrollY }, placed)
+
+  if (position === null) return fragment
+
+
   const tag = document.createElement('div')
 
   tag.className = `tag ${mark.tone}`
   tag.textContent = label
   tag.style.background = TONES[mark.tone]
-  tag.style.left = `${String(mark.box.l + window.scrollX)}px`
-  tag.style.top = `${String(tagTop(mark.box.t, window.scrollY))}px`
+  tag.style.left = `${String(position.left)}px`
+  tag.style.top = `${String(position.top)}px`
   fragment.append(tag)
 
   return fragment
@@ -116,10 +151,12 @@ export const drawOverlay = (output: CheckOutput, labels: Map<number, string>, su
     shadow.append(line)
   }
 
+  const placed: TagRect[] = []
+
   for (const mark of output.marks) {
     const id = mark.key === null ? null : (labels.get(mark.key) ?? null)
 
-    shadow.append(markEl(mark, id))
+    shadow.append(markEl(mark, id, placed))
   }
 
   shadow.append(legendEl(summary))

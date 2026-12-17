@@ -93,7 +93,7 @@ const whiteSpaceOrigin = (el: Element, root: Element) => {
 }
 
 // Text that cannot wrap: white-space: nowrap somewhere above it, or a long word with no break allowed.
-export const textCause = (el: Element): CauseRef | null => {
+const textCause = (el: Element): CauseRef | null => {
   for (const node of descendantTexts(el)) {
     const parent = node.parentElement
 

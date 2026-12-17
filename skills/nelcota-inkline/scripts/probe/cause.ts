@@ -61,21 +61,22 @@ const pairChains = (dev: Element[], ref: Element[]) => {
 }
 
 // A sibling only pushes an element sideways when it sits before it on the same line, not above it.
-const isBeside = (sibling: Element, el: Element) => {
+const isBeside = (sibling: Element, el: Element, rtl: boolean) => {
   const a = sibling.getBoundingClientRect()
   const b = el.getBoundingClientRect()
+  const sameLine = a.top < b.bottom && b.top < a.bottom
 
-  return a.top < b.bottom && b.top < a.bottom && a.left < b.left
+  return sameLine && (rtl ? a.left > b.left : a.left < b.left)
 }
 
-const siblingPairs = (pairs: Matched[], props: string[]): Pair[] =>
+const siblingPairs = (pairs: Matched[], props: string[], rtl: boolean): Pair[] =>
   pairs.flatMap(({ dev, ref }) => {
     const devSibling = dev.previousElementSibling
     const refSibling = ref.previousElementSibling
 
     if (devSibling === null || refSibling === null || signature(devSibling) !== signature(refSibling)) return []
 
-    if (!isBeside(devSibling, dev)) return []
+    if (!isBeside(devSibling, dev, rtl)) return []
 
 
     return [{ dev: devSibling, ref: refSibling, props, signed: false }]
@@ -93,8 +94,8 @@ const LEADING = ['width', 'margin-left', 'margin-right']
 
 // A label starts after what comes before it in its own box: an icon of another width, or another gap.
 // The two sides are paired by position, so a logo and an icon in the same slot are compared too.
-const leadingPairs = (dev: Element, ref: Element, axis: Axis): Pair[] => {
-  if (axis !== 'label-x') return []
+const leadingPairs = (dev: Element, ref: Element, axis: Axis, rtl: boolean): Pair[] => {
+  if (axis !== 'label-x' && !(axis === 'label-end' && rtl)) return []
 
 
   const devKids = leadingChildren(dev)
@@ -160,8 +161,10 @@ const leftoverCandidates = (leftDev: Element[], leftRef: Element[], props: strin
 
 // Which way a larger value moves the element: +1 right or down, -1 left or up, 0 either (a size, a keyword).
 // A larger padding-left pushes content right; a larger margin-right pulls a right-aligned edge left.
-const directionOf = (prop: string) => {
-  if (/(?:^|-)(?:left|top)(?:-|$)|text-indent|column-gap/.test(prop)) return 1
+const directionOf = (prop: string, rtl: boolean) => {
+  if (prop === 'column-gap' || prop === 'text-indent') return rtl ? -1 : 1
+
+  if (/(?:^|-)(?:left|top)(?:-|$)/.test(prop)) return 1
 
   if (/(?:^|-)(?:right|bottom)(?:-|$)/.test(prop)) return -1
 
@@ -174,15 +177,15 @@ const CENTERED_AXES = new Set<Axis>(['icon-x', 'center-y', 'box-center'])
 
 const isHalfAllowed = (prop: string, axis: Axis) => CENTERED_AXES.has(axis) || prop === 'width' || prop === 'height'
 
-const pointsTheRightWay = (candidate: Candidate, delta: number) => {
-  const direction = candidate.signed === true ? directionOf(candidate.prop) : 0
+const pointsTheRightWay = (candidate: Candidate, delta: number, rtl: boolean) => {
+  const direction = candidate.signed === true ? directionOf(candidate.prop, rtl) : 0
 
   return direction === 0 || Math.sign(candidate.diff) * direction === Math.sign(delta)
 }
 
 // A candidate explains the deviation when it moves the element the same way by the same amount (or half, when centered).
-const explains = (candidate: Candidate, delta: number, axis: Axis) => {
-  if (Number.isNaN(candidate.diff) || !pointsTheRightWay(candidate, delta)) return false
+const explains = (candidate: Candidate, delta: number, axis: Axis, rtl: boolean) => {
+  if (Number.isNaN(candidate.diff) || !pointsTheRightWay(candidate, delta, rtl)) return false
 
 
   const size = Math.abs(delta)
@@ -198,23 +201,31 @@ const MIRRORED: Record<string, string> = { left: 'right', right: 'left' }
 
 const mirror = (props: string[]) => props.map((prop) => prop.replace(/left|right/, (side) => MIRRORED[side] ?? side))
 
-// Trailing items sit on the left in right-to-left layouts, so their side properties swap.
-const propsFor = (dev: Element, axis: Axis) => {
+// In right-to-left layouts, icons and trailing items swap sides and label-end acts as the start edge.
+const propsFor = (axis: Axis, rtl: boolean): Props => {
   const props = AXIS_PROPS[axis]
 
-  if (axis !== 'trail-x' || getComputedStyle(dev).direction !== 'rtl') return props
+  if (!rtl) return props
+
+  if (axis === 'trail-x' || axis === 'icon-x') {
+    return { own: mirror(props.own), parent: mirror(props.parent), up: mirror(props.up), side: props.side }
+  }
+
+  if (axis === 'label-end') {
+    return { own: [...props.own, 'text-indent'], parent: [...props.parent, 'column-gap'], up: props.up, side: LEADING }
+  }
 
 
-  return { own: mirror(props.own), parent: mirror(props.parent), up: mirror(props.up), side: props.side }
+  return props
 }
 
-const candidatesFor = (dev: Element, ref: Element, axis: Axis) => {
+const candidatesFor = (dev: Element, ref: Element, axis: Axis, rtl: boolean) => {
   const stop = commonAncestor(dev, ref)
-  const props = propsFor(dev, axis)
+  const props = propsFor(axis, rtl)
   const { pairs, leftDev, leftRef } = pairChains(ancestorsOf(dev, stop), ancestorsOf(ref, stop))
   const levels = [props.own, props.parent]
   const chain = pairs.map((pair): Pair => ({ dev: pair.dev, ref: pair.ref, props: levels[pair.depth] ?? props.up, signed: true }))
-  const paired = [...chain.slice(0, 1), ...leadingPairs(dev, ref, axis), ...siblingPairs(pairs, props.side), ...chain.slice(1)].flatMap(compare)
+  const paired = [...chain.slice(0, 1), ...leadingPairs(dev, ref, axis, rtl), ...siblingPairs(pairs, props.side, rtl), ...chain.slice(1)].flatMap(compare)
 
   return [...paired, ...leftoverCandidates(leftDev, leftRef, props.up)]
 }
@@ -236,15 +247,16 @@ export type Culprit = { cause: Cause; el: Element }
 // The first difference that accounts for the delta, nearest the element first. Else the largest one, marked partial.
 export const findCause = (dev: Element, ref: Element, shift: { axis: Axis; delta: number }, base: number | null): Culprit | null => {
   const { axis, delta } = shift
-  const candidates = candidatesFor(dev, ref, axis)
-  const exact = candidates.find((candidate) => explains(candidate, delta, axis))
+  const rtl = getComputedStyle(dev).direction === 'rtl'
+  const candidates = candidatesFor(dev, ref, axis, rtl)
+  const exact = candidates.find((candidate) => explains(candidate, delta, axis, rtl))
 
   if (exact !== undefined) return { cause: toCause(exact, base, false), el: exact.el }
 
 
   // No single difference explains it: a keyword (align-items: flex-start) first, else the largest push the right way.
   const keyword = candidates.find((candidate) => Number.isNaN(candidate.diff))
-  const towards = candidates.filter((candidate) => !Number.isNaN(candidate.diff) && pointsTheRightWay(candidate, delta))
+  const towards = candidates.filter((candidate) => !Number.isNaN(candidate.diff) && pointsTheRightWay(candidate, delta, rtl))
   const fallback = keyword ?? [...towards].sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0]
 
   return fallback === undefined ? null : { cause: toCause(fallback, base, true), el: fallback.el }

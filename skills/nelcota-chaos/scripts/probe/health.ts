@@ -3,7 +3,7 @@
 
 import { elementBox } from './geometry.ts'
 import type { Finding } from './group.ts'
-import { isLoadingText, newTexts, outermost } from './states.ts'
+import { isLoadingText, mainScope, newTexts, outermost, textsIn } from './states.ts'
 import type { Snapshot } from './types.ts'
 import { containsComposed, textOf, visibleMatching, type PageModel } from './walk.ts'
 
@@ -12,27 +12,23 @@ const LOADING = '[aria-busy="true"], [role="progressbar"]'
 const LOADING_CLASS = /(?:^|[\s_-])(?:skeleton|spinner|loader|loading|shimmer)(?:$|[\s_-])/i
 const RAW_VALUE = /(?:^|[^\p{L}\p{N}_])(?:undefined|null|NaN|\[object Object\]|Invalid Date)(?:$|[^\p{L}\p{N}_])/u
 
-const isAnnounced = (model: PageModel) => visibleMatching(model, ANNOUNCED).some((el) => textOf(el) !== '')
+const isAnnounced = (model: PageModel, known: ReadonlySet<string>) =>
+  visibleMatching(model, ANNOUNCED).some((el) => newTexts(textsIn(model, el, null), known).length > 0)
 
-const mainOf = (model: PageModel) => {
-  const main = document.querySelector('main, [role="main"]')
-
-  return main !== null && model.visible.has(main) ? main : document.body
-}
-
-// The data failed: the screen must say so, with an alert, a live region, a dialog or any new text.
+// The data failed: the screen must say so, with a new alert, live region, dialog or any new text.
 export const findSilentError = (model: PageModel, baseline: Snapshot): Finding[] => {
-  if (isAnnounced(model)) return []
-
-
   const known = new Set(baseline.texts)
+
+  if (isAnnounced(model, known)) return []
+
+
   const loaders = findLoaders(model).map((finding) => finding.el)
   const texts = model.texts.filter((node) => !loaders.some((loader) => containsComposed(loader, node))).map((node) => node.data.trim())
 
   if (newTexts(texts, known).length > 0) return []
 
 
-  const el = mainOf(model)
+  const el = mainScope(model)
 
   return [{ kind: 'silent-error', sev: 'major', el, box: elementBox(el), cause: { kind: 'no-error-state', el } }]
 }

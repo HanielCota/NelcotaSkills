@@ -19,16 +19,8 @@ total: critical 2 → 0 · major 17 → 0 · warning 1 → 0 · 20 groups fixed
 
 ## Install as a skill
 
-Download `nelcota-chaos.zip` from the skill's page and extract it into your
-agent's skills folder:
-
-| Agent | Folder |
-|---|---|
-| Claude Code | `~/.claude/skills/` (or `.claude/skills/` in a project) |
-| Cursor, Codex and other agents that read `.agents` | `.agents/skills/` |
-
 ```sh
-unzip nelcota-chaos.zip -d ~/.claude/skills/
+npx skills add HanielCota/NelcotaSkills --skill nelcota-chaos
 ```
 
 Then ask for it in plain words: "what breaks on this screen with real
@@ -42,7 +34,7 @@ data?", "stress-test the billing page", "check the dashboard on mobile, at
 - A Chromium-based browser. It looks for, in order: `--browser`,
   `CHROME_PATH`, a Playwright download, then Chrome, Edge or Chromium
   installed on the system. With none, install one with
-  `bunx playwright install chromium`.
+  `npx playwright install chromium`.
 
 ## CLI
 
@@ -66,10 +58,10 @@ node scripts/chaos.ts probe
 | `--seed <n>` | Seed for the generated content (default 1) |
 | `--ignore <selector>` | Leave matching elements out (repeatable) |
 | `--no-shots` | Skip the screenshots |
-| `--fail-on <level>` | Exit 1 at `critical`, `major` or `warning` or worse |
+| `--fail-on <level>` | Exit 1 at `critical`, `major`, `warning` or `none` (default `none`) |
 | `--strict` | Same as `--fail-on major` |
 | `--allow-writes` | Let POST, PUT, PATCH and DELETE reach the server (local throwaway data only) |
-| `--format <json\|text>` | Output on stdout (default `json`) |
+| `--format <json\|text>` | Output on stdout (default `json`; shorthand `--json`) |
 
 Exit codes: `0` pass, `1` findings at `--fail-on` or a regression, `2` usage
 or config error, `3` the browser or the page failed.
@@ -116,8 +108,8 @@ content scenario; `__chaos.undo()` reverts it.
 `examples/saas/index.html` is a small billing dashboard with bugs planted on
 purpose, each marked `BUG` in the source; `fixed.html` is the same page with
 each fixed at its cause. Its config is `chaosrc.json`, without the leading
-dot so it ships in the download; in a project, name it `.chaosrc.json` and
-leave out `--config`. From `examples/saas`:
+dot so it stays visible in the folder; in a project, name it `.chaosrc.json`
+and leave out `--config`. From `examples/saas`:
 
 ```sh
 node ../../scripts/chaos.ts audit --config chaosrc.json --out .chaos/before --format text
@@ -126,8 +118,10 @@ node ../../scripts/chaos.ts audit fixed.html --config chaosrc.json --against .ch
 
 ## Tests
 
+From the repository root (tests live outside the installed skill folder):
+
 ```sh
-bun test skills/nelcota-chaos
+bun test tools/skill-tests/nelcota-chaos
 ```
 
 Unit tests cover the mutators, the network rewrites, the write guard, the

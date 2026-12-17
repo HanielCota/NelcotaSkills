@@ -43,7 +43,7 @@ const Place = ({ agent }: PlaceProps) => {
           className="size-4"
         />
 
-        {t(agent.label)}
+        <span className="text-trim">{t(agent.label)}</span>
       </span>
 
       <code className="font-mono text-mint">{t(agent.folder)}</code>

@@ -10,7 +10,7 @@ import { composedChildren, composedParent, rectsOf, styleOf, visibleMatching, ty
 const CONTROLS = 'button, [role="button"], [role="tab"], [role="menuitem"], nav a, [role="navigation"] a, [role="tablist"] a, [class*="badge"], [class*="chip"], [class*="pill"], [data-badge]'
 const TARGETS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"], [role="radio"], [tabindex]:not([tabindex="-1"])'
 
-export const MIN_TARGET = 24
+const MIN_TARGET = 24
 
 // A control laid out as a block (a card-like button with a title and a description) wraps on purpose.
 const isMultiBlock = (el: Element, model: PageModel) =>
@@ -56,8 +56,13 @@ const wrapFinding = (el: Element, texts: readonly Text[], model: PageModel): Fin
 
 
   const row = rowOf(el, model)
+  const rowStyle = styleOf(model, row)
+  const isFlex = rowStyle.display.includes('flex')
+  const cause = isFlex
+    ? { kind: 'wrapping-control' as const, el: row, prop: 'flex-wrap', is: rowStyle.flexWrap }
+    : { kind: 'wrapping-control' as const, el: row, prop: 'width', is: rowStyle.width }
 
-  return { kind: 'wrapped-control', sev: 'major', el, box: elementBox(el), cause: { kind: 'wrapping-control', el: row, prop: 'flex-wrap', is: styleOf(model, row).flexWrap }, metric: lines, note: `${String(lines)} lines` }
+  return { kind: 'wrapped-control', sev: 'major', el, box: elementBox(el), cause, metric: lines, note: `${String(lines)} lines` }
 }
 
 export const findWrappedControls = (model: PageModel): Finding[] => {

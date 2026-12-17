@@ -133,6 +133,14 @@
 }
 
 /* Buttons and links that act like buttons give a little under the pointer. */
+/*
+ * A label beside an icon, trimmed to its cap height: a row centered on the icon then centers the letters
+ * on it too, instead of the line box with its uneven room above and below the capitals.
+ */
+@utility text-trim {
+  text-box: trim-both cap alphabetic;
+}
+
 @utility press {
   transition-property: scale, color, background-color, border-color, opacity;
   transition-duration: 160ms;
@@ -344,11 +352,11 @@
       color: var(--color-text-muted);
     }
 
-    /* Task lists: the checkbox is the marker, so the bullet goes. */
+    /* Task lists: the checkbox takes the bullet's place, so the text keeps the list's line. */
     & li:has(> input[type='checkbox']) {
       position: relative;
       margin-left: -1.25em;
-      padding-left: 1.6em;
+      padding-left: 1.25em;
       list-style: none;
     }
 

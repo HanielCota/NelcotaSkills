@@ -21,7 +21,7 @@ type RequestProps = {
 /** What was asked, as the visitor's own message in a chat. */
 const Request = ({ text }: RequestProps) => {
   return (
-    <figure className="mx-1 mt-1 flex flex-col gap-1.5 self-end rounded-card rounded-br-button bg-tint px-4 py-3.5 sm:max-w-3xl sm:px-5 sm:py-4">
+    <figure className="mx-1 mt-1 flex flex-col gap-1.5 self-end rounded-card rounded-br-button bg-tint px-5 py-3.5 sm:max-w-3xl sm:py-4">
       <figcaption className="text-note text-text-muted">{t('showcase.youAsked')}</figcaption>
 
       <blockquote className="text-body text-text">{text}</blockquote>

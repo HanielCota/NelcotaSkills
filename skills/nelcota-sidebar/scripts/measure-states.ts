@@ -18,24 +18,39 @@ export const startsSlowly = (progress: string) => {
   return Number(match[2]) <= 50 && Number(match[1]) < 15
 }
 
-// The column a toggle moves most visibly: the last one found (the panel beside a rail, or the sidebar).
-const findTarget = (page: Page, columns: string[]) =>
-  page.evaluate((wanted) => wanted.findLast((column) => document.querySelector(column) !== null) ?? null, columns)
+// The column a toggle moves most visibly: the last one found outside a closed dialog (the panel beside a rail, or the sidebar).
+const findTarget = async (page: Page, columns: string[]): Promise<string | null> => {
+  const raw = await page.evaluate(
+    (wanted) =>
+      wanted.findLast((column) =>
+        [...document.querySelectorAll(column)].some((el) => el.closest('dialog:not([open])') === null),
+      ) ?? null,
+    columns,
+  )
+
+  return typeof raw === 'string' ? raw : null
+}
 
 // The width of that one column, after two frames if asked. A column removed from the page on close
 // is 0 wide: falling back to another column would compare two different elements.
-const readWidth = (page: Page, target: string, afterTwoFrames = false) =>
-  page.evaluate(
+const readWidth = async (page: Page, target: string, afterTwoFrames = false): Promise<number> => {
+  const raw = await page.evaluate(
     async ({ column, wait }) => {
       if (wait) {
         await new Promise(requestAnimationFrame)
         await new Promise(requestAnimationFrame)
       }
 
-      return document.querySelector(column)?.getBoundingClientRect().width ?? 0
+      const matches = [...document.querySelectorAll(column)].filter((el) => el.closest('dialog:not([open])') === null)
+      const picked = matches.find((el) => el.checkVisibility()) ?? matches[0] ?? null
+
+      return picked?.getBoundingClientRect().width ?? 0
     },
     { column: target, wait: afterTwoFrames },
   )
+
+  return typeof raw === 'number' ? raw : 0
+}
 
 // With reduced motion the toggle lands in its final state at once: two frames after
 // the click the width must already be the one it ends on.
@@ -43,7 +58,6 @@ export const runReducedMotion = async (session: Session, failures: string[]) => 
   const { toggle, columns } = session.options
 
   if (toggle === null) return 'reduced motion: skipped (no --toggle)'
-
 
   const result = await withPage(session, { row: null, settings: { reducedMotion: 'reduce' } }, async (page) => {
     const target = await findTarget(page, columns)
@@ -87,7 +101,8 @@ const recordWidths = (column: string) => {
   Object.assign(globalThis, { __sbWidths: widths })
 
   const sample = () => {
-    const el = document.querySelector(column)
+    const matches = [...document.querySelectorAll(column)].filter((el) => el.closest('dialog:not([open])') === null)
+    const el = matches.find((node) => node.checkVisibility()) ?? matches[0] ?? null
 
     if (el !== null) widths.push(Math.round(el.getBoundingClientRect().width * 10) / 10)
 
@@ -97,23 +112,39 @@ const recordWidths = (column: string) => {
   requestAnimationFrame(sample)
 }
 
-// Defined in the page by the snippets of measure.md; they exist only there.
+// Defined in the page by recordWidths; exists only there.
 declare global {
-  var __sbWidths: number[]
+  var __sbWidths: number[] | undefined
 }
 
-const collectWidths = (page: Page) =>
-  page.evaluate(
-    () =>
-      new Promise<number[]>((done) => {
-        const widths = globalThis.__sbWidths
+const isNumberList = (value: unknown): value is number[] => Array.isArray(value) && value.every((item) => typeof item === 'number')
 
-        const wait = () => (widths.length >= 30 || performance.now() > 5000 ? done(widths) : requestAnimationFrame(wait))
+const collectWidths = async (page: Page, expectAbsent: boolean): Promise<number[]> => {
+  const raw = await page.evaluate(
+    (allowEmpty) =>
+      new Promise<number[]>((done) => {
+        const widths = globalThis.__sbWidths ?? []
+        let frames = 0
+
+        const wait = () => {
+          frames += 1
+
+          if (widths.length >= 30 || (allowEmpty && frames >= 30) || performance.now() > 5000) {
+            done(widths)
+
+            return
+          }
+
+          requestAnimationFrame(wait)
+        }
 
         wait()
       }),
-    null,
+    expectAbsent,
   )
+
+  return isNumberList(raw) ? raw : []
+}
 
 // What a reload did to a column that was closed before it.
 export const judgeReload = (closed: number, widths: number[]) => {
@@ -139,7 +170,6 @@ export const runPersist = async (session: Session, failures: string[]) => {
 
   if (!shouldPersist) return 'reload: skipped (--no-persist)'
 
-
   const problem = await withPage(session, { row: null, settings: {} }, async (page) => {
     const target = await findTarget(page, columns)
 
@@ -159,7 +189,7 @@ export const runPersist = async (session: Session, failures: string[]) => {
     await page.reload({ waitUntil: 'load' })
     await waitForShell(page, selectors)
 
-    return judgeReload(closed, await collectWidths(page))
+    return judgeReload(closed, await collectWidths(page, closed <= SAME))
   })
 
   if (problem !== null) failures.push(`reload: ${problem}`)
@@ -174,18 +204,20 @@ const pressAndRead = async (page: Page, keys: string, target: string) => {
   return readWidth(page, target)
 }
 
-const readExpanded = (page: Page, toggle: string | null) =>
-  page.evaluate(
+const readExpanded = async (page: Page, toggle: string | null): Promise<string | null> => {
+  const raw = await page.evaluate(
     (selector) => (selector === null ? null : ([...document.querySelectorAll(selector)].find((el) => el.checkVisibility())?.getAttribute('aria-expanded') ?? null)),
     toggle,
   )
+
+  return typeof raw === 'string' ? raw : null
+}
 
 // The shortcut toggles the same state as the button, and a second press undoes it.
 export const runShortcut = async (session: Session, failures: string[]) => {
   const { shortcut, columns, toggle } = session.options
 
   if (shortcut === null) return null
-
 
   const problems = await withPage(session, { row: null, settings: {} }, async (page) => {
     const target = await findTarget(page, columns)
@@ -231,7 +263,6 @@ export const runShots = async (session: Session) => {
   const { shots, toggle, viewport, isRtl } = session.options
 
   if (shots === null) return []
-
 
   mkdirSync(shots, { recursive: true })
 
