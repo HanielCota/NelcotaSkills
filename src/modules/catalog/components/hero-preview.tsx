@@ -26,7 +26,7 @@ const Chrome = () => {
         <span className="size-2.5 rounded-full bg-border-strong" />
       </span>
 
-      <span className="mx-auto rounded-field bg-card px-3 py-1 font-mono text-note text-text-muted">
+      <span className="mx-auto min-w-0 truncate rounded-field bg-card px-3 py-1 font-mono text-note text-text-muted">
         {t('preview.path')}
       </span>
     </div>
