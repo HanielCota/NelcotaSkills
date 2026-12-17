@@ -1,50 +1,58 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 
-import { t } from '#shared/i18n'
+import { t, type TranslationKey } from '#shared/i18n'
 
 import { Logo } from './logo'
+import { useActiveSection } from './use-active-section'
+
+type Section = {
+  id: string
+  label: TranslationKey
+}
+
+const SECTIONS: readonly Section[] = [
+  { id: 'skills', label: 'app.catalogLink' },
+  { id: 'como-usar', label: 'app.howToLink' },
+]
+
+const SECTION_IDS = SECTIONS.map((section) => section.id)
 
 const NavLinks = () => {
-  return (
-    <ul className="flex items-center gap-0.5 sm:gap-1">
-      <li>
-        <Link
-          to="/"
-          hash="skills"
-          className="flex h-8.5 items-center rounded-field px-2.5 text-label text-text/80 transition-colors hover:bg-primary/6 hover:text-text sm:px-3"
-        >
-          {t('app.catalogLink')}
-        </Link>
-      </li>
+  const { pathname } = useLocation()
+  const active = useActiveSection(SECTION_IDS, pathname)
 
-      <li>
-        <Link
-          to="/"
-          hash="como-usar"
-          className="flex h-8.5 items-center rounded-field px-2.5 text-label text-text/80 transition-colors hover:bg-primary/6 hover:text-text sm:px-3"
-        >
-          {t('app.howToLink')}
-        </Link>
-      </li>
+  return (
+    <ul className="flex items-center gap-0.5">
+      {SECTIONS.map((section) => (
+        <li key={section.id}>
+          <a
+            href={`/#${section.id}`}
+            aria-current={active === section.id ? 'location' : undefined}
+            className="flex h-8 items-center rounded-pill px-3 text-label text-text/70 transition-colors hover:text-text aria-[current=location]:bg-primary/8 aria-[current=location]:text-text"
+          >
+            {t(section.label)}
+          </a>
+        </li>
+      ))}
     </ul>
   )
 }
 
-/** A wide clear row at the top of the page that settles into a floating bar on scroll. */
+/** A compact glass bar that floats over every page, with the current section marked. */
 export const SiteHeader = () => {
   return (
-    <header className="fixed inset-x-0 top-0 z-40 px-4">
+    <header className="pointer-events-none fixed inset-x-0 top-3 z-40 px-3 sm:top-4">
       <nav
         aria-label={t('app.primaryNavigation')}
-        className="mx-auto nav-bar flex h-14 items-center justify-between gap-2 rounded-nav border px-3 sm:grid sm:grid-cols-[1fr_auto_1fr]"
+        className="pointer-events-auto mx-auto flex h-12 max-w-3xl items-center justify-between gap-2 rounded-pill border border-primary/10 bg-panel/70 pr-1.5 pl-4 shadow-[0_12px_32px_-16px_var(--color-bg)] backdrop-blur-xl backdrop-saturate-150"
       >
         <Link
           to="/"
-          className="flex w-fit items-center gap-2 rounded-field px-1 text-body font-semibold tracking-tight text-text"
+          className="flex shrink-0 items-center gap-2 rounded-pill text-label font-semibold tracking-tight text-text"
         >
           <Logo className="size-5" />
 
-          {t('app.name')}
+          <span className="max-[360px]:sr-only">{t('app.name')}</span>
         </Link>
 
         <NavLinks />
@@ -52,7 +60,8 @@ export const SiteHeader = () => {
         <Link
           to="/"
           hash="skills"
-          className="col-start-3 hidden h-8.5 items-center justify-self-end rounded-button button-primary px-3.5 text-button transition-opacity hover:opacity-90 sm:inline-flex"
+          activeOptions={{ includeHash: true }}
+          className="hidden h-9 shrink-0 items-center rounded-pill button-primary px-4 text-button transition-opacity hover:opacity-90 sm:inline-flex"
         >
           {t('app.navAction')}
         </Link>

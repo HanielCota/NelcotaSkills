@@ -20,7 +20,7 @@ const AgentTabs = ({ selected, onSelect, tabs }: AgentTabsProps) => {
     <div
       role="tablist"
       aria-label={t('howTo.agentsLabel')}
-      className="flex gap-1 overflow-x-auto border-b border-primary/8 p-1.5"
+      className="flex scrollbar-none gap-1 overflow-x-auto border-b border-primary/8 p-1.5"
     >
       {AGENTS.map((item, index) => (
         <button

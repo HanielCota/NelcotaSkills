@@ -35,6 +35,7 @@ export const NotFound = () => {
         <Link
           to="/"
           hash="skills"
+          activeOptions={{ includeHash: true }}
           className="inline-flex h-button items-center rounded-button button-primary px-3.5 text-button transition-opacity hover:opacity-90"
         >
           {t('errors.backHome')}
@@ -43,6 +44,7 @@ export const NotFound = () => {
         <Link
           to="/"
           hash="como-usar"
+          activeOptions={{ includeHash: true }}
           className="inline-flex h-button items-center gap-1.5 rounded-button px-3.5 text-button text-text transition-colors hover:text-mint"
         >
           {t('errors.howTo')}

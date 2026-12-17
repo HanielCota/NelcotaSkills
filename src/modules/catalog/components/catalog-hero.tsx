@@ -40,6 +40,7 @@ const HeroActions = () => {
       <Link
         to="/"
         hash="skills"
+        activeOptions={{ includeHash: true }}
         className="inline-flex h-button items-center gap-2 rounded-button button-primary px-3.5 text-button transition-opacity hover:opacity-90"
       >
         {t('catalog.browse')}
@@ -48,6 +49,7 @@ const HeroActions = () => {
       <Link
         to="/"
         hash="como-usar"
+        activeOptions={{ includeHash: true }}
         className="inline-flex h-button items-center gap-1.5 rounded-button px-3.5 text-button text-text transition-colors hover:text-mint"
       >
         {t('catalog.howTo')}

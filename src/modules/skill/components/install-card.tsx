@@ -26,6 +26,7 @@ export const InstallCard = () => {
       <Link
         to="/"
         hash="como-usar"
+        activeOptions={{ includeHash: true }}
         className="mt-3 inline-flex items-center gap-1.5 text-note text-text-muted transition-colors hover:text-text"
       >
         {t('skill.otherAgents')}

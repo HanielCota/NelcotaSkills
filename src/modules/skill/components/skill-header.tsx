@@ -29,6 +29,7 @@ export const SkillHeader = ({ skill }: SkillHeaderProps) => {
       <Link
         to="/"
         hash="skills"
+        activeOptions={{ includeHash: true }}
         className="inline-flex animate-rise items-center gap-2 rounded-pill border border-primary/10 bg-bg/40 px-3.5 py-1.5 text-note text-text backdrop-blur transition-colors hover:border-primary/25"
       >
         <Icon

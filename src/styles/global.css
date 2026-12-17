@@ -7,7 +7,6 @@
   :root {
     color-scheme: dark;
     background: var(--color-card);
-    scrollbar-color: var(--color-border-strong) var(--color-card);
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -20,6 +19,48 @@
     font-weight: var(--text-body--font-weight);
     line-height: var(--text-body--line-height);
     -webkit-font-smoothing: antialiased;
+  }
+
+  /*
+   * The site's own scrollbar: a thin rounded thumb on a clear track. Chromium drops these
+   * pseudo-elements once scrollbar-color is set, so only Firefox gets the standard properties.
+   */
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* Boxes that scroll inside the page get a slimmer bar than the page itself. */
+  :not(html)::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    min-height: 2.5rem;
+    background: var(--color-border-strong) padding-box;
+
+    &:hover {
+      background-color: var(--color-text-muted);
+    }
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-border-strong) transparent;
+    }
   }
 
   ::selection {
@@ -190,8 +231,6 @@
 
     & pre {
       overflow-x: auto;
-      scrollbar-width: thin;
-      scrollbar-color: var(--color-border-strong) transparent;
       border: 1px solid var(--color-border);
       border-radius: var(--radius-field);
       background: var(--color-card);
@@ -286,37 +325,4 @@
   box-shadow:
     0 0 0 1px --alpha(var(--color-primary) / 10%),
     0 1px 2px --alpha(var(--color-bg) / 40%);
-}
-
-/*
- * The site navigation. At the top of the page it is a wide, clear row over the illustration;
- * after the first 96px of scroll it settles into a narrow floating bar. Without scroll timelines,
- * or with reduced motion, it stays a floating bar.
- */
-@utility nav-bar {
-  max-width: 56rem;
-  margin-top: 0.75rem;
-  border-color: --alpha(var(--color-primary) / 8%);
-  background-color: --alpha(var(--color-panel) / 72%);
-  box-shadow: 0 8px 24px -10px --alpha(var(--color-bg) / 90%);
-  backdrop-filter: blur(16px) saturate(1.6);
-
-  @supports (animation-timeline: scroll()) {
-    @media (prefers-reduced-motion: no-preference) {
-      animation: nav-settle linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 96px;
-    }
-  }
-}
-
-@keyframes nav-settle {
-  from {
-    max-width: var(--container-page);
-    margin-top: 0;
-    border-color: transparent;
-    background-color: transparent;
-    box-shadow: 0 8px 24px -10px transparent;
-    backdrop-filter: blur(0) saturate(1);
-  }
 }

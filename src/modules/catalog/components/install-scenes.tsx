@@ -29,6 +29,7 @@ export const DownloadScene = () => {
       <Link
         to="/"
         hash="skills"
+        activeOptions={{ includeHash: true }}
         className="inline-flex h-button w-fit items-center rounded-button button-primary px-3.5 text-button transition-opacity hover:opacity-90"
       >
         {t('howTo.pickSkill')}

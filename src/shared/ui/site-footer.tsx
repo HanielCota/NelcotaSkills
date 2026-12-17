@@ -17,6 +17,7 @@ const FooterLinks = () => {
           <Link
             to="/"
             hash="skills"
+            activeOptions={{ includeHash: true }}
             className={LINK}
           >
             {t('app.catalogLink')}
@@ -27,6 +28,7 @@ const FooterLinks = () => {
           <Link
             to="/"
             hash="como-usar"
+            activeOptions={{ includeHash: true }}
             className={LINK}
           >
             {t('app.howToLink')}
