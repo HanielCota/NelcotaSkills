@@ -1,8 +1,8 @@
-import type { ShowcaseView, SideView } from './showcase.types'
+import type { MediaSize, ShowcaseView, SideView } from './showcase.types'
 
 type SourceSide =
   | { kind: 'markdown'; file: string; text: string }
-  | { kind: 'image'; file: string }
+  | { kind: 'image'; file: string; size: MediaSize | null }
 
 type SourceShowcase = {
   slug: string
@@ -21,9 +21,11 @@ const toSide = (side: SourceSide, slug: string, tools: ViewTools): SideView => {
   if (side.kind === 'image') {
     const src = `/${tools.assetPath(slug, side.file)}`
 
-    if (side.file.toLowerCase().endsWith('.webm')) return { kind: 'video', src }
+    if (side.file.toLowerCase().endsWith('.webm')) {
+      return { kind: 'video', src, size: side.size }
+    }
 
-    return { kind: 'image', src }
+    return { kind: 'image', src, size: side.size }
   }
 
   return { kind: 'markdown', html: tools.renderMarkdown(side.text), text: side.text }

@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 import { t } from '#shared/i18n'
-import { HeroBackdrop, Icon } from '#shared/ui'
+import { HeroBackdrop, Icon, sectionLink } from '#shared/ui'
 
 import { HeroPreview } from './hero-preview'
 import { WorksWith } from './works-with'
@@ -38,18 +38,14 @@ const HeroActions = () => {
   return (
     <div className="mt-9 flex animate-rise flex-wrap items-center justify-center gap-2 [animation-delay:90ms]">
       <Link
-        to="/"
-        hash="skills"
-        activeOptions={{ includeHash: true }}
+        {...sectionLink('skills')}
         className="inline-flex h-button press items-center gap-2 rounded-button button-primary px-3.5 text-button hover:opacity-90"
       >
         {t('catalog.browse')}
       </Link>
 
       <Link
-        to="/"
-        hash="como-usar"
-        activeOptions={{ includeHash: true }}
+        {...sectionLink('como-usar')}
         className="inline-flex h-button press items-center gap-1.5 rounded-button px-3.5 text-button text-text hover:text-mint"
       >
         {t('catalog.howTo')}

@@ -2,7 +2,7 @@ import type { ESTree, Rule } from '@oxlint/plugins'
 
 import { memberName, unwrap, hasValidatorArgument } from './ast.ts'
 
-function missingValidator(call: ESTree.Node, factories: Set<string>) {
+const missingValidator = (call: ESTree.Node, factories: Set<string>) => {
   let step = unwrap(call)
 
   while (step.type === 'CallExpression') {

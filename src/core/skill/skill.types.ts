@@ -7,9 +7,22 @@ export type SkillFile = {
 /** Pictures, plus .webm for a short silent recording of the result being used. */
 export type ImageExtension = 'png' | 'jpg' | 'webp' | 'webm'
 
+/** A picture's or recording's pixel size, read at build time. */
+export type MediaSize = {
+  width: number
+  height: number
+}
+
 export type ShowcaseSide =
   | { kind: 'markdown'; file: string; text: string }
-  | { kind: 'image'; file: string; source: string; extension: ImageExtension }
+  | {
+      kind: 'image'
+      file: string
+      source: string
+      extension: ImageExtension
+      /** Null when the header could not be read; the page then waits for the file to size it. */
+      size: MediaSize | null
+    }
 
 export type Showcase = {
   slug: string

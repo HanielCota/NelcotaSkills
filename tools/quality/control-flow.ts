@@ -27,7 +27,7 @@ export const noEmptyBody: Rule = {
   },
 }
 
-function hasLongBranch(node: ESTree.Statement | undefined) {
+const hasLongBranch = (node: ESTree.Statement | undefined) => {
   if (node?.type !== 'IfStatement' || node.alternate !== null) {
     return false
   }

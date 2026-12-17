@@ -11,7 +11,7 @@
     "dev": "bun tools/skills/build-bundles.ts && bun --bun vite dev",
     "build": "bun tools/skills/build-bundles.ts && bun --bun vite build",
     "preview": "bun tools/testing/serve-static.ts",
-    "lint": "oxlint --type-aware --deny-warnings",
+    "lint": "oxlint",
     "lint:fix": "bun run lint --fix",
     "fmt": "oxfmt --write && bun run lint:fix && bun run check:tailwind --fix && oxfmt --write",
     "fmt:check": "oxfmt --check",
@@ -32,10 +32,8 @@
     "@tanstack/react-start": "1.170.1",
     "@tanstack/start-static-server-functions": "1.167.45",
     "fflate": "0.8.4",
-    "marked": "18.4.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "yaml": "2.9.1",
     "zod": "4.6.7"
   },
   "devDependencies": {

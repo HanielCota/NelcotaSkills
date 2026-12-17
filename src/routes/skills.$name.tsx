@@ -19,6 +19,7 @@ const SkillRoute = () => {
 }
 
 export const Route = createFileRoute('/skills/$name')({
+  staticData: { pageWidth: 'wide' },
   loader: async ({ params }) => {
     const data = { name: params.name }
     const [skill, showcases] = await Promise.all([getSkill({ data }), getShowcases({ data })])

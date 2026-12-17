@@ -8,11 +8,13 @@ export const canonicalRule = 'suggestCanonicalClasses'
 
 export type CanonicalSuggestion = TailwindDiagnostic & { code: typeof canonicalRule }
 
-export function isCanonicalSuggestion(item: TailwindDiagnostic): item is CanonicalSuggestion {
+export const isCanonicalSuggestion = (
+  item: TailwindDiagnostic,
+): item is CanonicalSuggestion => {
   return item.code === canonicalRule
 }
 
-function replacement(diagnostic: CanonicalSuggestion) {
+const replacement = (diagnostic: CanonicalSuggestion) => {
   const { suggestions } = diagnostic
   const value = suggestions?.[0]
 
@@ -23,7 +25,7 @@ function replacement(diagnostic: CanonicalSuggestion) {
   return value
 }
 
-function fixLine(line: string, diagnostics: CanonicalSuggestion[]) {
+const fixLine = (line: string, diagnostics: CanonicalSuggestion[]) => {
   const edits = diagnostics.toSorted(
     (a, b) => b.range.start.character - a.range.start.character,
   )
@@ -44,7 +46,7 @@ function fixLine(line: string, diagnostics: CanonicalSuggestion[]) {
   return line
 }
 
-export function fixClasses(text: string, diagnostics: CanonicalSuggestion[]) {
+export const fixClasses = (text: string, diagnostics: CanonicalSuggestion[]) => {
   const segments = text.split(/(\r\n?|\n)/u)
   const byLine = Map.groupBy(diagnostics, (item) => item.range.start.line)
 
@@ -62,7 +64,7 @@ export function fixClasses(text: string, diagnostics: CanonicalSuggestion[]) {
   return segments.join('')
 }
 
-export function saveClasses(document: TailwindDocument, text: string) {
+export const saveClasses = (document: TailwindDocument, text: string) => {
   const file = fileURLToPath(document.uri)
 
   if (file === resolve('src/routeTree.gen.ts')) {

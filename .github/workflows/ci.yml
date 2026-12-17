@@ -28,6 +28,8 @@ jobs:
           bun -e "if (Bun.version !== (await Bun.file('package.json').json()).engines.bun) process.exit(1)"
           bun ci
       - run: bun audit
+      # Lint first in GitHub's format, so each problem is marked on its line in the pull request.
+      - run: bun run lint --format github
       - run: bun run check
       - name: Verify formatting is stable
         run: |

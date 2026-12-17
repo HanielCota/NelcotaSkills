@@ -1,11 +1,11 @@
 import type { Context, ESTree } from '@oxlint/plugins'
 
-export function spansLines(node: ESTree.Node) {
+export const spansLines = (node: ESTree.Node) => {
   return node.loc.start.line !== node.loc.end.line
 }
 
 // Reports a missing blank line between two adjacent nodes, unless a comment sits between them.
-export function separate(context: Context, left: ESTree.Node, right: ESTree.Node) {
+export const separate = (context: Context, left: ESTree.Node, right: ESTree.Node) => {
   const gap = right.loc.start.line - left.loc.end.line
 
   if (gap > 1) {

@@ -10,8 +10,8 @@ const report = z.object({
   number_of_files: z.int(),
 })
 
-function lint(path: string, fix = false) {
-  const args = ['--type-aware', '--deny-warnings', '--no-ignore=vcs', '-f', 'json']
+const lint = (path: string, fix = false) => {
+  const args = ['--no-ignore=vcs', '-f', 'json']
 
   if (fix) {
     args.push('--fix')
@@ -30,17 +30,17 @@ function lint(path: string, fix = false) {
   return report.parse(JSON.parse(output))
 }
 
-function caseFile(name: string) {
+const caseFile = (name: string) => {
   return name.endsWith('.ts') ? name : name + '.tsx'
 }
 
-async function checkDiagnostics(directory: string) {
+const checkDiagnostics = async (directory: string) => {
   for (const [name, [, code]] of Object.entries(cases)) {
     await Bun.write(join(directory, caseFile(name)), code)
   }
 
   await Bun.write(join(directory, 'valid.tsx'), valid)
-  await Bun.write(join(directory, 'handler.tsx'), handler)
+  await Bun.write(join(directory, 'read.operations.ts'), handler)
   await Bun.write(join(directory, 'server', 'read.server.ts'), validServer)
 
   const result = lint(directory)
@@ -48,7 +48,7 @@ async function checkDiagnostics(directory: string) {
 
   const codesFor = (file: string) => (byFile.get(file) ?? []).map((item) => item.code)
 
-  const failures = ['valid.tsx', 'handler.tsx', 'read.server.ts'].flatMap(codesFor)
+  const failures = ['valid.tsx', 'read.operations.ts', 'read.server.ts'].flatMap(codesFor)
 
   if (result.number_of_files !== Object.keys(cases).length + 3) {
     throw new Error('Incomplete fixture coverage')
@@ -67,7 +67,7 @@ async function checkDiagnostics(directory: string) {
   }
 }
 
-async function expectFix(file: string, body: string, expected: string) {
+const expectFix = async (file: string, body: string, expected: string) => {
   await Bun.write(file, body)
   lint(file, true)
 
@@ -84,12 +84,12 @@ async function expectFix(file: string, body: string, expected: string) {
   }
 }
 
-async function checkFixes(directory: string) {
+const checkFixes = async (directory: string) => {
   const inline = '<span>{value} <strong>{value}</strong></span>'
   const view = `import { z } from 'zod'
 export const schema = z.string()
 
-export function View(value: string) {
+export const View = (value: string) => {
   const row = ${inline}
   return <section>
     <p>{row}</p>

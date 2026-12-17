@@ -31,7 +31,7 @@ const report = z.object({ uri: z.string(), diagnostics: z.array(diagnostic) })
 
 export type TailwindDiagnostic = z.infer<typeof diagnostic>
 
-function readMessage(input: unknown) {
+const readMessage = (input: unknown) => {
   const data = message.parse(input)
 
   if (data.error !== undefined) {
@@ -45,7 +45,7 @@ function readMessage(input: unknown) {
   return data
 }
 
-function requestResult(method: string, params: unknown) {
+const requestResult = (method: string, params: unknown) => {
   if (method === 'client/registerCapability' || method === 'client/unregisterCapability') {
     return null
   }
@@ -63,7 +63,7 @@ function requestResult(method: string, params: unknown) {
   )
 }
 
-function openDocuments(server: Bun.Subprocess, documents: TailwindDocument[]) {
+const openDocuments = (server: Bun.Subprocess, documents: TailwindDocument[]) => {
   server.send({ jsonrpc: '2.0', method: 'initialized', params: {} })
 
   for (const document of documents) {
@@ -73,11 +73,11 @@ function openDocuments(server: Bun.Subprocess, documents: TailwindDocument[]) {
   }
 }
 
-function diagnosticSession(documents: TailwindDocument[]) {
+const diagnosticSession = (documents: TailwindDocument[]) => {
   const pending = new Set(documents.map(({ uri }) => uri))
   const reports = new Map<string, TailwindDiagnostic[]>()
 
-  function collect(params: unknown, server: Bun.Subprocess) {
+  const collect = (params: unknown, server: Bun.Subprocess) => {
     const { uri, diagnostics } = report.parse(params)
 
     if (!pending.delete(uri)) {
@@ -91,7 +91,7 @@ function diagnosticSession(documents: TailwindDocument[]) {
     }
   }
 
-  function receive(input: unknown, server: Bun.Subprocess) {
+  const receive = (input: unknown, server: Bun.Subprocess) => {
     const { id, method, params } = readMessage(input)
 
     if (method === 'textDocument/publishDiagnostics') {
@@ -124,7 +124,7 @@ function diagnosticSession(documents: TailwindDocument[]) {
   return { receive, pending, reports }
 }
 
-export async function tailwindDiagnostics(documents: TailwindDocument[]) {
+export const tailwindDiagnostics = async (documents: TailwindDocument[]) => {
   const { receive, pending, reports } = diagnosticSession(documents)
   const binary = Bun.resolveSync(
     '@tailwindcss/language-server/bin/tailwindcss-language-server',

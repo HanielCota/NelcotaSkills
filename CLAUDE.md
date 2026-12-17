@@ -9,7 +9,7 @@ O site é gerado de forma **estática** (prerender de todas as rotas no build) e
 ## Stack
 
 - **TanStack Start** (React) com **TanStack Router**, file-based routing e prerender estático
-- **React 19.3+**, incluindo o `<ViewTransition>` estável
+- **React 19.3+** (o `<ViewTransition>` dele não é usado: veja Animações)
 - **Vite 8** (Rolldown + Oxc) como build
 - **Tailwind CSS** (versão mais recente), com os tokens do design system em `@theme`
 - **TypeScript 7** (compilador nativo) em modo estrito, e **somente TypeScript** (veja abaixo)
@@ -122,7 +122,7 @@ bun.lock
 
 ### Dados
 
-- Leitura de arquivos acontece **só no servidor/build**. A server function (`createServerFn` com `.validator(schema)`) fica em `<modulo>.operations.ts` e, dentro do `handler`, faz `import()` dinâmico de `server/<modulo>.server.ts`, que chama o `core`.
+- Leitura de arquivos acontece **só no servidor/build**. A server function (`createServerFn` com `.validator(schema)`) fica em `<modulo>.operations.ts` e importa direto `server/<modulo>.server.ts`, que chama o `core`: o compilador do Start troca o `handler` por uma chamada no navegador e tira esse import do bundle do cliente.
 - `SKILLS_DIR=src/core/__fixtures__/valid bun run build` gera o site com as skills de teste, útil enquanto `skills/` está vazia.
 - Como o site é estático, prefira as **static server functions** do TanStack Start, para que os dados sejam resolvidos no build.
 - Rotas carregam dados pelo `loader` e leem com `Route.useLoaderData()`. Nada de `useEffect` para buscar dados.
@@ -140,9 +140,10 @@ routes → modules → core
 - `shared` não importa de `modules`.
 - Um módulo só importa outro pelo `index.ts`.
 - Código `.server.ts` nunca é importado por componente diretamente, só via server function.
-- Código do navegador não importa `node:*`, `bun`, `fflate`, `marked` nem valores de `#core` (só tipos).
+- Código do navegador não importa `node:*`, `bun`, `fflate` nem valores de `#core` (só tipos).
+- Markdown e frontmatter usam os parsers do próprio Bun (`Bun.markdown` e `Bun.YAML`), lidos do runtime em `src/core/runtime/bun-parsers.ts`: importar de `'bun'` dentro de `src/` traz tipos que brigam com os do Vite.
 
-Essas regras são garantidas no `oxlint.config.ts` com `no-restricted-imports` e pela regra `quality/server-import`. O `bun run check:structure` confere onde cada arquivo pode ficar.
+Essas regras são garantidas no `oxlint.config.ts` com `no-restricted-imports` (só o `.operations.ts` importa um módulo de `server/`) e, no build, pela proteção de imports do Start (`importProtection` no `vite.config.ts`), que falha se um `*.server.*` ou `server/` chegar ao navegador. O `bun run check:structure` confere onde cada arquivo pode ficar.
 
 ### Imports
 
@@ -406,9 +407,9 @@ Larguras: `page` (72rem) é a coluna do site; `wide` (90rem) é a da página da 
 
 ## Animações
 
-- Ordem de preferência: **CSS** → **`<ViewTransition>` do React** → hook próprio em TypeScript. Biblioteca de animação só se os três não resolverem, e perguntando antes.
-- Transição card → página da skill com `<ViewTransition>` e nome compartilhado entre o card e o cabeçalho da página.
-- Animações de seção disparam ao entrar na tela.
+- Ordem de preferência: **CSS** (incluindo view transitions) → hook próprio em TypeScript. Biblioteca de animação só se os dois não resolverem, e perguntando antes.
+- Transição card → página da skill pela view transition do TanStack Router (`viewTransition` no `Link` do card) e `view-transition-name` igual no título do card e na pílula do cabeçalho. O `<ViewTransition>` do React não dispara aqui: o roteador atualiza o estado fora de uma transição que o React consiga animar.
+- Seções não animam ao entrar na tela: o conteúdo aparece pronto. A única entrada é a do topo da página (hero e cabeçalho da skill), com escalonamento de no máximo 30ms por item.
 - **Sempre** respeite `prefers-reduced-motion`: mostre o estado final, sem efeito.
 - Interações (slider, toggle) funcionam com mouse, toque e teclado.
 - Utilitários de animação ficam em `src/shared/motion/`.

@@ -21,6 +21,6 @@ test('the archive lives under /downloads', () => {
 })
 
 test('formatted sizes use Brazilian decimals', () => {
-  expect(formatSize(1536)).toBe('1,5 KB')
-  expect(formatSize(12)).toBe('12 B')
+  expect(formatSize(1536)).toBe('1,5 kB')
+  expect(formatSize(12)).toBe('12 bytes')
 })

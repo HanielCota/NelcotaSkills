@@ -21,17 +21,25 @@ export const measureSize = (bytes: number): { value: number; unit: SizeUnit } =>
 /** Where tools/skills/build-bundles.ts publishes the archive of a skill. */
 export const downloadHref = (name: string) => `/downloads/${name}.zip`
 
-const SIZE_LABELS = {
-  bytes: 'download.sizeBytes',
-  kilobytes: 'download.sizeKilobytes',
-  megabytes: 'download.sizeMegabytes',
+/** The browser writes the number and its unit the Brazilian way, such as "1,5 kB". */
+const sizeFormat = (unit: 'byte' | 'kilobyte' | 'megabyte') => {
+  return new Intl.NumberFormat(t('app.language'), {
+    style: 'unit',
+    unit,
+    unitDisplay: 'short',
+    maximumFractionDigits: 1,
+  })
+}
+
+const SIZE_FORMATS = {
+  bytes: sizeFormat('byte'),
+  kilobytes: sizeFormat('kilobyte'),
+  megabytes: sizeFormat('megabyte'),
 } as const
 
-const NUMBER = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
-
-/** A byte count as shown to people, such as "1,5 KB". */
+/** A byte count as shown to people, such as "1,5 kB". */
 export const formatSize = (bytes: number) => {
   const { value, unit } = measureSize(bytes)
 
-  return t(SIZE_LABELS[unit], { size: NUMBER.format(value) })
+  return SIZE_FORMATS[unit].format(value)
 }

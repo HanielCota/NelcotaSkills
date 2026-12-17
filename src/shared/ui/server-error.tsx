@@ -1,37 +1,40 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useRouter } from '@tanstack/react-router'
 
 import { t } from '#shared/i18n'
 
 import { ERROR_PAGES } from './error-page-rewrite'
 import { ErrorScreen } from './error-screen'
 import { Icon } from './icon'
+import { sectionLink } from './section-link'
 
 const reloadPage = () => {
   window.location.reload()
 }
 
+type ServerErrorProps = {
+  /** What Retry does. The page nginx sends for a 5xx answer loads the address again. */
+  onRetry?: () => void
+}
+
 /** Shown when a page breaks: by nginx for a 5xx answer and by the router when a page fails to render. */
-export const ServerError = () => {
+export const ServerError = ({ onRetry = reloadPage }: ServerErrorProps) => {
   return (
     <ErrorScreen
       id={ERROR_PAGES.serverError.id}
-      pageTitle={t('errors.serverErrorTitle')}
       code={t('errors.serverErrorCode')}
       title={t('errors.serverError')}
       hint={t('errors.serverErrorHint')}
     >
       <button
         type="button"
-        onClick={reloadPage}
+        onClick={onRetry}
         className="inline-flex h-button cursor-pointer items-center rounded-button button-primary px-3.5 text-button transition-opacity hover:opacity-90"
       >
         {t('errors.retry')}
       </button>
 
       <Link
-        to="/"
-        hash="skills"
-        activeOptions={{ includeHash: true }}
+        {...sectionLink('skills')}
         className="inline-flex h-button items-center gap-1.5 rounded-button px-3.5 text-button text-text transition-colors hover:text-mint"
       >
         {t('errors.backHome')}
@@ -43,4 +46,18 @@ export const ServerError = () => {
       </Link>
     </ErrorScreen>
   )
+}
+
+/**
+ * The router's error boundary. Retry runs the page's loaders again and clears the error in
+ * place; if that fails too, the whole page loads again.
+ */
+export const RouteError = () => {
+  const router = useRouter()
+
+  const retry = () => {
+    router.invalidate().catch(reloadPage)
+  }
+
+  return <ServerError onRetry={retry} />
 }

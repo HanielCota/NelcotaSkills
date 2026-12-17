@@ -110,10 +110,7 @@
     "unzipFull": "unzip nome-da-skill.zip -d {folder}"
   },
   "download": {
-    "button": "Baixar .zip",
-    "sizeBytes": "{size} B",
-    "sizeKilobytes": "{size} KB",
-    "sizeMegabytes": "{size} MB"
+    "button": "Baixar .zip"
   },
   "skill": {
     "pageTitle": "{name} · NelcotaSkills",

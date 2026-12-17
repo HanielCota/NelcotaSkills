@@ -14,3 +14,10 @@ test('renders headings, lists, code and GitHub tables', () => {
 test('empty Markdown renders nothing', () => {
   expect(renderMarkdown('')).toBe('')
 })
+
+test('task lists become checkboxes and bare addresses become links, as on GitHub', () => {
+  const html = renderMarkdown('- [x] done\n- [ ] todo\n\nSee https://example.com')
+
+  expect(html).toContain('type="checkbox"')
+  expect(html).toContain('<a href="https://example.com">')
+})

@@ -18,8 +18,12 @@ const IMAGES: ShowcaseView = {
   slug: 'tela',
   title: 'Tela de login',
   prompt: 'Refaça a tela.',
-  before: { kind: 'image', src: '/showcase/a/tela/antes.png' },
-  after: { kind: 'image', src: '/showcase/a/tela/depois.png' },
+  before: {
+    kind: 'image',
+    src: '/showcase/a/tela/antes.png',
+    size: { width: 2560, height: 1600 },
+  },
+  after: { kind: 'image', src: '/showcase/a/tela/depois.png', size: null },
 }
 
 afterEach(cleanup)
@@ -128,4 +132,61 @@ test('a single example has no timer and no controls', () => {
 
   expect(screen.queryByRole('button', { name: 'Pausar' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Tela de login' })).toBeNull()
+})
+
+const VIDEOS: ShowcaseView = {
+  slug: 'gravado',
+  title: 'Recolhendo a sidebar',
+  prompt: 'Faça a sidebar recolher.',
+  before: {
+    kind: 'video',
+    src: '/showcase/a/gravado/antes.webm',
+    size: { width: 1280, height: 800 },
+  },
+  after: {
+    kind: 'video',
+    src: '/showcase/a/gravado/depois.webm',
+    size: { width: 1280, height: 800 },
+  },
+}
+
+test('pictures keep their box from the start, sized by the file when it is known', () => {
+  render(<ShowcaseSection showcases={[IMAGES]} />)
+
+  const pictureOf = (name: string) => screen.getByRole('figure', { name }).querySelector('img')
+
+  const before = pictureOf('Sem a skill')
+
+  expect([before?.getAttribute('width'), before?.getAttribute('height')]).toEqual([
+    '2560',
+    '1600',
+  ])
+  expect(pictureOf('Com a skill')?.hasAttribute('width')).toBe(false)
+})
+
+test('recordings keep their box, load only their first frame and follow the pause', async () => {
+  render(<ShowcaseSection showcases={[VIDEOS, TEXT]} />)
+
+  const video = screen.getByLabelText('Resultado com a skill: Recolhendo a sidebar')
+
+  if (!(video instanceof HTMLVideoElement)) throw new Error('not a video')
+
+  expect([video.getAttribute('width'), video.getAttribute('height')]).toEqual(['1280', '800'])
+  expect(video.preload).toBe('metadata')
+
+  await userEvent.click(screen.getByRole('button', { name: 'Pausar' }))
+
+  expect(video.paused).toBe(true)
+})
+
+test('a recording that leaves with its example lets go of its file', async () => {
+  render(<ShowcaseSection showcases={[VIDEOS, TEXT]} />)
+
+  const video = screen.getByLabelText('Resultado sem a skill: Recolhendo a sidebar')
+
+  await userEvent.click(screen.getByRole('button', { name: 'E-mail de cobrança' }))
+  await Promise.resolve()
+
+  expect(video.isConnected).toBe(false)
+  expect(video.hasAttribute('src')).toBe(false)
 })

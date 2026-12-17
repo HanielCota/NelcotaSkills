@@ -31,7 +31,7 @@ const drawings = new Set(['svg', 'g', 'defs', 'clipPath', 'mask', 'pattern', 'sy
 type Parent = ESTree.JSXElement | ESTree.JSXFragment
 type Child = ESTree.JSXChild
 
-function tagName(node: Child | Parent) {
+const tagName = (node: Child | Parent) => {
   if (node.type !== 'JSXElement') {
     return ''
   }
@@ -41,7 +41,7 @@ function tagName(node: Child | Parent) {
   return tag.type === 'JSXIdentifier' ? tag.name : ''
 }
 
-function isGroup(node: Child) {
+const isGroup = (node: Child) => {
   const name = tagName(node)
 
   return (
@@ -49,11 +49,11 @@ function isGroup(node: Child) {
   )
 }
 
-function isComment(node: Child) {
+const isComment = (node: Child) => {
   return node.type === 'JSXExpressionContainer' && node.expression.type === 'JSXEmptyExpression'
 }
 
-function isSpacer(node: Child) {
+const isSpacer = (node: Child) => {
   if (node.type !== 'JSXExpressionContainer') {
     return false
   }
@@ -68,17 +68,17 @@ function isSpacer(node: Child) {
 }
 
 // Prose decides the rendered spaces, so the formatter owns its line breaks.
-function hasProse({ children }: Parent) {
+const hasProse = ({ children }: Parent) => {
   return children.some(
     (child) => (child.type === 'JSXText' && child.value.trim().length > 0) || isSpacer(child),
   )
 }
 
-function isMultilineSpace(node: Child | undefined) {
+const isMultilineSpace = (node: Child | undefined) => {
   return node?.type === 'JSXText' && node.value.includes('\n')
 }
 
-function needsGap(left: Child, right: Child) {
+const needsGap = (left: Child, right: Child) => {
   if (isComment(left) || isComment(right)) {
     return false
   }
@@ -86,7 +86,7 @@ function needsGap(left: Child, right: Child) {
   return (isGroup(left) && isGroup(right)) || spansLines(left) || spansLines(right)
 }
 
-export function inspectJsx(context: Context, parent: Parent) {
+export const inspectJsx = (context: Context, parent: Parent) => {
   if (drawings.has(tagName(parent)) || hasProse(parent)) {
     return
   }

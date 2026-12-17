@@ -2,7 +2,6 @@ import type { RefCallback } from 'react'
 
 import { DownloadButton } from '#modules/download'
 import { t } from '#shared/i18n'
-import { scrollToSection } from '#shared/motion'
 
 import { skillTotals } from '../skill.service'
 import type { SkillDetail } from '../skill.types'
@@ -56,9 +55,6 @@ export const SkillHeader = ({ skill, actionsRef }: SkillHeaderProps) => {
 
             <a
               href="#instalar"
-              onClick={(event) => {
-                if (scrollToSection('instalar')) event.preventDefault()
-              }}
               className="inline-flex h-button press items-center rounded-button border border-line bg-scrim px-3.5 text-button text-text hover:border-text-muted"
             >
               {t('skill.installLink')}

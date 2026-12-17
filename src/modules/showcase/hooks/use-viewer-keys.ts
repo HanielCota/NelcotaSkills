@@ -8,18 +8,15 @@ const SIDE_KEYS: Readonly<Record<string, Side>> = {
 }
 
 /**
- * Ref callback for the image viewer's dialog. It opens the dialog as a modal while isOpen holds (focus, Esc and the
- * backdrop come from the browser), closes it on a click on the backdrop and flips sides with the
- * arrow keys.
+ * Ref callback for the image viewer's dialog. The browser opens and closes it; this adds the arrow
+ * keys that flip sides and, for Safari, which has no closedby yet, closing on a click on the
+ * backdrop. Listeners go on the element directly: a dialog is interactive to the browser, not to
+ * the JSX accessibility lint.
  */
-export const useModal = (isOpen: boolean, onSide: (side: Side) => void) => {
+export const useViewerKeys = (onSide: (side: Side) => void) => {
   return useCallback(
     (dialog: HTMLDialogElement | null) => {
       if (dialog === null) return undefined
-
-      if (isOpen && !dialog.open) dialog.showModal()
-
-      if (!isOpen && dialog.open) dialog.close()
 
       const onKeyDown = (event: KeyboardEvent) => {
         const side = SIDE_KEYS[event.key]
@@ -40,6 +37,6 @@ export const useModal = (isOpen: boolean, onSide: (side: Side) => void) => {
         dialog.removeEventListener('click', onClick)
       }
     },
-    [isOpen, onSide],
+    [onSide],
   )
 }

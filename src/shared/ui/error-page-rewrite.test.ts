@@ -24,7 +24,7 @@ test('reads the failed address as the error page the server sent, both ways', ()
 
   const rewrite = createErrorPageRewrite()
 
-  if (rewrite === null) throw new Error('Expected a rewrite for the served 500 page')
+  if (rewrite === undefined) throw new Error('Expected a rewrite for the served 500 page')
 
   const failed = new URL('http://localhost/skills/broken?tab=1')
 
@@ -48,9 +48,9 @@ test('maps an unknown address served with the 404 page to the 404 route', () => 
 test('leaves ordinary pages and the error routes themselves alone', () => {
   serveDocument('/skills/fine', null)
 
-  expect(createErrorPageRewrite()).toBeNull()
+  expect(createErrorPageRewrite()).toBeUndefined()
 
   serveDocument('/500', 'server-error-title')
 
-  expect(createErrorPageRewrite()).toBeNull()
+  expect(createErrorPageRewrite()).toBeUndefined()
 })

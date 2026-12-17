@@ -1,6 +1,6 @@
 import { createRouter } from '@tanstack/react-router'
 
-import { createErrorPageRewrite, NotFound, ServerError } from '#shared/ui'
+import { createErrorPageRewrite, NotFound, RouteError } from '#shared/ui'
 
 import { routeTree } from './routeTree.gen'
 
@@ -11,10 +11,15 @@ export const getRouter = () => {
   return createRouter({
     routeTree,
     scrollRestoration: true,
+    // The page glides to sections (scroll-behavior in global.css); a new page still starts at once.
+    scrollRestorationBehavior: 'instant',
     defaultPreload: 'intent',
+    // Every loader reads JSON saved at build time, so what was loaded once never goes stale.
+    defaultStaleTime: Number.POSITIVE_INFINITY,
+    defaultPreloadStaleTime: Number.POSITIVE_INFINITY,
     defaultNotFoundComponent: NotFound,
-    defaultErrorComponent: ServerError,
-    ...(rewrite === null ? {} : { rewrite }),
+    defaultErrorComponent: RouteError,
+    ...(rewrite === undefined ? {} : { rewrite }),
   })
 }
 

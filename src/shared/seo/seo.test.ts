@@ -1,11 +1,12 @@
 import { expect, test } from 'bun:test'
 
 import {
+  buildDocumentTitle,
+  buildErrorHead,
   buildPageHead,
   buildRobots,
   buildSiteMeta,
   buildSitemap,
-  NO_INDEX_HEAD,
   skillPath,
 } from '.'
 
@@ -42,8 +43,11 @@ test('points every preview to the shared picture with its size and the page loca
   expect(meta).toContainEqual({ name: 'twitter:card', content: 'summary_large_image' })
 })
 
-test('keeps error pages out of search results', () => {
-  expect(NO_INDEX_HEAD.meta).toEqual([{ name: 'robots', content: 'noindex' }])
+test('titles an error page and keeps it out of search results', () => {
+  expect(buildErrorHead('Página não encontrada').meta).toEqual([
+    { title: 'Página não encontrada' },
+    { name: 'robots', content: 'noindex' },
+  ])
 })
 
 test('lists each page once in the sitemap with its full address', () => {
@@ -65,4 +69,20 @@ test('lets crawlers in and points them to the sitemap', () => {
   expect(buildRobots()).toBe(
     'User-agent: *\nAllow: /\n\nSitemap: https://skills.nelcota.com/sitemap.xml\n',
   )
+})
+
+test('titles the document after a failed route and keeps it out of search results', () => {
+  expect(buildDocumentTitle([{ status: 'success' }])).toEqual([
+    { title: 'NelcotaSkills · Skills para assistentes de IA' },
+  ])
+  expect(buildDocumentTitle([{ status: 'success' }, { status: 'notFound' }])).toContainEqual({
+    title: 'Página não encontrada · NelcotaSkills',
+  })
+  expect(buildDocumentTitle([{ status: 'success', _notFound: true }])).toContainEqual({
+    name: 'robots',
+    content: 'noindex',
+  })
+  expect(buildDocumentTitle([{ status: 'success' }, { status: 'error' }])).toContainEqual({
+    title: 'Algo deu errado · NelcotaSkills',
+  })
 })

@@ -1,23 +1,23 @@
 import { t } from '#shared/i18n'
-import { Icon } from '#shared/ui'
+import { dialogCommand, Icon } from '#shared/ui'
 
-import { useModal } from '../hooks/use-modal'
-import type { ViewerSide } from '../showcase.types'
+import { useViewerKeys } from '../hooks/use-viewer-keys'
+import type { MediaSize, ViewerSide } from '../showcase.types'
 
 type ViewerImage = {
   src: string
   alt: string
+  size: MediaSize | null
 }
 
 type ImageViewerProps = {
+  /** The dialog's id, which the image tiles open it by. */
+  id: string
   title: string
   side: ViewerSide
-  /** Stays mounted once opened, so closing can play its way out. */
-  isOpen: boolean
   before: ViewerImage
   after: ViewerImage
   onSide: (side: ViewerSide) => void
-  onClose: () => void
 }
 
 const SIDES: readonly ViewerSide[] = ['before', 'after']
@@ -43,11 +43,11 @@ const SideSwitch = ({ side, onSide }: Pick<ImageViewerProps, 'side' | 'onSide'>)
   )
 }
 
-const CloseButton = ({ onClose }: Pick<ImageViewerProps, 'onClose'>) => {
+const CloseButton = ({ id }: Pick<ImageViewerProps, 'id'>) => {
   return (
     <button
       type="button"
-      onClick={onClose}
+      {...dialogCommand(id, 'close')}
       aria-label={t('showcase.close')}
       className="grid size-10 press place-items-center rounded-full border border-border bg-card text-text hover:border-border-strong"
     >
@@ -60,27 +60,21 @@ const CloseButton = ({ onClose }: Pick<ImageViewerProps, 'onClose'>) => {
 }
 
 /**
- * Both screenshots in one large frame on this page. The switch or the arrow keys flip
- * between them in place, so the difference shows without moving the eyes.
+ * Both screenshots in one large modal dialog on this page. The browser opens and closes it
+ * (command buttons, Escape, a click on the backdrop); the switch or the arrow keys flip between
+ * the two in place, so the difference shows without moving the eyes.
  */
-export const ImageViewer = ({
-  title,
-  side,
-  isOpen,
-  before,
-  after,
-  onSide,
-  onClose,
-}: ImageViewerProps) => {
+export const ImageViewer = ({ id, title, side, before, after, onSide }: ImageViewerProps) => {
   const image = side === 'after' ? after : before
 
-  const ref = useModal(isOpen, onSide)
+  const ref = useViewerKeys(onSide)
 
   return (
     <dialog
       ref={ref}
+      id={id}
       aria-label={title}
-      onClose={onClose}
+      closedby="any"
       className="m-auto max-h-none max-w-none dialog-pop bg-transparent p-0 text-text backdrop:bg-bg/85 backdrop:backdrop-blur-sm"
     >
       <div className="flex w-[min(94vw,80rem)] flex-col gap-3 p-1">
@@ -92,12 +86,15 @@ export const ImageViewer = ({
 
           <p className="text-note text-text-muted max-sm:hidden">{t('showcase.viewerHint')}</p>
 
-          <CloseButton onClose={onClose} />
+          <CloseButton id={id} />
         </div>
 
         <img
           src={image.src}
           alt={image.alt}
+          width={image.size?.width}
+          height={image.size?.height}
+          decoding="async"
           className="max-h-[82dvh] w-full rounded-field object-contain"
         />
       </div>

@@ -3,6 +3,7 @@ import { afterEach, expect, spyOn, test } from 'bun:test'
 import {
   createMemoryHistory,
   createRootRoute,
+  createRoute,
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
@@ -10,7 +11,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 import { t } from '#shared/i18n'
 
-import { ServerError } from './server-error'
+import { RouteError, ServerError } from './server-error'
 
 const renderServerError = async () => {
   const router = createRouter({
@@ -20,7 +21,7 @@ const renderServerError = async () => {
 
   render(<RouterProvider router={router} />)
 
-  return await screen.findByRole('heading', { level: 1 })
+  return screen.findByRole('heading', { level: 1 })
 }
 
 afterEach(() => {
@@ -45,6 +46,40 @@ test('reloads the page when asked to try again', async () => {
   fireEvent.click(screen.getByRole('button', { name: t('errors.retry') }))
 
   expect(reload).toHaveBeenCalledTimes(1)
+
+  reload.mockRestore()
+})
+
+test('inside the router, trying again loads the page again in place', async () => {
+  const reload = spyOn(window.location, 'reload').mockImplementation(() => undefined)
+  let attempts = 0
+
+  const root = createRootRoute()
+  const page = createRoute({
+    getParentRoute: () => root,
+    path: '/',
+    loader: () => {
+      attempts += 1
+
+      if (attempts === 1) throw new Error('first load fails')
+
+      return 'loaded'
+    },
+    component: () => <p>{page.useLoaderData()}</p>,
+  })
+
+  const router = createRouter({
+    routeTree: root.addChildren([page]),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+    defaultErrorComponent: RouteError,
+  })
+
+  render(<RouterProvider router={router} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: t('errors.retry') }))
+
+  expect(await screen.findByText('loaded')).toBeDefined()
+  expect(reload).not.toHaveBeenCalled()
 
   reload.mockRestore()
 })

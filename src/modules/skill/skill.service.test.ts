@@ -52,7 +52,7 @@ test('totals count the files and add up their size', () => {
   }
 
   expect(skillTotals({ ...skill, files: [{ path: 'SKILL.md', size: 1548 }] })).toBe(
-    '1 arquivo · 1,5 KB',
+    '1 arquivo · 1,5 kB',
   )
   expect(
     skillTotals({
@@ -62,5 +62,5 @@ test('totals count the files and add up their size', () => {
         { path: 'b.md', size: 12 },
       ],
     }),
-  ).toBe('2 arquivos · 1,5 KB')
+  ).toBe('2 arquivos · 1,5 kB')
 })

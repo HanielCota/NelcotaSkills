@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { t } from '#shared/i18n'
 
 import { Logo } from './logo'
+import { sectionLink } from './section-link'
 import { usePageWidth } from './use-page-width'
 
 /** Read once when the module loads: the site is built and served statically. */
@@ -16,9 +17,7 @@ const FooterLinks = () => {
       <ul className="flex flex-wrap gap-x-6 gap-y-3">
         <li>
           <Link
-            to="/"
-            hash="skills"
-            activeOptions={{ includeHash: true }}
+            {...sectionLink('skills')}
             className={LINK}
           >
             {t('app.catalogLink')}
@@ -27,9 +26,7 @@ const FooterLinks = () => {
 
         <li>
           <Link
-            to="/"
-            hash="como-usar"
-            activeOptions={{ includeHash: true }}
+            {...sectionLink('como-usar')}
             className={LINK}
           >
             {t('app.howToLink')}

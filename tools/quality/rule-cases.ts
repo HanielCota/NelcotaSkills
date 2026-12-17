@@ -125,10 +125,6 @@ export const cases: Record<string, [string, string]> = {
     "import * as db from './read.server.ts'\ndb.read()",
   ],
   privateExport: ['eslint(no-restricted-imports)', "export * from './read.server'"],
-  computedPath: [
-    'quality(server-import)',
-    'export const load = (path: string) => import(path)',
-  ],
   nodeInBrowser: [
     'eslint(no-restricted-imports)',
     "import { readFile } from 'node:fs'\nreadFile",
@@ -141,41 +137,16 @@ export const cases: Record<string, [string, string]> = {
     'eslint(no-restricted-imports)',
     "import { read } from '#modules/catalog/catalog.service'\nread",
   ],
-  clientImport: ['quality(server-import)', "export const read = () => import('./read.server')"],
-  serverFolder: [
-    'quality(server-import)',
-    "export const load = () => import('./server/users')",
-  ],
-  fakeHandler: [
-    'quality(server-import)',
-    "builder.validator(schema).handler(() => import('./read.server'))",
-  ],
-  fakeSource: [
-    'quality(server-import)',
-    "import { createServerFn } from 'other'\ncreateServerFn().validator(schema).handler(() => import('./read.server'))",
-  ],
-  shadow: [
-    'quality(server-import)',
-    "import { createServerFn } from '@tanstack/react-start'\nexport function f(createServerFn) { return createServerFn().validator(schema).handler(() => import('./read.server')) }",
-  ],
-  invalidHandler: [
-    'quality(server-import)',
-    "import { createServerFn } from '@tanstack/react-start'\ncreateServerFn().validator(null).handler(() => import('./server/read.server'))",
-  ],
-  'castHandler.ts': [
-    'quality(server-import)',
-    "import { createServerFn } from '@tanstack/react-start'\ncreateServerFn().validator(<never>null).handler(() => import('./server/read.server'))",
-  ],
-  templateHandler: [
-    'quality(server-import)',
-    "import { createServerFn } from '@tanstack/react-start'\ncreateServerFn().validator(``).handler(() => import('./server/read.server'))",
-  ],
   browserEnv: [
     'eslint(no-restricted-globals)',
     'export const secret = process.env.DATABASE_URL',
   ],
   browserBun: ['eslint(no-restricted-globals)', 'export const secret = Bun.env.DATABASE_URL'],
   zipInBrowser: ['eslint(no-restricted-imports)', "import { zipSync } from 'fflate'\nzipSync"],
+  'nodeInOperations.operations.ts': [
+    'eslint(no-restricted-imports)',
+    "import { readFile } from 'node:fs'\nreadFile",
+  ],
   defaultExport: ['import(no-default-export)', 'export default 1'],
   floating: ['typescript(no-floating-promises)', 'Promise.resolve(1)'],
   misused: ['typescript(no-misused-promises)', 'if (Promise.resolve(true)) { run() }'],
@@ -189,7 +160,7 @@ import { z } from 'zod'
 
 export const read = createServerFn({ method: 'GET' }).validator(z.void()).handler(() => 'else')
 
-export function validRange(value: number) {
+export const validRange = (value: number) => {
   if (!Number.isFinite(value)) {
     return false
   }
@@ -197,7 +168,7 @@ export function validRange(value: number) {
   return value > 0 && value < 10
 }
 
-export function shortBranch(value: number) {
+export const shortBranch = (value: number) => {
   if (value > 0) {
     console.info(value)
     console.info(value)
@@ -208,7 +179,7 @@ export function shortBranch(value: number) {
   return 0
 }
 
-export function longTail(value: number) {
+export const longTail = (value: number) => {
   if (value > 0) {
     console.info(value)
     console.info(value)
@@ -223,7 +194,7 @@ export function longTail(value: number) {
   )
 }
 
-export function branchWithoutExit(value: number) {
+export const branchWithoutExit = (value: number) => {
   if (value > 0) {
     console.info(value)
     console.info(value)
@@ -234,7 +205,7 @@ export function branchWithoutExit(value: number) {
   return value
 }
 
-export function throwTail(value: number) {
+export const throwTail = (value: number) => {
   if (value > 0) {
     console.info(value)
     console.info(value)
@@ -248,11 +219,11 @@ export function throwTail(value: number) {
 
 export const link = <a className="else" href="/else">https://example.com</a>
 
-export function Status({ code, label }: { code: string; label?: string }) {
+export const Status = ({ code, label }: { code: string; label?: string }) => {
   return <p>{code === 'ready' && (label ?? code)}</p>
 }
 
-export function Note({ code }: { code: string }) {
+export const Note = ({ code }: { code: string }) => {
   return (
     <p>
       <strong>
@@ -283,12 +254,12 @@ export const read = async () => {
 }
 `
 
+// A server function file imports its private module directly: the Start compiler keeps it out
+// of the browser, and its import protection fails the build if anything else reaches it.
 export const handler = `import { createServerFn as make } from '@tanstack/react-start'
 import { z } from 'zod'
 
-export const read = make({ method: 'GET' }).validator(z.void()).handler(async () => {
-  const { read: readPrivate } = await import('./server/read.server')
+import { read as readPrivate } from './server/read.server'
 
-  return readPrivate()
-})
+export const read = make({ method: 'GET' }).validator(z.void()).handler(() => readPrivate())
 `

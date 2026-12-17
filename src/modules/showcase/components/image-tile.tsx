@@ -1,29 +1,38 @@
 import { t } from '#shared/i18n'
-import { Icon } from '#shared/ui'
+import { dialogCommand, Icon } from '#shared/ui'
 
+import type { MediaSize } from '../showcase.types'
 import { AnswerCard } from './answer-card'
 
 type ImageTileProps = {
   src: string
   alt: string
+  /** Keeps the tile's box ready while the picture loads, so switching examples does not jump. */
+  size: MediaSize | null
   isAfter: boolean
+  /** The id of the image viewer's dialog, which this tile opens. */
+  viewerId: string
+  /** Shows this tile's side in the viewer before it opens. */
   onOpen: () => void
 }
 
 /** One answer as a screenshot. A click opens it large on this page. */
-export const ImageTile = ({ src, alt, isAfter, onOpen }: ImageTileProps) => {
+export const ImageTile = ({ src, alt, size, isAfter, viewerId, onOpen }: ImageTileProps) => {
   return (
     <AnswerCard isAfter={isAfter}>
       <button
         type="button"
-        onClick={onOpen}
+        {...dialogCommand(viewerId, 'show-modal', onOpen)}
         aria-label={t('showcase.zoomImage', { label: alt })}
         className="group relative block cursor-zoom-in overflow-hidden rounded-field"
       >
         <img
           src={src}
           alt={alt}
-          className="block w-full"
+          width={size?.width}
+          height={size?.height}
+          decoding="async"
+          className="block w-full bg-card"
         />
 
         <span className="absolute right-3 bottom-3 grid size-9 place-items-center rounded-full border border-edge bg-panel text-text transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-visible:opacity-100">

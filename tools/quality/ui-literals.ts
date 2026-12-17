@@ -17,7 +17,7 @@ const visibleAttributes = new Set([
   'children',
 ])
 
-function isVisible(attribute: ESTree.JSXAttribute) {
+const isVisible = (attribute: ESTree.JSXAttribute) => {
   if (attribute.name.type !== 'JSXIdentifier') {
     return false
   }
@@ -39,7 +39,7 @@ function isVisible(attribute: ESTree.JSXAttribute) {
   )
 }
 
-function isInterfaceText(value: unknown) {
+const isInterfaceText = (value: unknown) => {
   if (typeof value !== 'string') {
     return false
   }
@@ -55,7 +55,7 @@ function isInterfaceText(value: unknown) {
   return !isUrl || !URL.canParse(text)
 }
 
-function checkText(context: Context, expression: ESTree.Node) {
+const checkText = (context: Context, expression: ESTree.Node) => {
   const node = unwrap(expression)
 
   if (node.type === 'BinaryExpression' && node.operator === '+') {
@@ -85,7 +85,7 @@ function checkText(context: Context, expression: ESTree.Node) {
   inspectLiteral(context, node)
 }
 
-function inspectLiteral(context: Context, node: ESTree.Node) {
+const inspectLiteral = (context: Context, node: ESTree.Node) => {
   if (node.type !== 'TemplateLiteral' && node.type !== 'JSXText' && node.type !== 'Literal') {
     return
   }

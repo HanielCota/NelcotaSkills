@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useId } from 'react'
 
 import { t } from '#shared/i18n'
-import { Icon } from '#shared/ui'
+import { Icon, sectionLink } from '#shared/ui'
 
 import { pickFeatured } from '../catalog.service'
 import type { SkillSummary } from '../catalog.types'
@@ -81,8 +81,8 @@ const SkillColumn = ({ skills }: SkillsMenuProps) => {
         ))}
       </ul>
 
-      <a
-        href="/#skills"
+      <Link
+        {...sectionLink('skills')}
         className="mt-auto flex items-center gap-1.5 px-3 pt-3 pb-1 text-note text-text-muted transition-colors hover:text-text"
       >
         {t('catalog.menuAll')}
@@ -91,7 +91,7 @@ const SkillColumn = ({ skills }: SkillsMenuProps) => {
           name="arrow"
           className="size-4"
         />
-      </a>
+      </Link>
     </div>
   )
 }
@@ -99,8 +99,8 @@ const SkillColumn = ({ skills }: SkillsMenuProps) => {
 const AgentRow = ({ agent }: AgentRowProps) => {
   return (
     <li>
-      <a
-        href="/#como-usar"
+      <Link
+        {...sectionLink('como-usar')}
         aria-label={t(agent.label)}
         className={ROW}
       >
@@ -117,7 +117,7 @@ const AgentRow = ({ agent }: AgentRowProps) => {
             {t(agent.folder ?? 'howTo.appPath')}
           </span>
         </span>
-      </a>
+      </Link>
     </li>
   )
 }

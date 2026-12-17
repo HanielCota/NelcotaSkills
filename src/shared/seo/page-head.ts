@@ -39,6 +39,37 @@ export const buildPageHead = ({ path, title, description }: PageHeadInput) => {
 }
 
 /** Error pages answer at any address, so search engines should not keep them. */
-export const NO_INDEX_HEAD = {
-  meta: [{ name: 'robots', content: 'noindex' }],
+export const buildErrorHead = (title: string) => {
+  return {
+    meta: [{ title }, { name: 'robots', content: 'noindex' }],
+  }
+}
+
+type MatchState = {
+  status: string
+  _notFound?: boolean | undefined
+}
+
+const findFailureTitle = (matches: readonly MatchState[]) => {
+  if (matches.some((match) => match.status === 'error')) return t('errors.serverErrorTitle')
+
+  const isMissing = matches.some(
+    (match) => match.status === 'notFound' || match._notFound === true,
+  )
+
+  if (isMissing) return t('errors.notFoundTitle')
+
+  return null
+}
+
+/**
+ * The site title, or the error title when the router shows an error instead of the page. Route
+ * heads run from the root down to the route that failed, so the root is the one that always sees it.
+ */
+export const buildDocumentTitle = (matches: readonly MatchState[]) => {
+  const failureTitle = findFailureTitle(matches)
+
+  if (failureTitle === null) return [{ title: t('app.title') }]
+
+  return buildErrorHead(failureTitle).meta
 }

@@ -10,6 +10,16 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /*
+   * Links to a section of the page glide there instead of jumping, the browser's own way: plain
+   * anchors and the router's hash links alike. Each section's scroll-margin keeps it clear of the bar.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
   body {
     min-height: 100dvh;
     background: var(--color-card);
@@ -186,22 +196,62 @@
   }
 }
 
-/* The top bar is clear over the photo and fills in as the page scrolls. Without scroll timelines it starts filled. */
+/*
+ * The navbar menu's panel. It is a popover, so it sits in the top layer, out of the bar's flow:
+ * anchor positioning lines it up under the nav (anchor-name --site-nav) with the content column.
+ * Without anchor positioning it hangs under the bar, which is fixed at the top, at the page margin.
+ */
+@utility nav-panel {
+  position: fixed;
+  inset: auto;
+  top: calc(var(--spacing) * 16);
+  left: calc(var(--spacing) * 6);
+  right: calc(var(--spacing) * 6);
+  width: auto;
+  margin: 0;
+  overflow: visible;
+
+  @supports (position-anchor: --any) {
+    position-anchor: --site-nav;
+    top: calc(anchor(bottom) + var(--spacing) * 2);
+    left: calc(anchor(left) + var(--spacing) * 6);
+    right: calc(anchor(right) + var(--spacing) * 6);
+  }
+
+  @variant lg {
+    right: auto;
+    width: var(--container-4xl);
+  }
+}
+
+/*
+ * The top bar is clear over the photo and fills in as the page scrolls. Without scroll timelines
+ * it starts filled. The fill and its blur never change; only the layer's opacity follows the
+ * scroll, so each frame is composited instead of re-blurring and repainting the bar.
+ */
 @utility nav-surface {
-  background-color: color-mix(in oklab, var(--color-panel) 92%, transparent);
-  backdrop-filter: blur(24px);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: color-mix(in oklab, var(--color-panel) 92%, transparent);
+    backdrop-filter: blur(24px);
+    pointer-events: none;
+  }
 
   @supports (animation-timeline: scroll()) {
-    animation: nav-fill linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0 6rem;
+    &::before {
+      animation: nav-fill linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 6rem;
+    }
   }
 }
 
 @keyframes nav-fill {
   from {
-    background-color: transparent;
-    backdrop-filter: blur(0);
+    opacity: 0;
   }
 }
 
@@ -396,6 +446,17 @@
   border: 1px solid --alpha(var(--color-primary) / 12%);
   background: --alpha(var(--color-bg) / 82%);
   backdrop-filter: blur(10px);
+  box-shadow: 0 24px 48px -24px --alpha(var(--color-bg) / 70%);
+}
+
+/*
+ * The same window without the blur, for one that plays recordings: the browser redoes a backdrop
+ * blur whenever something inside it repaints, which a video does every frame. Over the dark page
+ * the 82% fill already hides what is behind, so the look barely changes.
+ */
+@utility glass-still {
+  border: 1px solid --alpha(var(--color-primary) / 12%);
+  background: --alpha(var(--color-bg) / 82%);
   box-shadow: 0 24px 48px -24px --alpha(var(--color-bg) / 70%);
 }
 

@@ -11,16 +11,22 @@ const ignorePatterns = [
   'src/core/__fixtures__/**',
 ]
 
-// Browser code never reaches Node, Bun or private server modules statically.
-const browserRestrictions = [
+// Code that reaches the browser never imports Node, Bun or skill reading.
+const runtimeRestrictions = [
   'node:*',
   'bun',
   'bun:*',
   'fflate',
-  'marked',
-  { group: ['**/server/**', '**/*.server', '**/*.server.*'], importNamePattern: '.*' },
   { group: ['#core'], allowTypeImports: true, message: 'Read skills in a server/ module.' },
   { group: ['#modules/*/**'], message: 'Import another module only through its index.ts.' },
+]
+
+// Only a server function file (*.operations.ts) imports a private server module: the Start
+// compiler drops that import from the browser build, and its import protection fails the
+// build if a private module still reaches the browser (importProtection in vite.config.ts).
+const browserRestrictions = [
+  ...runtimeRestrictions,
+  { group: ['**/server/**', '**/*.server', '**/*.server.*'], importNamePattern: '.*' },
 ]
 
 const coreRestrictions = [
@@ -40,7 +46,12 @@ export default defineConfig({
     reportUnusedDisableDirectives: 'error',
     denyWarnings: true,
     typeAware: true,
+    // TypeScript errors show up beside the lint, so a type-aware rule never reports on an
+    // error type alone. typecheck.ts still checks every profile with tsrs and tsc.
+    typeCheck: true,
   },
+  // Correctness already turns on the basics (no-debugger, use-isnan, jsx-key, the jsx-a11y
+  // ARIA checks...): list a rule below only when it is outside it or needs options.
   categories: {
     correctness: 'error',
   },
@@ -60,31 +71,36 @@ export default defineConfig({
     'no-unneeded-ternary': 'error',
     'typescript/no-deprecated': 'error',
     'typescript/prefer-nullish-coalescing': 'error',
-    'no-debugger': 'error',
-    'no-unreachable': 'error',
-    'no-unused-vars': 'error',
-    'no-dupe-keys': 'error',
     'no-redeclare': 'error',
     'no-useless-return': 'error',
     'no-nested-ternary': 'error',
-    'no-constant-condition': 'error',
-    'no-constant-binary-expression': 'error',
-    'no-loss-of-precision': 'error',
+    'no-lonely-if': 'error',
+    'no-negated-condition': 'error',
+    'no-shadow': 'error',
+    'no-useless-concat': 'error',
+    'no-useless-computed-key': 'error',
     'no-empty': 'error',
     'no-empty-function': 'error',
-    'use-isnan': 'error',
-    'oxc/bad-comparison-sequence': 'error',
-    'oxc/const-comparisons': 'error',
-    'oxc/double-comparisons': 'error',
+    // Functions are arrow constants (see CLAUDE.md).
+    'func-style': ['error', 'expression'],
     'unicorn/explicit-length-check': 'error',
     'typescript/no-non-null-assertion': 'error',
     'typescript/no-explicit-any': 'error',
     'typescript/consistent-type-imports': 'error',
     'typescript/no-misused-promises': 'error',
     'typescript/no-unnecessary-type-assertion': 'error',
-    'typescript/no-redundant-type-constituents': 'error',
-    'typescript/no-duplicate-type-constituents': 'error',
     'typescript/no-unnecessary-type-constraint': 'error',
+    'typescript/no-unnecessary-template-expression': 'error',
+    'typescript/no-unsafe-type-assertion': 'error',
+    'typescript/no-unsafe-enum-comparison': 'error',
+    'typescript/no-import-type-side-effects': 'error',
+    'typescript/consistent-type-exports': 'error',
+    'typescript/prefer-optional-chain': 'error',
+    'typescript/prefer-readonly': 'error',
+    'typescript/require-await': 'error',
+    'typescript/return-await': 'error',
+    'typescript/only-throw-error': 'error',
+    'typescript/switch-exhaustiveness-check': 'error',
     'typescript/no-unnecessary-condition': 'error',
     'typescript/no-unsafe-assignment': 'error',
     'typescript/no-unsafe-call': 'error',
@@ -93,29 +109,18 @@ export default defineConfig({
     'typescript/no-unsafe-argument': 'error',
     'import/no-default-export': 'error',
     'react/rules-of-hooks': 'error',
-    'react/exhaustive-deps': 'error',
-    'react/jsx-key': 'error',
     'react/no-array-index-key': 'error',
-    'react/jsx-no-duplicate-props': 'error',
     'react/no-danger': 'error',
     'react/no-unstable-nested-components': 'error',
     'react/no-deriving-state-in-effects': 'error',
-    'jsx-a11y/alt-text': 'error',
-    'jsx-a11y/anchor-has-content': 'error',
-    'jsx-a11y/aria-props': 'error',
-    'jsx-a11y/aria-proptypes': 'error',
-    'jsx-a11y/aria-role': 'error',
+    'react/jsx-no-useless-fragment': 'error',
     'jsx-a11y/click-events-have-key-events': 'error',
-    'jsx-a11y/html-has-lang': 'error',
     'jsx-a11y/label-has-associated-control': 'error',
     'jsx-a11y/no-static-element-interactions': 'error',
-    'jsx-a11y/no-aria-hidden-on-focusable': 'error',
-    'jsx-a11y/tabindex-no-positive': 'error',
     'import/no-cycle': 'error',
     'import/no-duplicates': 'error',
     'import/newline-after-import': 'error',
     'promise/no-multiple-resolved': 'error',
-    'promise/valid-params': 'error',
     'quality/no-else': 'error',
     'quality/early-return': 'error',
     'quality/require-validator': 'error',
@@ -162,8 +167,13 @@ export default defineConfig({
       ],
       rules: {
         'no-restricted-imports': ['error', { patterns: browserRestrictions }],
-        'quality/server-import': 'error',
         'no-restricted-globals': ['error', 'isNaN', 'isFinite', 'Bun', 'process'],
+      },
+    },
+    {
+      files: ['src/**/*.operations.ts'],
+      rules: {
+        'no-restricted-imports': ['error', { patterns: runtimeRestrictions }],
       },
     },
     {

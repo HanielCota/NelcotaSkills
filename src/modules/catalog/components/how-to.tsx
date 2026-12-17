@@ -74,8 +74,9 @@ const StepList = ({ tabs }: StepListProps) => {
           <span className="flex flex-col pt-1">
             <span className="text-headline text-text">{t(step.title)}</span>
 
-            <span className="mt-1.5 hidden text-body text-text-muted transition-colors group-aria-selected:block group-aria-selected:text-text-soft lg:block">
-              {t(step.body)}
+            {/* Below lg only the chosen step shows its text, opening from zero height instead of jumping. */}
+            <span className="invisible mt-0 grid grid-rows-[0fr] text-body text-text-muted opacity-0 transition-[grid-template-rows,margin-top,opacity,visibility,color] duration-200 ease-out group-aria-selected:visible group-aria-selected:mt-1.5 group-aria-selected:grid-rows-[1fr] group-aria-selected:text-text-soft group-aria-selected:opacity-100 lg:visible lg:mt-1.5 lg:grid-rows-[1fr] lg:opacity-100">
+              <span className="overflow-hidden">{t(step.body)}</span>
             </span>
           </span>
         </button>

@@ -1,10 +1,13 @@
 import { t } from '#shared/i18n'
 import { useReducedMotion } from '#shared/motion'
 
+import { useVideoPlayback } from '../hooks/use-video-playback'
+import type { MediaSize } from '../showcase.types'
 import { AnswerCard } from './answer-card'
 
 type VideoTileProps = {
   src: string
+  size: MediaSize | null
   label: string
   isAfter: boolean
   shouldPlay: boolean
@@ -12,42 +15,42 @@ type VideoTileProps = {
   isReduced: boolean
 }
 
-/** One answer as a recording of the real result being used, without sound. */
-const VideoTile = ({ src, label, isAfter, shouldPlay, isReduced }: VideoTileProps) => {
-  // The element is outside React, so a ref callback keeps it playing or paused with the panel.
-  const follow = (video: HTMLVideoElement | null) => {
-    if (video === null) return
-
-    if (!shouldPlay) {
-      video.pause()
-
-      return
-    }
-
-    video.play().catch(() => video.pause())
-  }
+/**
+ * One answer as a recording of the real result being used, without sound. Its size keeps the box
+ * ready before the file arrives, and only the first frame loads until it plays, so the recordings
+ * do not compete with the top of the page.
+ */
+const VideoTile = ({ src, size, label, isAfter, shouldPlay, isReduced }: VideoTileProps) => {
+  const ref = useVideoPlayback(shouldPlay)
 
   return (
     <AnswerCard isAfter={isAfter}>
       <video
-        ref={follow}
+        ref={ref}
         src={src}
+        width={size?.width}
+        height={size?.height}
         aria-label={label}
         muted
         loop
         playsInline
-        preload="auto"
+        preload="metadata"
         controls={isReduced}
-        className="block w-full rounded-field"
+        className="block w-full rounded-field bg-card"
       />
     </AnswerCard>
   )
 }
 
+type Recording = {
+  src: string
+  size: MediaSize | null
+}
+
 type VideoPairProps = {
   title: string
-  before: string
-  after: string
+  before: Recording
+  after: Recording
   /** Whether the panel is playing; visitors who asked for less motion start it themselves. */
   isPlaying: boolean
 }
@@ -61,7 +64,7 @@ export const VideoPair = ({ title, before, after, isPlaying }: VideoPairProps) =
   return (
     <div className="grid animate-swap gap-2 sm:gap-3 xl:grid-cols-2">
       <VideoTile
-        src={before}
+        {...before}
         label={t('showcase.beforeImage', { title })}
         isAfter={false}
         shouldPlay={shouldPlay}
@@ -69,7 +72,7 @@ export const VideoPair = ({ title, before, after, isPlaying }: VideoPairProps) =
       />
 
       <VideoTile
-        src={after}
+        {...after}
         label={t('showcase.afterImage', { title })}
         isAfter
         shouldPlay={shouldPlay}

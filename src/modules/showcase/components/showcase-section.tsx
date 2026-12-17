@@ -119,7 +119,7 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
 
       <div
         ref={panel.ref}
-        className="overflow-hidden rounded-window glass"
+        className="overflow-hidden rounded-window glass-still"
       >
         <WindowBar />
 

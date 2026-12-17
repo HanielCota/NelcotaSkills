@@ -26,7 +26,7 @@ const languages = {
   html: 'html',
 }
 
-function sourceDocuments() {
+const sourceDocuments = () => {
   return Object.entries(languages).flatMap(([extension, languageId]) =>
     globSync(`src/**/*.${extension}`).map((file) => ({
       uri: pathToFileURL(file).href,
@@ -42,7 +42,7 @@ const sample = {
   text: '<><p className="text-[var(--muted)]" />\n<p className="text-(--muted)" /></>',
 }
 
-function checkSample(suggestions: CanonicalSuggestion[]) {
+const checkSample = (suggestions: CanonicalSuggestion[]) => {
   const expected = sample.text.replace('text-[var(--muted)]', 'text-(--muted)')
 
   if (suggestions.length !== 1 || fixClasses(sample.text, suggestions) !== expected) {
@@ -50,7 +50,7 @@ function checkSample(suggestions: CanonicalSuggestion[]) {
   }
 }
 
-async function inspect(documents: TailwindDocument[]) {
+const inspect = async (documents: TailwindDocument[]) => {
   const inputs = [sample, ...documents]
   const reports = await tailwindDiagnostics(inputs)
   const findings: Finding[] = []
@@ -78,7 +78,7 @@ async function inspect(documents: TailwindDocument[]) {
   return findings
 }
 
-function report(findings: Finding[]) {
+const report = (findings: Finding[]) => {
   for (const { document, suggestions } of findings) {
     const file = relative('.', fileURLToPath(document.uri))
 
@@ -94,7 +94,7 @@ function report(findings: Finding[]) {
   process.exitCode = 1
 }
 
-async function fix(findings: Finding[]) {
+const fix = async (findings: Finding[]) => {
   const changes = findings.map(({ document, suggestions }) => ({
     document,
     text: fixClasses(document.text, suggestions),

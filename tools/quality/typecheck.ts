@@ -26,14 +26,14 @@ export const profileSchema = z.object({
   files: z.array(z.string()).min(1),
 })
 
-function sourceFiles(cwd: string) {
+const sourceFiles = (cwd: string) => {
   const pattern = '*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'
   const files = globSync([pattern, `{src,tools}/**/${pattern}`], { cwd })
 
   return new Set(files.map((file) => resolve(cwd, file)))
 }
 
-async function checkProjects(compiler: 'tsc' | 'tsrs', cwd: string) {
+const checkProjects = async (compiler: 'tsc' | 'tsrs', cwd: string) => {
   const binary = resolve(cwd, 'node_modules/.bin', compiler)
   const missing = sourceFiles(cwd)
   const total = missing.size

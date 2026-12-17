@@ -24,7 +24,7 @@ const types = new Set(['TSInterfaceDeclaration', 'TSTypeAliasDeclaration'])
 const tests = new Set(['it', 'test', 'describe'])
 const setups = new Set(['beforeAll', 'afterAll', 'beforeEach', 'afterEach'])
 
-function callName(node: ESTree.Node | null | undefined) {
+const callName = (node: ESTree.Node | null | undefined) => {
   if (node?.type !== 'CallExpression') {
     return ''
   }
@@ -42,11 +42,11 @@ function callName(node: ESTree.Node | null | undefined) {
   return ''
 }
 
-function declarationOf(statement: ESTree.Statement) {
+const declarationOf = (statement: ESTree.Statement) => {
   return 'declaration' in statement ? (statement.declaration ?? statement) : statement
 }
 
-function suiteKind(name: string) {
+const suiteKind = (name: string) => {
   if (tests.has(name)) {
     return 'test'
   }
@@ -54,7 +54,7 @@ function suiteKind(name: string) {
   return setups.has(name) ? 'setup' : undefined
 }
 
-function kind(statement: ESTree.Statement) {
+const kind = (statement: ESTree.Statement) => {
   const node = declarationOf(statement)
 
   if (types.has(node.type)) {
@@ -72,7 +72,7 @@ function kind(statement: ESTree.Statement) {
   return node.type
 }
 
-function valueKind(value: ESTree.Expression | null | undefined) {
+const valueKind = (value: ESTree.Expression | null | undefined) => {
   if (['ArrowFunctionExpression', 'FunctionExpression'].includes(value?.type ?? '')) {
     return 'FunctionDeclaration'
   }
@@ -94,7 +94,7 @@ function valueKind(value: ESTree.Expression | null | undefined) {
   return 'value'
 }
 
-function needsGap(left: string, right: string) {
+const needsGap = (left: string, right: string) => {
   if (left === 'ImportDeclaration') {
     return false
   }
@@ -114,7 +114,7 @@ function needsGap(left: string, right: string) {
   return right === 'test'
 }
 
-function inspectBody(context: Context, body: ESTree.Statement[]) {
+const inspectBody = (context: Context, body: ESTree.Statement[]) => {
   for (let i = 1; i < body.length; i++) {
     const left = body[i - 1]
     const right = body[i]

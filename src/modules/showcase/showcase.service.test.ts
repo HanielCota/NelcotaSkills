@@ -12,14 +12,18 @@ const view = toShowcaseView(
     slug: 'print',
     title: 'Tela',
     prompt: 'Refaça',
-    before: { kind: 'image', file: 'antes.png' },
+    before: { kind: 'image', file: 'antes.png', size: { width: 2560, height: 1600 } },
     after: { kind: 'markdown', file: 'depois.md', text: 'Pronto' },
   },
   tools,
 )
 
 test('images point at their public path and Markdown is rendered with its source', () => {
-  expect(view.before).toEqual({ kind: 'image', src: '/showcase/writer/print/antes.png' })
+  expect(view.before).toEqual({
+    kind: 'image',
+    src: '/showcase/writer/print/antes.png',
+    size: { width: 2560, height: 1600 },
+  })
   expect(view.after).toEqual({ kind: 'markdown', html: '<p>Pronto</p>', text: 'Pronto' })
 })
 
@@ -45,12 +49,20 @@ test('a .webm side becomes a video at its public path', () => {
       slug: 'gravado',
       title: 'Recolhendo',
       prompt: 'Refaça',
-      before: { kind: 'image', file: 'antes.webm' },
-      after: { kind: 'image', file: 'depois.webm' },
+      before: { kind: 'image', file: 'antes.webm', size: { width: 1280, height: 800 } },
+      after: { kind: 'image', file: 'depois.webm', size: null },
     },
     tools,
   )
 
-  expect(recorded.before).toEqual({ kind: 'video', src: '/showcase/writer/gravado/antes.webm' })
-  expect(recorded.after).toEqual({ kind: 'video', src: '/showcase/writer/gravado/depois.webm' })
+  expect(recorded.before).toEqual({
+    kind: 'video',
+    src: '/showcase/writer/gravado/antes.webm',
+    size: { width: 1280, height: 800 },
+  })
+  expect(recorded.after).toEqual({
+    kind: 'video',
+    src: '/showcase/writer/gravado/depois.webm',
+    size: null,
+  })
 })

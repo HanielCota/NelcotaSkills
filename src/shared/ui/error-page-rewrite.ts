@@ -1,4 +1,5 @@
 import type { LocationRewrite } from '@tanstack/react-router'
+import { createIsomorphicFn } from '@tanstack/react-start'
 
 /** The prerendered error pages, by the id their title gets in `ErrorScreen` and the route that renders them. */
 export const ERROR_PAGES = {
@@ -11,7 +12,7 @@ const findServedErrorPath = () => {
     ({ id }) => document.getElementById(`${id}-title`) !== null,
   )
 
-  if (page === undefined) return null
+  if (page === undefined) return undefined
 
   return page.path
 }
@@ -26,25 +27,26 @@ const swapPath = (url: URL, from: string, to: string) => {
   return swapped
 }
 
-/**
- * nginx answers a failed address with a prerendered error page, but the browser keeps the
- * address. Left alone, the router would render that address again once the page loads and
- * replace the error with it. Reading the failed address as the error route keeps the page the
- * server sent, and the address bar keeps the address the visitor asked for.
- */
-export const createErrorPageRewrite = (): LocationRewrite | null => {
-  if (typeof document === 'undefined') return null
-
+const readServedErrorPage = (): LocationRewrite | undefined => {
   const errorPath = findServedErrorPath()
 
-  if (errorPath === null) return null
+  if (errorPath === undefined) return undefined
 
   const failedPath = window.location.pathname
 
-  if (failedPath === errorPath) return null
+  if (failedPath === errorPath) return undefined
 
   return {
     input: ({ url }) => swapPath(url, failedPath, errorPath),
     output: ({ url }) => swapPath(url, errorPath, failedPath),
   }
 }
+
+/**
+ * nginx answers a failed address with a prerendered error page, but the browser keeps the
+ * address. Left alone, the router would render that address again once the page loads and
+ * replace the error with it. Reading the failed address as the error route keeps the page the
+ * server sent, and the address bar keeps the address the visitor asked for. Only the browser
+ * has a served page to read, so the server build gets no rewrite.
+ */
+export const createErrorPageRewrite = createIsomorphicFn().client(readServedErrorPage)

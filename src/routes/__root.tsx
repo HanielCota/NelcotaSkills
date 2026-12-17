@@ -3,10 +3,11 @@ import type { ReactNode } from 'react'
 
 import { getCatalog, SkillsMenu } from '#modules/catalog'
 import { t } from '#shared/i18n'
-import { buildSiteMeta } from '#shared/seo'
+import { buildDocumentTitle, buildSiteMeta } from '#shared/seo'
 import { SiteFooter, SiteHeader } from '#shared/ui'
 
-import stylesheet from '../styles/global.css?url'
+// Start finds this stylesheet in its build manifest, and HeadContent links it.
+import '../styles/global.css'
 
 type DocumentProps = {
   children: ReactNode
@@ -56,18 +57,17 @@ const Layout = () => {
 
 export const Route = createRootRoute({
   loader: () => getCatalog(),
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { name: 'theme-color', content: '#141416' },
       { name: 'color-scheme', content: 'dark' },
-      { title: t('app.title') },
+      ...buildDocumentTitle(matches),
       { name: 'description', content: t('app.description') },
       ...buildSiteMeta(),
     ],
     links: [
-      { rel: 'stylesheet', href: stylesheet },
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml', sizes: 'any' },
       { rel: 'icon', href: '/favicon.png', type: 'image/png', sizes: '512x512' },
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },

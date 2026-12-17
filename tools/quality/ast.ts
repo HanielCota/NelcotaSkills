@@ -1,6 +1,6 @@
 import type { ESTree } from '@oxlint/plugins'
 
-export function memberName(node: ESTree.Node) {
+export const memberName = (node: ESTree.Node) => {
   if (node.type !== 'MemberExpression') {
     return undefined
   }
@@ -12,7 +12,7 @@ export function memberName(node: ESTree.Node) {
   return node.property.name
 }
 
-export function unwrap(node: ESTree.Node): ESTree.Node {
+export const unwrap = (node: ESTree.Node): ESTree.Node => {
   if (
     node.type === 'TSAsExpression' ||
     node.type === 'TSTypeAssertion' ||
@@ -26,7 +26,7 @@ export function unwrap(node: ESTree.Node): ESTree.Node {
   return node
 }
 
-export function hasValidatorArgument(call: ESTree.CallExpression) {
+export const hasValidatorArgument = (call: ESTree.CallExpression) => {
   const argument = call.arguments[0]
 
   if (argument === undefined) {

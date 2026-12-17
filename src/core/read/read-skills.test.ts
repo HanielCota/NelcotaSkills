@@ -54,8 +54,18 @@ test('a showcase pairs the prompt with Markdown or image sides', async () => {
     },
     {
       slug: 'print',
-      before: { kind: 'image', file: 'antes.png', extension: 'png' },
-      after: { kind: 'image', file: 'depois.PNG', extension: 'png' },
+      before: {
+        kind: 'image',
+        file: 'antes.png',
+        extension: 'png',
+        size: { width: 512, height: 512 },
+      },
+      after: {
+        kind: 'image',
+        file: 'depois.PNG',
+        extension: 'png',
+        size: { width: 512, height: 512 },
+      },
     },
   ])
 })

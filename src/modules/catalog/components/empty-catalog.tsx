@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 import { t } from '#shared/i18n'
-import { GlassWindow, Icon } from '#shared/ui'
+import { GlassWindow, Icon, sectionLink } from '#shared/ui'
 
 const FolderPreview = () => {
   return (
@@ -36,9 +36,7 @@ export const EmptyCatalog = () => {
         <p className="mt-3 text-body text-text-muted">{t('catalog.emptyHint')}</p>
 
         <Link
-          to="/"
-          hash="como-usar"
-          activeOptions={{ includeHash: true }}
+          {...sectionLink('como-usar')}
           className="mt-8 inline-flex w-fit press items-center gap-2 text-label font-medium text-text hover:text-mint"
         >
           {t('catalog.emptyAction')}

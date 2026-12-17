@@ -12,12 +12,12 @@ import {
   type CanonicalSuggestion,
 } from './tailwind-fixes'
 
-function suggestion(
+const suggestion = (
   line: number,
   start: number,
   end: number,
   value: string,
-): CanonicalSuggestion {
+): CanonicalSuggestion => {
   return {
     code: canonicalRule,
     message: 'Use the canonical class.',

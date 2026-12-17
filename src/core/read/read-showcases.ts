@@ -6,6 +6,7 @@ import type { ImageExtension, Showcase, ShowcaseSide } from '../skill/skill.type
 import { showcaseFrontmatterSchema } from '../validate/skill.schema'
 import { validateFrontmatter } from '../validate/validate-frontmatter'
 import { SHOWCASE_FOLDER } from './list-files'
+import { readMediaSize } from './media-size'
 
 const SIDES = { before: 'antes', after: 'depois' } as const
 const IMAGE_EXTENSIONS = new Map<string, ImageExtension>([
@@ -46,7 +47,9 @@ const readSide = async (example: Example, base: string): Promise<Result<Showcase
     return failMany([{ path: `${example.label}/${file}`, message: 'unsupported file type' }])
   }
 
-  return ok({ kind: 'image', file, source, extension: image })
+  const size = readMediaSize(new Uint8Array(await readFile(source)), image)
+
+  return ok({ kind: 'image', file, source, extension: image, size })
 }
 
 const readExample = async (example: Example, slug: string): Promise<Result<Showcase>> => {

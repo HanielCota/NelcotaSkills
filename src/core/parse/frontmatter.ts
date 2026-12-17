@@ -1,4 +1,4 @@
-import { parse } from 'yaml'
+import { bunParsers } from '../runtime/bun-parsers'
 
 export type Frontmatter = {
   data: unknown
@@ -9,7 +9,7 @@ const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n?---(?:\r?\n|$)/
 
 const readYaml = (yaml: string): { data: unknown } | null => {
   try {
-    const data: unknown = parse(yaml)
+    const data = bunParsers().YAML.parse(yaml)
 
     return { data }
   } catch {

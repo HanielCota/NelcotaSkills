@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 import { t, type TranslationKey } from '#shared/i18n'
-import { Icon } from '#shared/ui'
+import { Icon, sectionLink } from '#shared/ui'
 
 import { useCopy } from '../hooks/use-copy'
 import type { Agent } from './install-agents'
@@ -27,9 +27,7 @@ export const DownloadScene = () => {
       </div>
 
       <Link
-        to="/"
-        hash="skills"
-        activeOptions={{ includeHash: true }}
+        {...sectionLink('skills')}
         className="inline-flex h-button w-fit press items-center rounded-button button-primary px-3.5 text-button hover:opacity-90"
       >
         {t('howTo.pickSkill')}

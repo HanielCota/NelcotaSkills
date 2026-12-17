@@ -44,7 +44,7 @@ test('the page shows the instructions, the files and a working download link', a
   expect(screen.getAllByText('email-writer').length).toBeGreaterThan(0)
   expect(download?.getAttribute('href')).toBe('/downloads/email-writer.zip')
   expect(download?.getAttribute('download')).toBe('email-writer.zip')
-  expect(screen.getAllByText('2 arquivos · 1,5 KB').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('2 arquivos · 1,5 kB').length).toBeGreaterThan(0)
   expect(screen.getByText('templates/base.md')).toBeDefined()
 })
 
@@ -78,21 +78,6 @@ test('a long description starts folded and opens on request', async () => {
 
   expect(
     screen.getByRole('button', { name: 'Mostrar menos' }).getAttribute('aria-expanded'),
-  ).toBe('true')
-})
-
-test('the SKILL.md stays closed until asked for, then shows whole', async () => {
-  const user = userEvent.setup()
-
-  await renderPage(SKILL)
-
-  expect(screen.queryByText('Uma pergunta por mensagem.')).toBeNull()
-
-  await user.click(screen.getByRole('button', { name: 'Ler o SKILL.md inteiro' }))
-
-  expect(screen.getByText('Uma pergunta por mensagem.')).toBeDefined()
-  expect(
-    screen.getByRole('button', { name: 'Recolher o SKILL.md' }).getAttribute('aria-expanded'),
   ).toBe('true')
 })
 
@@ -133,4 +118,20 @@ test('common questions show every answer at once, then a last call to download',
       name: 'Gostou do resultado? Leve a skill para o seu assistente.',
     }),
   ).toBeDefined()
+})
+
+test('the SKILL.md is in the page from the start, folded behind a native disclosure', async () => {
+  const user = userEvent.setup()
+
+  await renderPage(SKILL)
+
+  const instructions = screen.getByText('Uma pergunta por mensagem.').closest('details')
+
+  if (instructions === null) throw new Error('the SKILL.md is not inside a details')
+
+  expect(instructions.open).toBe(false)
+
+  await user.click(screen.getByText('Ler o SKILL.md inteiro'))
+
+  expect(instructions.open).toBe(true)
 })

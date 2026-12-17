@@ -1,15 +1,16 @@
-import { Link, useLocation } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import type { MouseEvent, ReactNode } from 'react'
 
 import { t, type TranslationKey } from '#shared/i18n'
 
 import { Logo } from './logo'
 import { NavMenu } from './nav-menu'
+import { type HomeSection, sectionLink } from './section-link'
 import { useActiveSection } from './use-active-section'
 import { usePageWidth } from './use-page-width'
 
 type Section = {
-  id: string
+  id: HomeSection
   label: TranslationKey
 }
 
@@ -28,9 +29,9 @@ const Brand = () => {
   return (
     <Link
       to="/"
-      className="flex shrink-0 items-center gap-2 text-label font-semibold tracking-tight text-text"
+      className="flex shrink-0 items-center gap-2.5 text-body font-semibold tracking-tight text-text"
     >
-      <Logo className="size-5" />
+      <Logo className="size-6" />
 
       {t('app.name')}
     </Link>
@@ -63,20 +64,23 @@ const NavItem = ({ section, active, menu }: NavItemProps) => {
 
   return (
     <li>
-      <a
-        href={`/#${section.id}`}
-        aria-current={isActive ? 'location' : undefined}
-        className="relative flex h-full items-center px-3 text-label text-text-muted transition-colors after:absolute after:inset-x-3 after:-bottom-px after:h-px after:bg-transparent after:transition-colors hover:text-text aria-[current=location]:text-text aria-[current=location]:after:bg-text"
+      <Link
+        {...sectionLink(section.id)}
+        data-active={isActive || undefined}
+        className="relative flex h-full items-center px-3.5 text-body font-normal text-text-muted transition-colors after:absolute after:inset-x-3.5 after:-bottom-px after:h-px after:bg-transparent after:transition-colors hover:text-text data-active:text-text data-active:after:bg-text"
       >
         {t(section.label)}
-      </a>
+      </Link>
     </li>
   )
 }
 
 /** One item per section. The current one is underlined at the foot of the bar. */
 const NavLinks = ({ menu }: MenuSlotProps) => {
-  const { pathname } = useLocation()
+  // The page the router has finished loading: its sections are in the document by then.
+  const pathname = useRouterState({
+    select: (state) => state.resolvedLocation?.pathname ?? state.location.pathname,
+  })
   const active = useActiveSection(SECTION_IDS, pathname)
 
   return (
@@ -93,6 +97,7 @@ const NavLinks = ({ menu }: MenuSlotProps) => {
   )
 }
 
+/** Closes the phone menu; the link itself takes the visitor to the section. */
 const closeMenu = (event: MouseEvent<HTMLElement>) => {
   event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
 }
@@ -105,8 +110,8 @@ const MenuRows = () => {
           key={section.id}
           className={`border-b ${DIVIDER}`}
         >
-          <a
-            href={`/#${section.id}`}
+          <Link
+            {...sectionLink(section.id)}
             onClick={closeMenu}
             className="flex h-18 items-center justify-between text-subtitle text-text"
           >
@@ -115,7 +120,7 @@ const MenuRows = () => {
             <span className="font-mono text-note text-text-muted">
               {String(index + 1).padStart(2, '0')}
             </span>
-          </a>
+          </Link>
         </li>
       ))}
     </ul>
@@ -132,7 +137,7 @@ const PhoneMenu = () => {
       className="fixed inset-0 m-0 size-full max-h-none max-w-none popover-drop border-0 bg-panel p-0 text-text"
     >
       <div className="flex h-full flex-col px-4 pb-6">
-        <div className={`flex h-14 items-stretch border-b ${DIVIDER}`}>
+        <div className={`flex h-16 items-stretch border-b ${DIVIDER}`}>
           <div className="flex grow items-center">
             <Brand />
           </div>
@@ -150,9 +155,7 @@ const PhoneMenu = () => {
         <MenuRows />
 
         <Link
-          to="/"
-          hash="skills"
-          activeOptions={{ includeHash: true }}
+          {...sectionLink('skills')}
           onClick={closeMenu}
           className="mt-auto flex h-11 press items-center justify-center rounded-button button-primary text-button"
         >
@@ -171,10 +174,10 @@ export const SiteHeader = ({ menu }: MenuSlotProps) => {
   const width = usePageWidth()
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40 nav-surface">
+    <header className="nav-surface fixed inset-x-0 top-0 z-40">
       <nav
         aria-label={t('app.primaryNavigation')}
-        className={`relative mx-auto flex h-14 items-stretch gap-3 px-6 ${width}`}
+        className={`relative mx-auto flex h-16 items-stretch gap-3 px-6 [anchor-name:--site-nav] ${width}`}
       >
         <div className="flex items-center pr-3 max-sm:grow">
           <Brand />
@@ -184,9 +187,7 @@ export const SiteHeader = ({ menu }: MenuSlotProps) => {
 
         <div className="ml-auto flex items-center max-sm:hidden">
           <Link
-            to="/"
-            hash="skills"
-            activeOptions={{ includeHash: true }}
+            {...sectionLink('skills')}
             className="inline-flex h-button press items-center rounded-button button-primary px-4 text-button hover:opacity-90"
           >
             {t('app.navAction')}

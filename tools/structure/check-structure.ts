@@ -5,7 +5,7 @@ import { $ } from 'bun'
 
 import { inspectLocations } from './locations'
 
-async function projectFiles(cwd: string) {
+const projectFiles = async (cwd: string) => {
   const listing = await $`git ls-files -z --cached --others --exclude-standard`.cwd(cwd).text()
   const files = new Set<string>()
 
@@ -24,7 +24,7 @@ async function projectFiles(cwd: string) {
   return Array.from(files).sort()
 }
 
-export async function checkStructure(cwd: string) {
+export const checkStructure = async (cwd: string) => {
   const files = await projectFiles(cwd)
   const issues = inspectLocations(files)
 

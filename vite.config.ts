@@ -20,6 +20,11 @@ export default defineConfig({
         failOnError: true,
         filter: ({ path }) => isPage(path),
       },
+      // *.server.* files are kept out of the browser by default; server/ folders are too.
+      importProtection: {
+        behavior: 'error',
+        client: { files: ['**/*.server.*', '**/server/**'] },
+      },
     }),
     react(),
   ],
