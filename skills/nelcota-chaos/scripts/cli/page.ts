@@ -65,7 +65,7 @@ const isPoint = (value: unknown): value is Point => isRecord(value) && typeof va
 
 const isSize = (value: unknown): value is { width: number; height: number } => isRecord(value) && typeof value['width'] === 'number' && typeof value['height'] === 'number'
 
-export const centerScript = (selector: string) => `(() => {
+const centerScript = (selector: string) => `(() => {
   const el = document.querySelector(${JSON.stringify(selector)})
   if (el === null) return null
   el.scrollIntoView({ block: 'center', inline: 'center' })
@@ -126,18 +126,21 @@ const required = async (evaluate: Page['evaluate'], selector: string) => {
   return point
 }
 
-const hover = async (cdp: Cdp, point: Point) => {
-  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
+const hover = async (cdp: Cdp, evaluate: Page['evaluate'], point: Point) => {
+  const at = await toScreen(evaluate, point)
+
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at })
 }
 
 const focus = async (evaluate: Page['evaluate'], selector: string) => {
+  await required(evaluate, selector)
   await evaluate(`document.querySelector(${JSON.stringify(selector)})?.focus()`)
 }
 
 const actWith = (cdp: Cdp, evaluate: Page['evaluate']) => async (step: Step): Promise<void> => {
   if ('click' in step) return clickWith(cdp, evaluate)(await required(evaluate, step.click))
 
-  if ('hover' in step) return hover(cdp, await required(evaluate, step.hover))
+  if ('hover' in step) return hover(cdp, evaluate, await required(evaluate, step.hover))
 
   if ('focus' in step) return focus(evaluate, step.focus)
 
@@ -222,16 +225,16 @@ const freeze = (evaluate: Page['evaluate']) =>
     const style = document.createElement('style')
     style.id = '${FREEZE_ID}'
     style.textContent = ${JSON.stringify(FREEZE_CSS)}
-    document.head.append(style)
+    ;(document.head ?? document.documentElement).append(style)
   })()`)
 
 const screenshotWith = (cdp: Cdp, evaluate: Page['evaluate']) => async (path: string, maxHeight: number) => {
-  const size = await evaluate('({ width: Math.max(document.documentElement.scrollWidth, innerWidth), height: document.documentElement.scrollHeight })')
+  const size = await evaluate('({ width: Math.max(document.documentElement.scrollWidth, innerWidth, 1), height: Math.max(document.documentElement.scrollHeight, innerHeight, 1) })')
 
   if (!isSize(size)) throw new Error('could not read the page size')
 
 
-  const clip = { x: 0, y: 0, width: size.width, height: Math.min(size.height, maxHeight), scale: 1 }
+  const clip = { x: 0, y: 0, width: size.width, height: Math.min(size.height, Math.max(maxHeight, 1)), scale: 1 }
   const response = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip })
   const data = isRecord(response) ? response['data'] : undefined
 
@@ -297,8 +300,11 @@ export const openPage = async (cdp: Cdp): Promise<Page> => {
     evaluate,
     navigate: navigateWith(cdp, evaluate, requests),
     setViewport: async (width, height) => {
-      await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: width < PHONE_WIDTH })
-      await cdp.send('Emulation.setTouchEmulationEnabled', width < TOUCH_WIDTH ? { enabled: true, maxTouchPoints: 5 } : { enabled: false })
+      const nextWidth = Math.ceil(width)
+      const nextHeight = Math.ceil(height)
+
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: nextWidth, height: nextHeight, deviceScaleFactor: 2, mobile: nextWidth < PHONE_WIDTH })
+      await cdp.send('Emulation.setTouchEmulationEnabled', nextWidth < TOUCH_WIDTH ? { enabled: true, maxTouchPoints: 5 } : { enabled: false })
     },
     setCold: async (isCold) => {
       if (cache.isCold !== isCold) await cdp.send('Network.setCacheDisabled', { cacheDisabled: isCold })

@@ -85,13 +85,39 @@ export const containsComposed = (outer: Element, inner: Node) => {
   return false
 }
 
-export const ignoreSelector = (ignore: readonly string[]) => [`#${OVERLAY_ID}`, '[data-chaos-ignore]', ...ignore].join(', ')
+export const matchesSafe = (el: Element, selector: string) => {
+  try {
+    return el.matches(selector)
+  } catch {
+    return false
+  }
+}
+
+export const closestSafe = (el: Element, selector: string) => {
+  try {
+    return el.closest(selector)
+  } catch {
+    return null
+  }
+}
+
+const isValidSelector = (selector: string) => {
+  try {
+    document.createElement('div').matches(selector)
+
+    return true
+  } catch {
+    return false
+  }
+}
+
+export const ignoreSelector = (ignore: readonly string[]) => [`#${OVERLAY_ID}`, '[data-chaos-ignore]', ...ignore.filter(isValidSelector)].join(', ')
 
 const isPainted = (style: CSSStyleDeclaration) => style.visibility === 'visible' && Number(style.opacity) > 0
 
 type Visit = { el: Element; painted: boolean }
 
-const shouldSkip = (el: Element, ignore: string) => SKIPPED_TAGS.has(el.localName) || el.matches(ignore)
+const shouldSkip = (el: Element, ignore: string) => SKIPPED_TAGS.has(el.localName) || matchesSafe(el, ignore)
 
 const isRendered = (style: CSSStyleDeclaration) => style.display !== 'none' && style.contentVisibility !== 'hidden'
 
@@ -156,14 +182,27 @@ export const styleOf = (model: PageModel, el: Element) => model.styles.get(el) ?
 
 export const isPositioned = (style: CSSStyleDeclaration) => style.position === 'absolute' || style.position === 'fixed' || style.position === 'sticky'
 
-// Screen-reader-only text (1px boxes, clip or clip-path) is hidden on purpose.
-export const isVisuallyHidden = (el: Element, style: CSSStyleDeclaration) => {
+const isClippedTiny = (el: Element, style: CSSStyleDeclaration) => {
+  if (style.display === 'inline' || style.display === 'contents') return false
+
+  if (style.overflowX === 'visible' && style.overflowY === 'visible') return false
+
+
   const rect = el.getBoundingClientRect()
 
-  if (rect.width <= 2 || rect.height <= 2) return true
+  return rect.width <= 2 || rect.height <= 2
+}
 
+const isBoxHidden = (el: Element, style: CSSStyleDeclaration) =>
+  isClippedTiny(el, style) || /inset\(50%|^inset\(.*100%/.test(style.clipPath) || style.getPropertyValue('clip').startsWith('rect(0')
 
-  return /inset\(50%|^inset\(.*100%/.test(style.clipPath) || style.getPropertyValue('clip').startsWith('rect(0')
+// Screen-reader-only text (1px clipping boxes, clip or clip-path) is hidden on purpose, on the element or an ancestor.
+export const isVisuallyHidden = (model: PageModel, el: Element) => {
+  for (let current: Element | null = el; current !== null && current !== document.body && current !== document.documentElement; current = composedParent(current)) {
+    if (isBoxHidden(current, styleOf(model, current))) return true
+  }
+
+  return false
 }
 
 export const textOf = (el: Element) => el.textContent.replace(/\s+/g, ' ').trim()

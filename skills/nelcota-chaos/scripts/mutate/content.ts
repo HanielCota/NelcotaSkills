@@ -1,7 +1,7 @@
 // Content chaos in the live DOM: hostile strings in data positions and pseudo-localized labels. Each change is
 // remembered and undone by undoAll(), which puts the page back: the CLI runs the next scenario on it, no reload.
 
-import { readPage } from '../probe/walk.ts'
+import { readPage, visibleMatching, type PageModel } from '../probe/walk.ts'
 import { classifyText, hostileFor, pseudoExpand } from './hostile.ts'
 import { createRandom, seedFor } from './random.ts'
 import { remember } from './undo.ts'
@@ -10,7 +10,9 @@ const NAME_POSITION = 'td, dd, li, [class*="name"], [class*="user"], [class*="au
 const NOT_CONTENT = 'input, textarea, select, option, code, pre, kbd, samp, [contenteditable="true"]'
 const MAX_LABEL = 80
 
-const editableTexts = (ignore: readonly string[]) => readPage(ignore).texts.filter((node) => node.parentElement?.closest(NOT_CONTENT) === null)
+const editableTextsOf = (model: PageModel) => model.texts.filter((node) => node.parentElement?.closest(NOT_CONTENT) === null)
+
+const editableTexts = (ignore: readonly string[]) => editableTextsOf(readPage(ignore))
 
 const replaceText = (node: Text, value: string) => {
   const original = node.data
@@ -59,18 +61,19 @@ const expandAttribute = (el: Element, name: string, random: () => number) => {
 // Labels, tabs, buttons, menus and headings grow about 40%, as a translation from English would.
 export const mutateI18n = (seed: number, ignore: readonly string[]) => {
   const random = createRandom(seedFor(seed, 'i18n'))
+  const model = readPage(ignore)
   let changed = 0
 
-  for (const node of editableTexts(ignore)) {
+  for (const node of editableTextsOf(model)) {
     if (!isLabel(node.data)) continue
 
     replaceText(node, pseudoExpand(node.data, random))
     changed += 1
   }
 
-  for (const el of document.querySelectorAll('input[type="submit"], input[type="button"]')) changed += expandAttribute(el, 'value', random)
+  for (const el of visibleMatching(model, 'input[type="submit"], input[type="button"]')) changed += expandAttribute(el, 'value', random)
 
-  for (const el of document.querySelectorAll('[placeholder]')) changed += expandAttribute(el, 'placeholder', random)
+  for (const el of visibleMatching(model, '[placeholder]')) changed += expandAttribute(el, 'placeholder', random)
 
 
   return changed

@@ -2,15 +2,16 @@
 // every value is now, how many rows have it, and the five knobs that keep its current look.
 
 import { withPage, type Session } from './measure-browser.ts'
+import { isRecord } from './measure-cdp.ts'
 
 export type MapRow = {
   height: number
   start: number
   radius: number
   iconSize: number | null
-  iconCentre: number | null
+  iconCenter: number | null
   labelStart: number | null
-  countCentre: number | null
+  countCenter: number | null
   top: number
   bottom: number
   group: number
@@ -27,6 +28,34 @@ export type Knobs = { row: number; pad: number; icon: number; gap: number; radiu
 const RAIL = 100
 
 const short = (value: number) => String(Math.round(value * 10) / 10)
+
+const nullableNum = (value: unknown) => (typeof value === 'number' ? value : null)
+
+const isMapRow = (value: unknown): value is MapRow =>
+  isRecord(value) &&
+  typeof value['height'] === 'number' &&
+  typeof value['start'] === 'number' &&
+  typeof value['radius'] === 'number' &&
+  typeof value['top'] === 'number' &&
+  typeof value['bottom'] === 'number' &&
+  typeof value['group'] === 'number'
+
+const toMapColumn = (value: unknown): MapColumn | null => {
+  if (!isRecord(value) || typeof value['name'] !== 'string' || typeof value['width'] !== 'number') return null
+
+  const rows = Array.isArray(value['rows']) ? value['rows'].filter(isMapRow) : []
+
+  return { name: value['name'], width: value['width'], rtl: value['rtl'] === true, header: nullableNum(value['header']), rows }
+}
+
+const toMapResult = (raw: unknown): MapResult => {
+  if (!isRecord(raw)) return { rootFont: 16, topbar: null, columns: [] }
+
+  const list = Array.isArray(raw['columns']) ? raw['columns'] : []
+  const columns = list.map(toMapColumn).filter((col): col is MapColumn => col !== null)
+
+  return { rootFont: typeof raw['rootFont'] === 'number' ? raw['rootFont'] : 16, topbar: nullableNum(raw['topbar']), columns }
+}
 
 // Each value with how often it appears, most common first, then smallest first.
 export const tally = (values: number[]) => {
@@ -49,7 +78,7 @@ export const toRem = (px: number, rootFont: number) => `${Number((px / rootFont)
 const present = (values: (number | null)[]) => values.filter((value): value is number => value !== null)
 
 // The space between rows that share a parent, top to bottom.
-const gapsInGroups = (rows: MapRow[]) => {
+export const gapsInGroups = (rows: MapRow[]) => {
   const sorted = rows.toSorted((a, b) => a.top - b.top)
 
   return sorted.flatMap((row, index) => {
@@ -66,8 +95,8 @@ export const snap = (value: number, step: number) => Math.max(step, Math.round(v
 
 // The knobs a column was aiming at: the most common value of each, read on the rows with an icon.
 export const readKnobs = (column: MapColumn): Knobs | null => {
-  const withIcon = column.rows.filter((row) => row.iconSize !== null && row.iconCentre !== null)
-  const gaps = withIcon.flatMap((row) => (row.labelStart === null ? [] : [row.labelStart - (row.iconCentre ?? 0) - (row.iconSize ?? 0) / 2]))
+  const withIcon = column.rows.filter((row) => row.iconSize !== null && row.iconCenter !== null)
+  const gaps = withIcon.flatMap((row) => (row.labelStart === null ? [] : [row.labelStart - (row.iconCenter ?? 0) - (row.iconSize ?? 0) / 2]))
   const row = mostCommon(withIcon.map((item) => item.height))
   const pad = mostCommon(column.rows.map((item) => item.start))
   const icon = mostCommon(present(withIcon.map((item) => item.iconSize)))
@@ -76,7 +105,7 @@ export const readKnobs = (column: MapColumn): Knobs | null => {
 
   const radius = mostCommon(column.rows.map((item) => item.radius)) ?? 0
 
-  return { row: snap(row, 2), pad: snap(pad, 1), icon: snap(icon, 2), gap: snap(mostCommon(gaps) ?? 8, 1), radius: Math.round(radius) }
+  return { row: snap(row, 2), pad: Math.max(0, Math.round(pad)), icon: snap(icon, 2), gap: snap(mostCommon(gaps) ?? 8, 1), radius: Math.round(radius) }
 }
 
 const formatTally = (values: number[]) => {
@@ -96,7 +125,7 @@ const singleLine = (label: string, value: number | null, note: string) => (value
 const knobLines = (column: MapColumn, knobs: Knobs, rootFont: number) => {
   const rows = column.rows
   const icons = present(rows.map((row) => row.iconSize))
-  const gaps = rows.flatMap((row) => (row.labelStart === null || row.iconCentre === null || row.iconSize === null ? [] : [row.labelStart - row.iconCentre - row.iconSize / 2]))
+  const gaps = rows.flatMap((row) => (row.labelStart === null || row.iconCenter === null || row.iconSize === null ? [] : [row.labelStart - row.iconCenter - row.iconSize / 2]))
 
   return [
     line('row height', rows.map((row) => row.height), `→ --sb-row: ${toRem(knobs.row, rootFont)}`),
@@ -114,9 +143,9 @@ const fixLines = (column: MapColumn, knobs: Knobs, topbar: number | null) => {
   const rows = column.rows
 
   return [
-    line('icon centre', present(rows.map((row) => row.iconCentre)), `one spine would be ${short(spine)}`),
+    line('icon center', present(rows.map((row) => row.iconCenter)), `one spine would be ${short(spine)}`),
     line('label start', present(rows.map((row) => row.labelStart)), `one label edge would be ${short(spine + knobs.icon / 2 + knobs.gap)}`),
-    ...optionalLine('count centre', present(rows.map((row) => row.countCentre)), `from the end edge; one column would be ${short(spine)}`),
+    ...optionalLine('count center', present(rows.map((row) => row.countCenter)), `from the end edge; one column would be ${short(spine)}`),
     line('gap in a group', gapsInGroups(rows), 'rows should touch (0)'),
     ...singleLine('header', column.header, `the band would be ${short(band)}`),
     ...singleLine('main top bar', topbar, `the band would be ${short(band)}`),
@@ -151,13 +180,10 @@ export const formatMap = (result: MapResult) => {
 
 export const runMap = async (session: Session) => {
   const { columns, hasOwnColumns } = session.options
-  const result = await withPage(session, { row: null, settings: {} }, (page) =>
-    page.evaluate(
-      (selector) => globalThis.mapSidebar(selector),
-      hasOwnColumns ? columns.join(', ') : null,
-    ),
+  const raw = await withPage(session, { row: null, settings: {} }, (page) =>
+    page.evaluate((selector) => globalThis.mapSidebar(selector), hasOwnColumns ? columns.join(', ') : null),
   )
-  const { lines, found } = formatMap(result)
+  const { lines, found } = formatMap(toMapResult(raw))
 
   return { lines, problems: [], code: found ? 0 : 2 }
 }

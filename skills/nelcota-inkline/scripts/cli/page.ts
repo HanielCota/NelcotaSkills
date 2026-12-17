@@ -53,9 +53,19 @@ const isPoint = (value: unknown): value is { x: number; y: number } => isRecord(
 
 const isSize = (value: unknown): value is { width: number; height: number } => isRecord(value) && typeof value['width'] === 'number' && typeof value['height'] === 'number'
 
+// The first match that is on screen: a selector list can name the desktop and the phone control at once
+// ("nav .skills, nav .menu-button"), and each breakpoint clicks the one it shows. A match hidden by
+// display, visibility or zero size is skipped rather than clicked at the corner of the page.
 const centerOf = (selector: string) => `(() => {
-  const el = document.querySelector(${JSON.stringify(selector)})
-  if (el === null) return null
+  const isShown = (el) => {
+    const style = getComputedStyle(el)
+    const rect = el.getBoundingClientRect()
+    return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && el.checkVisibility()
+  }
+  const all = [...document.querySelectorAll(${JSON.stringify(selector)})]
+  if (all.length === 0) return 'none'
+  const el = all.find(isShown)
+  if (el === undefined) return 'hidden'
   el.scrollIntoView({ block: 'center', inline: 'center' })
   const rect = el.getBoundingClientRect()
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
@@ -63,6 +73,8 @@ const centerOf = (selector: string) => `(() => {
 
 const pointAt = async (evaluate: Page['evaluate'], selector: string) => {
   const point = await evaluate(centerOf(selector))
+
+  if (point === 'hidden') throw new Error(`every element that matches ${selector} is hidden at this breakpoint`)
 
   if (!isPoint(point)) throw new Error(`no element matches ${selector}`)
 
@@ -94,7 +106,23 @@ const waitFor = async (evaluate: Page['evaluate'], selector: string) => {
   throw new Error(`waitFor: ${selector} did not appear in ${String(WAIT_FOR_TIMEOUT)} ms`)
 }
 
+// The sessions whose page is emulated as a touch phone. There Chrome turns mouse input into touches and never
+// answers a mouse event, so a click is a tap and a hover does nothing, as on a real phone.
+const touchSessions = new WeakSet<Cdp>()
+
+const tap = async (cdp: Cdp, point: { x: number; y: number }) => {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+}
+
 const mouse = async (cdp: Cdp, point: { x: number; y: number }, isClick: boolean) => {
+  if (touchSessions.has(cdp)) {
+    if (isClick) await tap(cdp, point)
+
+    return
+  }
+
+
   await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
 
   if (!isClick) return
@@ -104,7 +132,63 @@ const mouse = async (cdp: Cdp, point: { x: number; y: number }, isClick: boolean
 }
 
 const focus = async (evaluate: Page['evaluate'], selector: string) => {
-  await evaluate(`document.querySelector(${JSON.stringify(selector)})?.focus()`)
+  const found = await evaluate(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)})
+    if (el === null) return false
+    el.focus()
+    return true
+  })()`)
+
+  if (found !== true) throw new Error(`no element matches ${selector}`)
+}
+
+type KeySpec = { key: string; code: string; windowsVirtualKeyCode: number; text?: string }
+
+const NAMED_KEYS: Record<string, KeySpec> = {
+  Escape: { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 },
+  Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' },
+  Tab: { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 },
+  Space: { key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' },
+  ' ': { key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' },
+  Backspace: { key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 },
+  Delete: { key: 'Delete', code: 'Delete', windowsVirtualKeyCode: 46 },
+  Home: { key: 'Home', code: 'Home', windowsVirtualKeyCode: 36 },
+  End: { key: 'End', code: 'End', windowsVirtualKeyCode: 35 },
+  PageUp: { key: 'PageUp', code: 'PageUp', windowsVirtualKeyCode: 33 },
+  PageDown: { key: 'PageDown', code: 'PageDown', windowsVirtualKeyCode: 34 },
+  ArrowUp: { key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 },
+  ArrowDown: { key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 },
+  ArrowLeft: { key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 },
+  ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 },
+}
+
+const charCodeOf = (char: string) => {
+  const upper = char.toUpperCase()
+
+  if (/^[A-Z]$/.test(upper)) return `Key${upper}`
+
+  if (/^\d$/.test(char)) return `Digit${char}`
+
+
+  return ''
+}
+
+export const keySpecOf = (name: string): KeySpec => {
+  const known = NAMED_KEYS[name]
+
+  if (known !== undefined) return known
+
+  if (name.length === 1) return { key: name, code: charCodeOf(name), windowsVirtualKeyCode: name.toUpperCase().charCodeAt(0), text: name }
+
+
+  return { key: name, code: name, windowsVirtualKeyCode: 0 }
+}
+
+const press = async (cdp: Cdp, name: string) => {
+  const spec = keySpecOf(name)
+
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...spec })
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: spec.key, code: spec.code, windowsVirtualKeyCode: spec.windowsVirtualKeyCode })
 }
 
 const actWith = (cdp: Cdp, evaluate: Page['evaluate']) => async (step: Step): Promise<void> => {
@@ -119,8 +203,7 @@ const actWith = (cdp: Cdp, evaluate: Page['evaluate']) => async (step: Step): Pr
   if ('waitFor' in step) return waitFor(evaluate, step.waitFor)
 
 
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: step.press })
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: step.press })
+  return press(cdp, step.press)
 }
 
 // Fonts loaded, then the finite animations still running on the document timeline finished (capped: one may stall),
@@ -244,6 +327,10 @@ const acceptDialogs = (cdp: Cdp) =>
 const PHONE_WIDTH = 600
 
 const emulateTouch = async (cdp: Cdp, isPhone: boolean) => {
+  if (isPhone) touchSessions.add(cdp)
+
+  if (!isPhone) touchSessions.delete(cdp)
+
   await cdp.send('Emulation.setTouchEmulationEnabled', isPhone ? { enabled: true, maxTouchPoints: 5 } : { enabled: false })
   await cdp.send('Emulation.setEmitTouchEventsForMouse', { enabled: isPhone, configuration: 'mobile' })
 }

@@ -2,7 +2,7 @@
 
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer, type ServerResponse, type Server } from 'node:http'
-import { extname, join, normalize, relative, resolve, sep } from 'node:path'
+import { extname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path'
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -23,10 +23,10 @@ const TYPES: Record<string, string> = {
 
 export type Served = { url: string; close: () => Promise<void> }
 
-// A malformed escape (/img/100%.png) is a bad request, not a crash of the server.
-const decodePath = (pathname: string) => {
+// A malformed URL or escape (/img/100%.png) is a bad request, not a crash of the server.
+const parsePathname = (rawUrl: string | undefined) => {
   try {
-    return decodeURIComponent(pathname)
+    return decodeURIComponent(new URL(rawUrl ?? '/', 'http://localhost').pathname)
   } catch {
     return null
   }
@@ -36,7 +36,7 @@ const fileFor = (root: string, decoded: string) => {
   const target = normalize(join(root, decoded))
   const inside = relative(root, target)
 
-  if (inside.startsWith('..') || inside.includes(`..${sep}`)) return null
+  if (inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside)) return null
 
 
   const file = existsSync(target) && statSync(target).isDirectory() ? join(target, 'index.html') : target
@@ -47,6 +47,19 @@ const fileFor = (root: string, decoded: string) => {
 const answerText = (response: ServerResponse, status: number, text: string) => {
   response.writeHead(status, { 'content-type': 'text/plain; charset=utf-8' })
   response.end(text)
+}
+
+const sendFile = (response: ServerResponse, file: string) => {
+  response.writeHead(200, { 'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-store' })
+
+  const stream = createReadStream(file)
+
+  stream.on('error', () => {
+    if (!response.headersSent) answerText(response, 500, 'read error')
+
+    response.destroy()
+  })
+  stream.pipe(response)
 }
 
 const listen = (server: Server) =>
@@ -66,20 +79,23 @@ export const serveLocal = async (path: string): Promise<Served> => {
   const root = isDirectory ? absolute : resolve(absolute, '..')
   const entry = isDirectory ? '' : relative(root, absolute).split(sep).join('/')
   const server = createServer((request, response) => {
-    const decoded = decodePath(new URL(request.url ?? '/', 'http://localhost').pathname)
+    const decoded = parsePathname(request.url)
     const file = decoded === null ? null : fileFor(root, decoded)
 
     if (decoded === null) return answerText(response, 400, 'bad request')
 
     if (file === null) return answerText(response, 404, 'not found')
 
-    response.writeHead(200, { 'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-store' })
-    createReadStream(file).pipe(response)
+    sendFile(response, file)
   })
   const port = await listen(server)
 
   return {
     url: `http://127.0.0.1:${String(port)}/${entry}`,
-    close: () => new Promise((done) => server.close(() => done())),
+    close: () =>
+      new Promise((done) => {
+        server.close(() => done())
+        server.closeAllConnections()
+      }),
   }
 }

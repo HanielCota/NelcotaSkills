@@ -30,7 +30,7 @@ pass silently.
 | `overlays` | popup triggers to open first, before the ones found on their own |
 | `ignore` | selectors to leave out of every check (third-party widgets, canvases) |
 | `seed` | seed for the generated content |
-| `failOn` | `critical`, `major` or `warning`: exit 1 at that level or worse |
+| `failOn` | `critical`, `major`, `warning` or `none`: exit 1 at that level or worse |
 
 ## When to write one
 

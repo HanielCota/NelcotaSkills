@@ -6,9 +6,9 @@ const STATE_CLASS = /^(?:is-|has-)|active|current|selected|open|focus|hover|disa
 // Utility classes with a variant prefix (hover:, md:) or arbitrary values add noise to a selector.
 const isReadableClass = (name: string) => !name.includes(':') && !name.includes('[') && name.length < 40
 
-export const classesOf = (el: Element) => (el.getAttribute('class') ?? '').split(/\s+/).filter((name) => name !== '' && isReadableClass(name))
+const classesOf = (el: Element) => (el.getAttribute('class') ?? '').split(/\s+/).filter((name) => name !== '' && isReadableClass(name))
 
-export const stableClasses = (el: Element) => classesOf(el).filter((name) => !STATE_CLASS.test(name))
+const stableClasses = (el: Element) => classesOf(el).filter((name) => !STATE_CLASS.test(name))
 
 export const signature = (el: Element) => [el.localName, ...stableClasses(el).slice(0, 3)].join('.')
 

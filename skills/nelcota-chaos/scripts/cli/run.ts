@@ -7,13 +7,13 @@
 import { mkdirSync } from 'node:fs'
 import { isAbsolute, join, relative } from 'node:path'
 
-import type { ProbeOptions, ProbeResult, RawGroup, Snapshot } from '../probe/types.ts'
+import type { DrawOptions, ExtraMark, ProbeOptions, ProbeResult, RawGroup, Snapshot } from '../probe/types.ts'
 import { prepare, reopenPopup } from './actions.ts'
 import type { NetCounts } from './network.ts'
 import { sleep, TOUCH_WIDTH } from './page.ts'
 import { recordOf, viewportName, type Plan, type Viewport } from './plan.ts'
 import { buildReport, createRegistry } from './merge.ts'
-import type { Report, RunResult } from './report.ts'
+import { sumOf, type Report, type RunResult } from './report.ts'
 import { fail, firstLine, isRecord, ok, type Result } from './result.ts'
 import { enrichCauses } from './rules.ts'
 import { runtimeGroups } from './runtime.ts'
@@ -75,13 +75,13 @@ const measure = async (session: Session, plan: Plan, context: Context) => {
 
   await enrichCauses(session.cdp, result.groups, { sheets: session.sheets, cache: session.rules, scope: `${context.place}|${context.scenario.net}` })
 
-  return { groups: result.groups, snapshot: isSnapshot(result.snapshot) ? result.snapshot : null }
+  return { groups: result.groups, snapshot: isSnapshot(result.snapshot) ? result.snapshot : null, capped: result.capped === true }
 }
 
-const shoot = async (session: Session, plan: Plan, context: Context, labels: Record<string, string>) => {
+const shoot = async (session: Session, plan: Plan, context: Context, overlay: { labels: Record<string, string>; options: DrawOptions }) => {
   const file = join(plan.out, `${context.name.replace(/[^\w@.-]+/g, '-')}.png`)
 
-  await session.page.evaluate(`globalThis.__chaos.draw(${JSON.stringify(labels)}, ${JSON.stringify(`nelcota-chaos · ${context.name}`)})`)
+  await session.page.evaluate(`globalThis.__chaos.draw(${JSON.stringify(overlay.labels)}, ${JSON.stringify(`nelcota-chaos · ${context.name}`)}, ${JSON.stringify(overlay.options)})`)
   await session.page.screenshot(file, MAX_SHOT_SCREENS * context.viewport.height)
   await session.page.evaluate('globalThis.__chaos.clear()')
 
@@ -114,6 +114,7 @@ const result = (context: Context, fields: Partial<RunResult>): RunResult => ({
   place: context.place,
   groups: [],
   shot: null,
+  capped: false,
   error: null,
   skipped: null,
   snapshot: null,
@@ -152,11 +153,16 @@ const leavesClean = async (session: Session, scenario: Scenario) => {
   return (await session.page.evaluate('globalThis.__chaos.undo()')) === true
 }
 
-const shootRun = async (session: Session, plan: Plan, context: Context, marks: { labels: Record<string, string>; reopen: number | null }) => {
+type ShotMarks = { labels: Record<string, string>; reopen: number | null; options: DrawOptions }
+
+const shootRun = async (session: Session, plan: Plan, context: Context, marks: ShotMarks) => {
   if (marks.reopen !== null) await reopenPopup(session, marks.reopen)
 
-  return shoot(session, plan, context, marks.labels)
+  return shoot(session, plan, context, { labels: marks.labels, options: marks.options })
 }
+
+const extraMarksOf = (groups: readonly RawGroup[]): ExtraMark[] =>
+  groups.map((group) => ({ key: group.key, sev: group.sev, selector: group.cause.el }))
 
 const measureRun = async (session: Session, plan: Plan, context: Context, runtime: { registry: Registry; loadEntries: readonly RuntimeEntry[] }): Promise<RunResult> => {
   const prepared = await prepare(session, plan, context.scenario, context.url)
@@ -169,9 +175,10 @@ const measureRun = async (session: Session, plan: Plan, context: Context, runtim
   const entries = [...runtime.loadEntries, ...session.runtime.entries()]
   const groups: RawGroup[] = [...measured.groups, ...prepared.extra, ...runtimeGroups(entries, FAILING.has(context.scenario.net))]
   const labels = runtime.registry.assign(groups)
-  const shot = plan.shots && (groups.length > 0 || plan.shotRuns.includes(context.name)) ? await shootRun(session, plan, context, { labels, reopen: prepared.reopen }) : null
+  const options: DrawOptions = { counts: sumOf(groups), extra: extraMarksOf(prepared.extra) }
+  const shot = plan.shots && (groups.length > 0 || plan.shotRuns.includes(context.name)) ? await shootRun(session, plan, context, { labels, reopen: prepared.reopen, options }) : null
 
-  return result(context, { groups, shot, snapshot: measured.snapshot })
+  return result(context, { groups, shot, capped: measured.capped, snapshot: measured.snapshot })
 }
 
 const runOne = async (session: Session, plan: Plan, context: Context, state: { registry: Registry; place: PlaceState }): Promise<RunResult> => {
@@ -237,5 +244,7 @@ export const runAudit = async (plan: Plan): Promise<Result<Report>> => {
     await session.value.close()
   }
 
-  return ok(buildReport(results, registry.ids, recordOf(plan, plan.target ?? session.value.target), plan.local === null ? session.value.target : displayPath(plan.local)))
+  const shownTarget = plan.local === null ? (plan.target ?? session.value.target) : displayPath(plan.local)
+
+  return ok(buildReport(results, registry.ids, recordOf(plan, shownTarget), shownTarget))
 }

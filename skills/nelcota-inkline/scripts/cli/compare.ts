@@ -1,6 +1,6 @@
 // Before and after: the metric diff per run, new clusters (regressions), and side-by-side screenshots.
 
-import { existsSync, readFileSync } from 'node:fs'
+import { closeSync, existsSync, openSync, readFileSync, readSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -39,11 +39,13 @@ const addedSince = (previous: Report['runs'][number] | undefined, clusters: Clus
   return clusters.filter((cluster) => cluster.sev !== 'optical' && !known.has(identity(cluster)))
 }
 
-// A run that failed on either side measured nothing: its zero counts must never read as a fix.
+// A run that failed or is absent on either side measured nothing: its zero counts must never read as a fix.
 const errorOf = (previous: Report['runs'][number] | undefined, run: Report['runs'][number]) => {
   if (run.error !== undefined) return `after: ${run.error}`
 
-  if (previous?.error !== undefined) return `before: ${previous.error}`
+  if (previous === undefined) return 'not in the before report'
+
+  if (previous.error !== undefined) return `before: ${previous.error}`
 
 
   return null
@@ -91,19 +93,30 @@ export const hasFailedRun = (diffs: Diff[]) => diffs.some((diff) => diff.error !
 // More misses than before, or a new miss anywhere, is a regression even when the total went down.
 export const hasRegression = (diffs: Diff[]) => diffs.some((diff) => (diff.before !== null && diff.after.miss > diff.before.miss) || diff.added.some((cluster) => cluster.sev === 'miss'))
 
-// A PNG keeps its size in the IHDR chunk, right after the 8-byte signature.
-const pngSize = (file: string) => {
-  const header = readFileSync(file).subarray(16, 24)
+type ImageSize = { width: number; height: number }
 
-  return { width: header.readUInt32BE(0), height: header.readUInt32BE(4) }
+// A PNG keeps its size in the IHDR chunk (bytes 16..24), right after the 8-byte signature.
+const pngSize = (file: string): ImageSize => {
+  const fd = openSync(file, 'r')
+  const header = Buffer.alloc(24)
+
+  try {
+    readSync(fd, header, 0, 24, 0)
+  } finally {
+    closeSync(fd)
+  }
+
+  return { width: header.readUInt32BE(16), height: header.readUInt32BE(20) }
 }
 
-const sideBySide = (before: string, after: string, labels: [string, string]) => {
-  const figure = (file: string, label: string) =>
-    `<figure style="margin:0"><figcaption style="margin:0 0 12px">${label}</figcaption><img src="${pathToFileURL(file).href}" style="display:block;width:${String(pngSize(file).width / 2)}px;border-radius:8px"></figure>`
+type Side = { file: string; width: number; label: string }
+
+const sideBySide = (before: Side, after: Side) => {
+  const figure = (side: Side) =>
+    `<figure style="margin:0"><figcaption style="margin:0 0 12px">${side.label}</figcaption><img src="${pathToFileURL(side.file).href}" style="display:block;width:${String(side.width / 2)}px;border-radius:8px"></figure>`
 
   return `document.body.style.cssText = 'margin:0;background:#0e0e10;color:#ededf2;font:600 16px system-ui,sans-serif';
-document.body.innerHTML = ${JSON.stringify(`<div style="display:flex;gap:${String(GAP)}px;padding:${String(GAP)}px;align-items:flex-start">${figure(before, labels[0])}${figure(after, labels[1])}</div>`)};
+document.body.innerHTML = ${JSON.stringify(`<div style="display:flex;gap:${String(GAP)}px;padding:${String(GAP)}px;align-items:flex-start">${figure(before)}${figure(after)}</div>`)};
 Promise.all([...document.images].map((image) => image.decode()))`
 }
 
@@ -116,12 +129,16 @@ const composeOne = async (page: Page, diff: Diff, outDir: string): Promise<strin
   const file = join(outDir, `compare-${diff.run.replace(/[^\w@.-]+/g, '-')}.png`)
 
   try {
-    const size = pngSize(after)
+    const beforeSize = pngSize(before)
+    const afterSize = pngSize(after)
+    const totalWidth = Math.ceil((beforeSize.width + afterSize.width) / 2) + GAP * 3
+    const maxHeight = Math.max(beforeSize.height, afterSize.height)
+    const totalHeight = Math.ceil(maxHeight / 2) + GAP * 3 + 40
 
-    await page.setViewport(size.width + GAP * 3, Math.ceil(size.height / 2) + GAP * 3 + 40)
+    await page.setViewport(totalWidth, totalHeight)
     await page.navigate(pathToFileURL(join(outDir, 'report.json')).href)
-    await page.evaluate(sideBySide(before, after, [label('before', diff.before), label('after', diff.after)]))
-    await page.screenshot(file, size.height)
+    await page.evaluate(sideBySide({ file: before, width: beforeSize.width, label: label('before', diff.before) }, { file: after, width: afterSize.width, label: label('after', diff.after) }))
+    await page.screenshot(file, totalHeight)
 
     return `shot: ${file}`
   } catch (error) {

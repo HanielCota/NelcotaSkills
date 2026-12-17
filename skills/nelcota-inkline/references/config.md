@@ -30,7 +30,7 @@ Flags win over the file; the file wins over the defaults.
 | `ignore` | none | Skip elements matching these selectors, and their content |
 | `thresholds.subpixel` | 0.75 | Deviations up to this many pixels are noise |
 | `thresholds.miss` | 2 | From this many pixels a deviation is a miss; between the two it is a warn |
-| `thresholds.window` | 6 | Elements less than this far from a shared line are meant to be on it; further is deliberate |
+| `thresholds.window` | 6 | Elements less than this far from a shared line are meant to be on it; further is deliberate. Table columns use at least 12px (`Math.max(window, 12)`) |
 | `failOn` | `none` | `miss` or `warn` sets the exit code for CI, like `--fail-on-miss` and `--strict` |
 
 A breakpoint can also be `{ "width": 1280, "height": 720 }`. Viewports
@@ -52,12 +52,17 @@ page as loaded always runs first as `default`. A run is named
 
 | Step | Does |
 |---|---|
-| `{ "click": "<selector>" }` | Moves the mouse to the element's center and clicks |
-| `{ "hover": "<selector>" }` | Moves the mouse there |
+| `{ "click": "<selector>" }` | Moves the mouse to the element's center and clicks; on a phone, taps it |
+| `{ "hover": "<selector>" }` | Moves the mouse there; on a phone, does nothing, as phones have no hover |
 | `{ "focus": "<selector>" }` | Focuses the element |
 | `{ "press": "Escape" }` | Presses a key |
 | `{ "waitFor": "<selector>" }` | Waits up to 5s for the element to exist |
 | `{ "wait": 200 }` | Waits that many milliseconds |
+
+`click` and `hover` act on the first match that is shown, so one selector list
+can name the desktop control and the phone one (`"nav .skills, nav .menu-button"`)
+and every breakpoint uses the one it shows. If every match is hidden, the
+run fails with that message rather than clicking the corner of the page.
 
 Before measuring, every run turns off animations and transitions, waits
 for fonts and settles for a moment, so motion never shows up as a miss.

@@ -68,8 +68,9 @@ elements; beyond that the report says `capped`.
   bold). The ratio is floored to two decimals, so 4.499 fails.
 - Colors Chrome returns as `oklch()`, `lab()` or `color()` are converted
   through a canvas.
-- Text over a `background-image` or gradient is **contrast-review**
-  (warning). Disabled controls, `aria-hidden` text and text with a
+- Text over a `background-image` or gradient is reported as **low-contrast**
+  (warning, cause `contrast-review`). Disabled controls (and text inside
+  them), visually hidden text (`sr-only`), `aria-hidden` text and text with a
   `text-shadow` halo are exempt.
 
 ## Data states
@@ -94,7 +95,7 @@ elements; beyond that the report says `capped`.
 
 ## Layout shift
 
-- **layout-shift** (warning from 0.1, major from 0.25, `baseline` and
+- **layout-shift** (warning above 0.1, major above 0.25, `baseline` and
   `slow`): the worst session window of `layout-shift` entries (gaps under
   1s, 5s at most), without shifts after user input, as Core Web Vitals
   computes CLS. The element named is the one that moved most.

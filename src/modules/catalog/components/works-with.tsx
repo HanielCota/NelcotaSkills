@@ -53,7 +53,7 @@ export const WorksWith = () => {
           >
             <BrandLogo brand={brand} />
 
-            {t(brand.name)}
+            <span className="text-trim">{t(brand.name)}</span>
           </li>
         ))}
       </ul>

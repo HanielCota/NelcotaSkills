@@ -8,6 +8,7 @@ import { buildClusters, summarize } from './cluster.ts'
 import { collect } from './items.ts'
 import { drawOverlay, removeOverlay } from './overlay.ts'
 import { detectScale } from './scale.ts'
+import { resetMetrics } from './text.ts'
 import type { CheckContext, CheckOutput, ProbeOptions, ProbeResult } from './types.ts'
 import { resetRegions } from './walk.ts'
 
@@ -37,6 +38,7 @@ const resetRegistry = () => {
   registry.culprits.clear()
   resetRegions()
   resetPeers()
+  resetMetrics()
 }
 
 export const culpritById = (id: string) => registry.culprits.get(id) ?? null
@@ -55,7 +57,7 @@ export const runProbe = (input: Partial<ProbeOptions> = {}): ProbeResult => {
   const collected = collect(root, options)
   const output: CheckOutput = { findings: [], ok: 0, ambiguous: 0, marks: [], guides: [] }
 
-  runColumnChecks(columnSamples(collected.items, trailingOf(collected.rows)), context, output)
+  runColumnChecks(columnSamples(collected.items, trailingOf(collected.rows)), context, output, collected.surfaces)
   runRowChecks(collected.rows, collected.items, context, output)
   runBoxChecks(collected.boxes, context, output)
 

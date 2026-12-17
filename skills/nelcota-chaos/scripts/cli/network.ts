@@ -4,7 +4,7 @@
 
 import { blankJsonBody } from '../net/json-blank.ts'
 import { emptyJsonBody } from '../net/json-empty.ts'
-import { isDataRequest, isJsonResponse, isSuccess, isWrite, rewrittenHeaders, type Header } from '../net/requests.ts'
+import { isDataRequest, isJsonResponse, isSuccess, isWrite, jsonHeaders, rewrittenHeaders, type Header } from '../net/requests.ts'
 import type { Cdp } from './cdp.ts'
 import { isRecord } from './result.ts'
 import type { NetMode } from './scenarios.ts'
@@ -12,7 +12,7 @@ import type { NetMode } from './scenarios.ts'
 export type NetCounts = { data: number; rewritten: number; failed: number; delayed: number; stubbed: number }
 
 // Long enough for a skeleton to show and for the content to shift when data lands.
-export const SLOW_DELAY = 2500
+const SLOW_DELAY = 2500
 // A stubbed write answers after a beat, as a real server would, so a double click lands while it is pending.
 const WRITE_DELAY = 300
 
@@ -40,6 +40,7 @@ type Paused = {
   requestId: string
   method: string
   postData: string | undefined
+  origin: string | null
   resourceType: string
   // Paused after the response arrived: a status, or the network error that replaced one.
   isResponse: boolean
@@ -52,6 +53,15 @@ const zeroCounts = (): NetCounts => ({ data: 0, rewritten: 0, failed: 0, delayed
 const readHeaders = (value: unknown): Header[] =>
   Array.isArray(value) ? value.filter(isRecord).map((header) => ({ name: String(header['name']), value: String(header['value']) })) : []
 
+const originOf = (headers: unknown) => {
+  if (!isRecord(headers)) return null
+
+
+  const entry = Object.entries(headers).find(([name]) => name.toLowerCase() === 'origin')
+
+  return typeof entry?.[1] === 'string' && entry[1] !== '' ? entry[1] : null
+}
+
 const readPaused = (params: unknown): Paused | null => {
   if (!isRecord(params) || typeof params['requestId'] !== 'string' || !isRecord(params['request'])) return null
 
@@ -62,6 +72,7 @@ const readPaused = (params: unknown): Paused | null => {
     requestId: params['requestId'],
     method: String(request['method']),
     postData: typeof request['postData'] === 'string' ? request['postData'] : undefined,
+    origin: originOf(request['headers']),
     resourceType: String(params['resourceType']),
     isResponse: 'responseStatusCode' in params || 'responseErrorReason' in params,
     status: typeof params['responseStatusCode'] === 'number' ? params['responseStatusCode'] : null,
@@ -71,8 +82,8 @@ const readPaused = (params: unknown): Paused | null => {
 
 const base64 = (text: string) => Buffer.from(text, 'utf8').toString('base64')
 
-const fulfillJson = (cdp: Cdp, requestId: string, status: number, body: string) =>
-  cdp.send('Fetch.fulfillRequest', { requestId, responseCode: status, responseHeaders: [{ name: 'Content-Type', value: 'application/json; charset=utf-8' }], body: base64(body) })
+const fulfillJson = (cdp: Cdp, paused: Paused, status: number, body: string) =>
+  cdp.send('Fetch.fulfillRequest', { requestId: paused.requestId, responseCode: status, responseHeaders: jsonHeaders(paused.origin), body: base64(body) })
 
 const readBody = async (cdp: Cdp, requestId: string) => {
   const response = await cdp.send('Fetch.getResponseBody', { requestId })
@@ -83,27 +94,39 @@ const readBody = async (cdp: Cdp, requestId: string) => {
   return response['base64Encoded'] === true ? Buffer.from(response['body'], 'base64').toString('utf8') : response['body']
 }
 
-type State = { mode: NetMode; seed: number; allowWrites: boolean; counts: NetCounts; writes: number[] }
+type State = { mode: NetMode; seed: number; allowWrites: boolean; slowDelay: number; counts: NetCounts; writes: number[] }
 
-const rewriteBody = (body: string, state: State) => (state.mode === 'empty' ? emptyJsonBody(body) : blankJsonBody(body, state.seed))
+// Captured synchronously when Fetch.requestPaused arrives so an async sleep never reads the next mode's state.
+type RunSnapshot = { mode: NetMode; seed: number; allowWrites: boolean; slowDelay: number; counts: NetCounts; writes: number[] }
+
+const snapshotOf = (state: State): RunSnapshot => ({
+  mode: state.mode,
+  seed: state.seed,
+  allowWrites: state.allowWrites,
+  slowDelay: state.slowDelay,
+  counts: state.counts,
+  writes: state.writes,
+})
+
+const rewriteBody = (body: string, snap: RunSnapshot) => (snap.mode === 'empty' ? emptyJsonBody(body) : blankJsonBody(body, snap.seed))
 
 // Response stage: rewrite the JSON body of a successful data request, or let it through.
-const isRewritable = (paused: Paused, state: State) => {
-  if (state.mode !== 'empty' && state.mode !== 'empty-fields') return false
+const isRewritable = (paused: Paused, snap: RunSnapshot) => {
+  if (snap.mode !== 'empty' && snap.mode !== 'empty-fields') return false
 
 
   return paused.status !== null && isSuccess(paused.status) && isJsonResponse(paused.headers)
 }
 
-const onResponse = async (cdp: Cdp, paused: Paused, state: State) => {
-  const isRewrite = isRewritable(paused, state)
+const onResponse = async (cdp: Cdp, paused: Paused, snap: RunSnapshot) => {
+  const isRewrite = isRewritable(paused, snap)
   const body = isRewrite ? await readBody(cdp, paused.requestId) : null
-  const rewritten = body === null ? null : rewriteBody(body, state)
+  const rewritten = body === null ? null : rewriteBody(body, snap)
 
   if (rewritten === null) return cdp.send('Fetch.continueRequest', { requestId: paused.requestId })
 
 
-  state.counts.rewritten += 1
+  snap.counts.rewritten += 1
 
   return cdp.send('Fetch.fulfillRequest', { requestId: paused.requestId, responseCode: paused.status ?? 200, responseHeaders: rewrittenHeaders(paused.headers), body: base64(rewritten) })
 }
@@ -111,21 +134,21 @@ const onResponse = async (cdp: Cdp, paused: Paused, state: State) => {
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 // Request stage: the guard first, then the mode for data requests and images.
-const onRequest = async (cdp: Cdp, paused: Paused, state: State) => {
+const onRequest = async (cdp: Cdp, paused: Paused, snap: RunSnapshot) => {
   const { requestId } = paused
 
-  if (!state.allowWrites && isWrite(paused.method, paused.postData)) {
-    state.counts.stubbed += 1
-    state.writes.push(Date.now())
+  if (!snap.allowWrites && isWrite(paused.method, paused.postData)) {
+    snap.counts.stubbed += 1
+    snap.writes.push(Date.now())
     await sleep(WRITE_DELAY)
 
-    return fulfillJson(cdp, requestId, 200, '{}')
+    return fulfillJson(cdp, paused, 200, '{}')
   }
 
-  if (isDataRequest(paused.resourceType)) return onDataRequest(cdp, paused, state)
+  if (isDataRequest(paused.resourceType)) return onDataRequest(cdp, paused, snap)
 
-  if (state.mode === 'media' && paused.resourceType === 'Image') {
-    state.counts.failed += 1
+  if (snap.mode === 'media' && paused.resourceType === 'Image') {
+    snap.counts.failed += 1
 
     return cdp.send('Fetch.failRequest', { requestId, errorReason: 'Failed' })
   }
@@ -133,24 +156,26 @@ const onRequest = async (cdp: Cdp, paused: Paused, state: State) => {
   return cdp.send('Fetch.continueRequest', { requestId })
 }
 
-const onDataRequest = async (cdp: Cdp, paused: Paused, state: State) => {
+const onDataRequest = async (cdp: Cdp, paused: Paused, snap: RunSnapshot) => {
   const { requestId } = paused
 
-  state.counts.data += 1
+  snap.counts.data += 1
 
-  if (state.mode === 'slow') {
-    state.counts.delayed += 1
-    await sleep(SLOW_DELAY)
+  if (snap.mode === 'slow') {
+    snap.counts.delayed += 1
+    await sleep(snap.slowDelay)
+
+    return cdp.send('Fetch.continueRequest', { requestId })
   }
 
-  if (state.mode === 'error') {
-    state.counts.failed += 1
+  if (snap.mode === 'error') {
+    snap.counts.failed += 1
 
-    return fulfillJson(cdp, requestId, 500, '{"error":"Internal Server Error"}')
+    return fulfillJson(cdp, paused, 500, '{"error":"Internal Server Error"}')
   }
 
-  if (state.mode === 'offline') {
-    state.counts.failed += 1
+  if (snap.mode === 'offline') {
+    snap.counts.failed += 1
 
     return cdp.send('Fetch.failRequest', { requestId, errorReason: 'InternetDisconnected' })
   }
@@ -164,8 +189,8 @@ export type Network = {
   writesSince: (time: number) => number
 }
 
-export const installNetwork = async (cdp: Cdp, options: { seed: number; allowWrites: boolean }): Promise<Network> => {
-  const state: State = { mode: 'none', seed: options.seed, allowWrites: options.allowWrites, counts: zeroCounts(), writes: [] }
+export const installNetwork = async (cdp: Cdp, options: { seed: number; allowWrites: boolean; slowDelay?: number }): Promise<Network> => {
+  const state: State = { mode: 'none', seed: options.seed, allowWrites: options.allowWrites, slowDelay: options.slowDelay ?? SLOW_DELAY, counts: zeroCounts(), writes: [] }
 
   const applied = { key: '' }
 
@@ -185,7 +210,8 @@ export const installNetwork = async (cdp: Cdp, options: { seed: number; allowWri
 
     if (paused === null) return
 
-    const handle = paused.isResponse ? onResponse(cdp, paused, state) : onRequest(cdp, paused, state)
+    const snap = snapshotOf(state)
+    const handle = paused.isResponse ? onResponse(cdp, paused, snap) : onRequest(cdp, paused, snap)
 
     // A request the page cancelled meanwhile cannot be answered; that is not an error of the audit.
     handle.catch(() => cdp.send('Fetch.continueRequest', { requestId: paused.requestId }).catch(() => undefined))

@@ -15,6 +15,7 @@ export const PROBE_FILES = [
   'ink',
   'text',
   'truth',
+  'runs',
   'scale',
   'source',
   'items',

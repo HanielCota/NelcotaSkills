@@ -127,21 +127,43 @@ const readScheme = (value: unknown, where: string): Result<Scenario['colorScheme
   return value === 'light' || value === 'dark' ? ok(value) : fail(`${where}.colorScheme is "light" or "dark"`)
 }
 
+const CONFIG_KEYS = new Set(['url', 'breakpoints', 'scenarios', 'scope', 'ignore', 'thresholds', 'failOn'])
+const SCENARIO_KEYS = new Set(['name', 'steps', 'colorScheme', 'url'])
+
+const readOptionalString = (value: unknown, where: string): Result<string | null> => {
+  if (value === undefined || value === null) return ok(null)
+
+
+  return typeof value === 'string' && value !== '' ? ok(value) : fail(`${where} must be a non-empty string`)
+}
+
 const readScenario = (value: unknown, index: number): Result<Scenario> => {
   const where = `scenarios[${String(index)}]`
 
   if (!isRecord(value) || typeof value['name'] !== 'string' || value['name'] === '') return fail(`${where} needs a "name"`)
 
+  if (value['name'] === 'default') return fail(`${where}.name cannot be "default" (it always runs as the page as loaded)`)
 
-  const read = allFields({ steps: readSteps(value['steps'], where), colorScheme: readScheme(value['colorScheme'], where) })
+  const unknown = Object.keys(value).find((key) => !SCENARIO_KEYS.has(key))
+
+  if (unknown !== undefined) return fail(`${where} has unknown key "${unknown}"`)
+
+
+  const read = allFields({
+    steps: readSteps(value['steps'], where),
+    colorScheme: readScheme(value['colorScheme'], where),
+    url: readOptionalString(value['url'], `${where}.url`),
+  })
 
   if (!read.ok) return fail(read.error)
 
 
-  const url = typeof value['url'] === 'string' ? value['url'] : null
-
-  return ok({ name: value['name'], ...read.value, url })
+  return ok({ name: value['name'], ...read.value })
 }
+
+const isThresholdKey = (name: string): name is keyof Thresholds => name === 'subpixel' || name === 'miss' || name === 'window'
+
+const isNonNegativeNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
 
 const readThresholds = (value: unknown): Result<Partial<Thresholds>> => {
   if (value === undefined) return ok({})
@@ -149,10 +171,17 @@ const readThresholds = (value: unknown): Result<Partial<Thresholds>> => {
   if (!isRecord(value)) return fail('thresholds must be an object')
 
 
-  const entries = Object.entries(value)
-  const bad = entries.find(([name, number]) => !['subpixel', 'miss', 'window'].includes(name) || typeof number !== 'number' || !Number.isFinite(number) || number < 0)
+  const result: Partial<Thresholds> = {}
 
-  return bad === undefined ? ok(Object.fromEntries(entries) as Partial<Thresholds>) : fail(`thresholds.${bad[0]} must be subpixel, miss or window with a number of pixels`)
+  for (const [name, number] of Object.entries(value)) {
+    if (!isThresholdKey(name) || !isNonNegativeNumber(number)) {
+      return fail(`thresholds.${name} must be subpixel, miss or window with a number of pixels`)
+    }
+
+    result[name] = number
+  }
+
+  return ok(result)
 }
 
 const readList = (value: unknown, name: string): Result<string[]> => {
@@ -181,8 +210,14 @@ const readFailOn = (value: unknown): Result<Config['failOn']> => {
 export const validateConfig = (raw: unknown): Result<Config> => {
   if (!isRecord(raw)) return fail('the config must be a JSON object')
 
+  const unknown = Object.keys(raw).find((key) => !CONFIG_KEYS.has(key))
+
+  if (unknown !== undefined) return fail(`unknown config key "${unknown}"`)
+
 
   const read = allFields({
+    url: readOptionalString(raw['url'], 'url'),
+    scope: readOptionalString(raw['scope'], 'scope'),
     breakpoints: readBreakpoints(raw['breakpoints']),
     scenarios: readScenarios(raw['scenarios']),
     thresholds: readThresholds(raw['thresholds']),
@@ -193,10 +228,7 @@ export const validateConfig = (raw: unknown): Result<Config> => {
   if (!read.ok) return fail(read.error)
 
 
-  const url = typeof raw['url'] === 'string' ? raw['url'] : null
-  const scope = typeof raw['scope'] === 'string' ? raw['scope'] : null
-
-  return ok({ url, scope, ...read.value })
+  return ok(read.value)
 }
 
 // An explicit --config must exist; the default file is optional.

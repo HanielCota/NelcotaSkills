@@ -7,7 +7,7 @@ import { signature } from '../probe/selector.ts'
 import { readPage } from '../probe/walk.ts'
 import { remember } from './undo.ts'
 
-export const DENSE_ITEMS = 40
+const DENSE_ITEMS = 40
 const MAX_LISTS = 4
 const MAX_CLONE_SIZE = 300
 const ZOOM_ID = 'nelcota-chaos-zoom'
@@ -79,12 +79,14 @@ const stayedSmall = (el: HTMLElement, before: ReadonlyMap<Element, number>) => f
 // what it would have inherited.
 export const zoomText = (ignore: readonly string[]) => {
   const elements = textElements(ignore)
+  const rootBefore = fontSize(document.documentElement)
   const before = new Map(elements.map((el) => [el, fontSize(el)]))
   const style = document.createElement('style')
+  const mount = document.querySelector('head') ?? document.documentElement
 
   style.id = ZOOM_ID
-  style.textContent = 'html { font-size: 200% !important; }'
-  document.head.append(style)
+  style.textContent = `html { font-size: ${String(rootBefore * 2)}px !important; }`
+  mount.append(style)
   remember(() => style.remove())
 
   const small = elements.filter((el) => stayedSmall(el, before))

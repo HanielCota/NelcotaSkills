@@ -1,12 +1,13 @@
 // Column axes: icon centers, label starts and ends, and trailing edges that nearly share a line.
 
 import { findCause } from './cause.ts'
-import { toBox, midX } from './geometry.ts'
+import { toBox, midX, type Box } from './geometry.ts'
 import { iconFrame } from './ink.ts'
 import { hasVisibleBox } from './items.ts'
 import { makeFinding } from './finding.ts'
 import { signature } from './selector.ts'
 import { hasOwnText, textInk } from './text.ts'
+import { linkedRuns } from './runs.ts'
 import { classify, lineGroups, pickTruth } from './truth.ts'
 import type { CheckContext, CheckOutput, Item, Sample } from './types.ts'
 import { composedChildren, hasArea, nearestAncestors, regionOf } from './walk.ts'
@@ -36,6 +37,20 @@ const isTrailing = (last: Element, previous: Element, row: Element) => {
   return gapBefore(last, previous, isRtl(row)) >= TRAILING_GAP
 }
 
+// Start-aligned text that wraps ends where its words do: a ragged edge, not a trailing edge the eye lines up.
+const isWrappedText = (el: Element) => {
+  const style = getComputedStyle(el)
+
+  if (hasVisibleBox(style) || isEndAligned(style.textAlign, isRtl(el)) || el.textContent.trim() === '') return false
+
+
+  const range = document.createRange()
+
+  range.selectNodeContents(el)
+
+  return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size > 1
+}
+
 export const trailingOf = (rows: Element[]): Element[] =>
   rows.flatMap((row) => {
     const children = composedChildren(row).filter(hasArea)
@@ -43,6 +58,8 @@ export const trailingOf = (rows: Element[]): Element[] =>
     const previous = children.at(-2)
 
     if (last === undefined || previous === undefined || !isTrailing(last, previous, row)) return []
+
+    if (isWrappedText(last)) return []
 
 
     return [last]
@@ -60,21 +77,31 @@ const trailingSample = (el: Element): Sample => {
   return { axis: 'trail-x', el, value: isRtl(el) ? rect.left : rect.right, region: regionOf(el), box: toBox(rect) }
 }
 
-// An inline box with a visible background or border (a pill, a chip) lines up by the box, not by its glyphs.
+// A pill or chip with a visible background or border lines up by the box, not by its glyphs: an inline box, or a
+// chip in a flex or grid row, which is blockified yet still hugs its text (narrower than the row, one line tall).
 // Block boxes such as table cells keep the text edge: their border is a divider, not a frame around the text.
+const MAX_CHIP_HEIGHT = 48
+
+const isChipItem = (el: Element) => {
+  const parent = el.parentElement
+
+  if (parent === null || !/flex|grid/.test(getComputedStyle(parent).display)) return false
+
+
+  const style = getComputedStyle(parent)
+  const room = parent.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight)
+  const rect = el.getBoundingClientRect()
+
+  return rect.width < room - 1 && rect.height <= MAX_CHIP_HEIGHT
+}
+
 const isPill = (el: Element) => {
   const style = getComputedStyle(el)
 
-  return style.display.startsWith('inline') && hasVisibleBox(style)
-}
-
-const edgesOf = (el: Element, ink: { l: number; r: number }) => {
-  if (!isPill(el)) return ink
+  if (!hasVisibleBox(style)) return false
 
 
-  const rect = el.getBoundingClientRect()
-
-  return { l: rect.left, r: rect.right }
+  return style.display.startsWith('inline') || isChipItem(el)
 }
 
 // Text centered by flex or grid (a button, a tab) reads text-align: start, but its edges move with its length.
@@ -124,6 +151,9 @@ const isAfterText = (el: Element) => {
   return style.display.endsWith('flex') && style.flexDirection.startsWith('row') && isSameLine
 }
 
+const textBoxOf = (el: Element, ink: { l: number; r: number; capTop: number; baseline: number }) =>
+  isPill(el) ? toBox(el.getBoundingClientRect()) : { l: ink.l, t: ink.capTop, r: ink.r, b: ink.baseline }
+
 const textSample = (item: Item): Sample | null => {
   if (isRunInText(item.el) || isAfterText(item.el)) return null
 
@@ -133,13 +163,12 @@ const textSample = (item: Item): Sample | null => {
   if (ink === null || ink.align === 'center' || ink.align === '-webkit-center' || isCenteredInBox(item.el, ink)) return null
 
 
-  const edges = edgesOf(item.el, ink)
-  const box = { l: ink.l, t: ink.capTop, r: ink.r, b: ink.baseline }
+  const box = textBoxOf(item.el, ink)
 
-  if (isEndAligned(ink.align, isRtl(item.el))) return { axis: 'label-end', el: item.el, value: edges.r, region: item.region, box }
+  if (isEndAligned(ink.align, isRtl(item.el))) return { axis: 'label-end', el: item.el, value: box.r, region: item.region, box }
 
 
-  return { axis: 'label-x', el: item.el, value: edges.l, region: item.region, box }
+  return { axis: 'label-x', el: item.el, value: box.l, region: item.region, box }
 }
 
 const isInsideAny = (el: Element, set: Set<Element>) => nearestAncestors(el, 4).some((ancestor) => set.has(ancestor))
@@ -147,9 +176,9 @@ const isInsideAny = (el: Element, set: Set<Element>) => nearestAncestors(el, 4).
 export const columnSamples = (items: Item[], trailing: Element[]): Sample[] => {
   const trailingSet = new Set(trailing)
   const fromItems = items.flatMap((item) => {
-    if (item.kind === 'icon') return [iconSample(item)]
-
     if (isInsideAny(item.el, trailingSet)) return []
+
+    if (item.kind === 'icon') return [iconSample(item)]
 
 
     const sample = textSample(item)
@@ -274,32 +303,54 @@ const tableColumnOf = (sample: Sample, context: CheckContext) => {
   return `${sample.axis}|table ${String(context.keyOf(table))}|${String(columnIndex(cell))}`
 }
 
-const addTo = (buckets: Map<string, Sample[]>, key: string, sample: Sample) => {
+const addTo = <T>(buckets: Map<string, T[]>, key: string, value: T) => {
   const bucket = buckets.get(key)
 
   if (bucket === undefined) {
-    buckets.set(key, [sample])
+    buckets.set(key, [value])
 
     return
   }
 
-  bucket.push(sample)
+  bucket.push(value)
 }
 
-const checkBuckets = (buckets: Map<string, Sample[]>, window: number, run: ColumnRun) => {
-  for (const bucket of buckets.values()) {
-    for (const group of lineGroups(bucket, window, run.context.options.subpixel)) {
-      if (group.length >= MIN_GROUP) checkGroup(group, run)
+const regionKey = (region: Element | null, context: CheckContext) => String(region === null ? 0 : context.keyOf(region))
+
+// Every sample of a region, whatever its axis, is the content a line may cross.
+const withContent = (buckets: Map<string, Sample[]>, content: Map<string, Box[]> | null): Map<string, Bucket> =>
+  new Map(
+    [...buckets].map(([key, samples]) => {
+      const region = key.slice(key.indexOf('|') + 1)
+
+      return [key, { samples, content: content === null ? null : (content.get(region) ?? []) }]
+    }),
+  )
+
+type Bucket = { samples: Sample[]; content: Box[] | null }
+
+const checkBuckets = (buckets: Map<string, Bucket>, window: number, run: ColumnRun) => {
+  for (const { samples, content } of buckets.values()) {
+    for (const group of lineGroups(samples, window, run.context.options.subpixel)) {
+      const runs = content === null ? [group] : linkedRuns(group, content)
+
+      runs.filter((members) => members.length >= MIN_GROUP).forEach((members) => checkGroup(members, run))
     }
   }
 }
 
-export const runColumnChecks = (samples: Sample[], context: CheckContext, output: CheckOutput) => {
+// surfaces: cards, panels and media, which a line can cross though they hold no sample of their own.
+export const runColumnChecks = (samples: Sample[], context: CheckContext, output: CheckOutput, surfaces: Element[] = []) => {
   const buckets = new Map<string, Sample[]>()
   const tableBuckets = new Map<string, Sample[]>()
+  const content = new Map<string, Box[]>()
+
+  for (const surface of surfaces) addTo(content, regionKey(regionOf(surface), context), toBox(surface.getBoundingClientRect()))
 
   for (const sample of samples) {
     const column = sample.axis === 'trail-x' ? null : tableColumnOf(sample, context)
+
+    addTo(content, regionKey(sample.region, context), sample.box)
 
     if (column !== null) {
       addTo(tableBuckets, column, sample)
@@ -307,11 +358,12 @@ export const runColumnChecks = (samples: Sample[], context: CheckContext, output
       continue
     }
 
-    addTo(buckets, `${sample.axis}|${sample.region === null ? 0 : context.keyOf(sample.region)}`, sample)
+    addTo(buckets, `${sample.axis}|${regionKey(sample.region, context)}`, sample)
   }
 
   const run: ColumnRun = { context, output, lineages: new Map() }
 
-  checkBuckets(buckets, context.options.window, run)
-  checkBuckets(tableBuckets, Math.max(context.options.window, TABLE_WINDOW), run)
+  // Table columns are one block each: a line never leaves its table, so it is never split.
+  checkBuckets(withContent(buckets, content), context.options.window, run)
+  checkBuckets(withContent(tableBuckets, null), Math.max(context.options.window, TABLE_WINDOW), run)
 }

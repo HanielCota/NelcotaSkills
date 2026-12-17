@@ -6,7 +6,7 @@ import { popupClip } from '../probe/clip.ts'
 import { elementBox, toPage } from '../probe/geometry.ts'
 import { keyOf, type Finding } from '../probe/group.ts'
 import type { Point } from '../probe/types.ts'
-import { composedParent, ignoreSelector } from '../probe/walk.ts'
+import { closestSafe, composedParent, ignoreSelector } from '../probe/walk.ts'
 
 const AUTO_TRIGGERS = 'button[aria-haspopup]:not([aria-haspopup="false"]), [role="button"][aria-haspopup]:not([aria-haspopup="false"]), button[popovertarget], details > summary, button[aria-expanded="false"][aria-controls]'
 const OPEN_LAYERS = '[role="menu"], [role="listbox"], [role="dialog"], [role="tooltip"], :popover-open'
@@ -27,7 +27,7 @@ const isShown = (el: Element) => el.checkVisibility({ opacityProperty: true, vis
 
 export const listTriggers = (selectors: readonly string[], ignore: readonly string[]) => {
   const skip = ignoreSelector(ignore)
-  const found = [...selectors.flatMap(safeAll), ...safeAll(AUTO_TRIGGERS)].filter((el) => isShown(el) && el.closest(skip) === null)
+  const found = [...selectors.flatMap(safeAll), ...safeAll(AUTO_TRIGGERS)].filter((el) => isShown(el) && closestSafe(el, skip) === null)
 
   popupState.triggers = [...new Set(found)].slice(0, MAX_TRIGGERS)
   popupState.findings = []

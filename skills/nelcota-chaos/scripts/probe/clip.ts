@@ -20,7 +20,18 @@ const hasOwnBox = (style: CSSStyleDeclaration) => style.display !== 'inline' && 
 
 export const clips = (style: CSSStyleDeclaration) => hasOwnBox(style) && (style.overflowX !== 'visible' || style.overflowY !== 'visible')
 
-export const isCritical = (el: Element) => MONEY.test(el.textContent) || el.closest(CRITICAL) !== null
+const isCritical = (el: Element) => MONEY.test(el.textContent) || el.closest(CRITICAL) !== null
+
+const hasDescribedBy = (el: Element) => {
+  const ids = (el.getAttribute('aria-describedby') ?? '').trim().split(/\s+/).filter((id) => id !== '')
+
+  return ids.some((id) => (document.getElementById(id)?.textContent.trim() ?? '') !== '')
+}
+
+const hasOwnTooltip = (el: Element) => (el.getAttribute('title')?.trim() ?? '') !== '' || hasDescribedBy(el)
+
+// An accessible tooltip (title or aria-describedby) on the element or its parent exposes the full value.
+const hasTooltip = (el: Element) => hasOwnTooltip(el) || (el.parentElement !== null && hasOwnTooltip(el.parentElement))
 
 // The nearest box, from an element up to body, that clips or scrolls: the element's own answer or its parent's.
 const clipperStep = (model: PageModel) => (el: Element, above: Element | null) => {
@@ -53,17 +64,17 @@ const overflowOf = (ink: Box, box: Box) => ({
   y: Math.max(ink.b - box.b, box.t - ink.t, 0),
 })
 
-const truncatedFinding = (el: Element, metric: number): Finding => ({
+const truncatedFinding = (el: Element, cause: { prop: string; is: string }, metric: number): Finding => ({
   kind: 'truncated-critical',
   sev: 'major',
   el,
   box: elementBox(el),
-  cause: { kind: 'critical-truncated', el, prop: 'text-overflow', is: getComputedStyle(el).textOverflow },
+  cause: { kind: 'critical-truncated', el, ...cause },
   metric,
 })
 
 const inlineFinding = (el: Element, style: CSSStyleDeclaration, metric: number): Finding | null => {
-  if (style.textOverflow === 'ellipsis') return isCritical(el) ? truncatedFinding(el, metric) : null
+  if (style.textOverflow === 'ellipsis') return isCritical(el) && !hasTooltip(el) ? truncatedFinding(el, { prop: 'text-overflow', is: style.textOverflow }, metric) : null
 
 
   return { kind: 'clipped-text', sev: 'major', el, box: elementBox(el), cause: { kind: 'clip-without-ellipsis', el, prop: 'overflow-x', is: style.overflowX }, metric }
@@ -72,7 +83,7 @@ const inlineFinding = (el: Element, style: CSSStyleDeclaration, metric: number):
 const blockFinding = (model: PageModel, el: Element, style: CSSStyleDeclaration, metric: number): Finding | null => {
   const isClamped = style.webkitLineClamp !== 'none' && style.webkitLineClamp !== ''
 
-  if (isClamped) return isCritical(el) ? truncatedFinding(el, metric) : null
+  if (isClamped) return isCritical(el) && !hasTooltip(el) ? truncatedFinding(el, { prop: '-webkit-line-clamp', is: style.webkitLineClamp }, metric) : null
 
 
   const cause = heightCause(model, el) ?? { kind: 'fixed-height' as const, el, prop: 'height', is: style.height }
@@ -82,7 +93,7 @@ const blockFinding = (model: PageModel, el: Element, style: CSSStyleDeclaration,
 
 export const isRoot = (el: Element) => el === document.body || el === document.documentElement
 
-const isAudited = (model: PageModel, el: Element, style: CSSStyleDeclaration) => !isRoot(el) && model.visible.has(el) && !isVisuallyHidden(el, style)
+const isAudited = (model: PageModel, el: Element) => !isRoot(el) && model.visible.has(el) && !isVisuallyHidden(model, el)
 
 const clipFindings = (model: PageModel, el: Element, style: CSSStyleDeclaration, overflow: { x: number; y: number }) => {
   const inline = isClipping(style.overflowX) && overflow.x > TOLERANCE ? inlineFinding(el, style, overflow.x) : null
@@ -96,7 +107,7 @@ export const findClipping = (model: PageModel): Finding[] => {
 
   for (const [el, boxes] of inkByClipper(model)) {
     const style = styleOf(model, el)
-    const ink = isAudited(model, el, style) ? unionOf(boxes) : null
+    const ink = isAudited(model, el) ? unionOf(boxes) : null
 
     if (ink !== null) findings.push(...clipFindings(model, el, style, overflowOf(ink, paddingBox(el))))
   }
@@ -137,7 +148,7 @@ const firstClipAncestor = (popup: Element, style: CSSStyleDeclaration) => {
   return null
 }
 
-const isTopLayer = (el: Element) => el.matches(':popover-open, :modal') || el.closest('dialog[open]') !== null
+const isTopLayer = (el: Element) => el.closest(':popover-open, :modal') !== null
 
 // A popup cut by an overflow container it lives in: the menu opens, but its options are out of reach.
 export const popupClip = (popup: Element): Finding | null => {

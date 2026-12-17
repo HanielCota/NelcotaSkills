@@ -3,16 +3,16 @@ name: nelcota-sidebar
 description: >-
   Builds and polishes app sidebars so every icon, label, count and control sits
   on shared axes derived from five CSS tokens. Covers a single sidebar, an app
-  rail of icons beside a switching panel (the Slack, Discord, VS Code and Linear
-  layout), collapsing either one to an icon rail without moving anything,
-  remembering that state with no flash on reload, a resizable width, the drawer
-  it becomes on phones, right-to-left layouts, and sidebars built with Tailwind,
-  React or shadcn/ui. Use whenever the user creates, refactors, audits or fixes
-  a sidebar, side nav, left menu or panel, navigation drawer, icon rail,
-  workspace switcher or rail-plus-panel layout, or says one looks off,
-  misaligned, cramped or jumpy, flickers on reload, or breaks on mobile or in
-  RTL, even if they never mention alignment. Not for top navigation bars, tabs,
-  footers or a table of contents. Ends with before and after screenshots.
+  rail of icons beside a switching panel (Slack, Discord, VS Code, Linear),
+  collapsing to an icon rail without icon drift, persisting state with no flash
+  on reload, resizable width, the mobile drawer, RTL layouts, and Tailwind,
+  React or shadcn/ui sidebars. Use whenever the user creates, refactors, audits
+  or fixes a sidebar, side nav, left menu, navigation drawer, icon rail,
+  workspace switcher or rail-plus-panel layout, or says a sidebar looks
+  misaligned, cramped or jumpy, flickers on reload, or breaks on mobile or RTL.
+  Not for top nav bars, tabs, footers, tables of contents, or general
+  full-screen alignment across tables, forms and cards. Ends with screenshots
+  (before and after when polishing).
 license: MIT
 ---
 
@@ -27,31 +27,38 @@ aligned at any density and through every animation.
 It has two jobs with one result: build a sidebar that is right the first time,
 or polish an existing one until it is.
 
+## Requirements
+
+- Node 22.18 or later (runs the `.ts` scripts directly), or Bun.
+- Any Chromium: Chrome, Edge, Chromium or a Playwright download. Found on its
+  own; set `CHROME_PATH` or `--browser` to pick one.
+- No dependencies to install.
+
 ## Vocabulary
 
 Use these terms the same way throughout the work and in code comments.
 
-- **Sidebar**: a single column with labelled rows.
+- **Sidebar**: a single column with labeled rows.
 - **App rail**: a permanent narrow column of icon-only items, next to a panel.
-- **Panel**: the labelled column beside an app rail. Its content changes with
+- **Panel**: the labeled column beside an app rail. Its content changes with
   the active rail item. Inside, it is built exactly like a sidebar.
 - **Collapsed rail**: a sidebar shrunk to its icons. (A panel does not
   collapse to icons: it closes, and the app rail stays.)
 - **Drawer**: on a phone, the sidebar (or rail and panel) shown over the
   content in a modal dialog, opened from a menu button in the top bar.
-- **Spine**: the vertical line through the centre of every leading icon.
+- **Spine**: the vertical line through the center of every leading icon.
 - **Band**: the shared height of the rail top cell, the sidebar or panel
   header and footer, and the main top bar.
 
 ## The five rules
 
 1. **One spine.** The workspace mark, every nav icon and the footer avatar
-   centre on the spine, at `pad + row / 2` from the column's left edge.
+   center on the spine, at `pad + row / 2` from the column's left edge.
 2. **One label edge.** Every label, the brand name and the footer name start
    at `textX = spine + icon / 2 + gap`. Section headings start at the icon
    column's left edge (`pad + inset`), so they read as the opener of the group.
 3. **The right mirrors the left.** Trailing buttons, counts, chevrons and the
-   collapse button centre at `width - spine`.
+   collapse button center at `width - spine`.
 4. **Rows touch, space groups.** Sibling rows have `0` gap, so hover and active
    pills stack into one column. Groups are separated by `--sb-section`, and
    so are the first and last groups from the header and footer rows.
@@ -59,7 +66,7 @@ Use these terms the same way throughout the work and in code comments.
    and the main top bar share `--sb-band`, so they share one midline. Every row
    and icon button uses `--sb-radius`.
 
-An app rail adds one more: **the rail spine is the rail's centre**, because the
+An app rail adds one more: **the rail spine is the rail's center**, because the
 rail is exactly `--sb-band` wide. A collapsed rail and an app rail share their
 boxes (width, spine, square items, first-item height), so a collapsed sidebar
 never looks like a different component from a rail.
@@ -109,7 +116,7 @@ column `216`, band `48` with its midline at `24`, rail `48`.
 
 Because `--sb-inset = (row - icon) / 2`, the space from the pill's left edge to
 the icon equals the space above and below it. That is what makes the pill look
-centred around the icon instead of merely containing it.
+centered around the icon instead of merely containing it.
 
 ## Pick the layout
 
@@ -148,7 +155,7 @@ Polishing: run the script with `--map` (or the map snippet in
 [references/measure.md](references/measure.md)). It reads the sidebar as it
 is, before any token exists, and prints what each value is now, how many rows
 disagree, and the five knobs that fit best. Put those knobs on the shell, then
-replace every raw number with its token. Keep the app's existing colours and
+replace every raw number with its token. Keep the app's existing colors and
 fonts. This skill only owns geometry and motion.
 
 **3. Regions.** Follow [references/regions.md](references/regions.md), and
@@ -157,7 +164,7 @@ express an offset, never write it as raw pixels: raw pixels are what break
 when the density changes.
 
 **4. Motion.**
-- Hover on rows and buttons changes colour only, so nothing moves under the
+- Hover on rows and buttons changes color only, so nothing moves under the
   pointer. No hover scale.
 - Section fold: the rows' grid track goes from `1fr` to `0fr` with their
   opacity, `200ms cubic-bezier(0.32, 0.72, 0, 1)` to open and `150ms` to
@@ -178,35 +185,35 @@ when the density changes.
   is animated by the shell's grid. `!important`, because the recipes'
   transitions are more specific than `.app-shell *`.
 
-**5. Measure.** Run the skill's `scripts/measure.ts` from the project folder
+**5. Measure.** Run `<skill>/scripts/measure.ts` with Node 22.18+ or Bun
 (details in [references/measure.md](references/measure.md)):
 
 ```sh
-node <skill folder>/scripts/measure.ts <url or html file> --toggle <collapse or panel button> --menu <drawer button>
+node <skill>/scripts/measure.ts <url or html file> --toggle <collapse or panel button> --menu <drawer button>
 ```
 
-It opens the page in a real browser and checks every column at all three
-densities (`28px`, `32px`, `40px`), open and closed: the spine, the label edge,
-the right column, the bands and the vertical spacing. A value that only breaks
-at another density is a hard-coded number that will break the day someone
-changes the knob, which is why it tries all three. It also:
+It opens the page in a real Chromium over CDP (no dependencies to install) and
+checks every column at all three densities (`28px`, `32px`, `40px`), open and
+closed: the spine, the label edge, the right column, the bands and the vertical
+spacing. A value that only breaks at another density is a hard-coded number
+that will break the day someone changes the knob, which is why it tries all
+three. It also:
 
 - follows the toggle frame by frame for drift and for the curve, clicking it
   like a user (so a toggle covered by another element fails);
 - checks reduced motion, `aria-expanded`, focus after the click, a closed panel
-  left in the Tab order, sideways scroll and console errors;
+  or faded collapsed controls left in the Tab order, sideways scroll and
+  console errors;
 - reloads with the sidebar collapsed: the state must come back, with no frame
   of motion;
-- opens the page on a phone: the drawer must open, hold focus, close with Esc
-  and with a tap outside, and its rows must be big enough to tap.
+- opens the page on a phone: no column remains inline, the drawer opens, holds
+  focus, closes with Esc and with a tap outside, and its rows are big enough to
+  tap.
 
 Add `--rtl` when the app ships a right-to-left language, and `--shortcut` when
 it has one (measure.md lists every flag). Fix what fails and run it again until
-it prints `PASS`.
-
-It needs Playwright in the project. If the project has none, ask before adding
-it; without it, paste the snippet from measure.md in the page and switch
-`--sb-row` to each density by hand.
+it prints `PASS`. If no Chromium is available, paste the snippet from
+measure.md in DevTools and switch `--sb-row` to each density by hand.
 
 **6. Deliver.** Capture "after" with the same viewport, crop and state as
 "before", plus one extra shot per new state (collapsed, panel closed, the

@@ -54,7 +54,7 @@ const markEl = (mark: Mark, label: string | null) => {
   return fragment
 }
 
-const legendEl = (title: string, marks: readonly Mark[]) => {
+const legendEl = (title: string, marks: readonly Mark[], counts?: Readonly<Record<Severity, number>>) => {
   const legend = document.createElement('div')
 
   legend.className = 'legend'
@@ -65,10 +65,11 @@ const legendEl = (title: string, marks: readonly Mark[]) => {
   for (const sev of ['critical', 'major', 'warning'] as const) {
     const entry = document.createElement('span')
     const dot = document.createElement('span')
+    const count = counts === undefined ? new Set(marks.filter((mark) => mark.sev === sev).map((mark) => mark.key)).size : counts[sev]
 
     dot.className = 'dot'
     dot.style.background = TONES[sev]
-    entry.append(dot, `${sev} ${String(new Set(marks.filter((mark) => mark.sev === sev).map((mark) => mark.key)).size)}`)
+    entry.append(dot, `${sev} ${String(count)}`)
     legend.append(entry)
   }
 
@@ -87,7 +88,7 @@ const hostEl = () => {
 }
 
 // One tag per group and place: the first mark of a group carries its id, the rest only their outline.
-export const drawOverlay = (marks: readonly Mark[], labels: Readonly<Record<string, string>>, title: string) => {
+export const drawOverlay = (marks: readonly Mark[], labels: Readonly<Record<string, string>>, title: string, counts?: Readonly<Record<Severity, number>>) => {
   removeOverlay()
 
   const host = hostEl()
@@ -105,7 +106,10 @@ export const drawOverlay = (marks: readonly Mark[], labels: Readonly<Record<stri
     shadow.append(markEl(mark, label))
   }
 
-  shadow.append(legendEl(title, marks))
-  document.body.append(host)
+  shadow.append(legendEl(title, marks, counts))
+
+  const mount = document.querySelector('body') ?? document.documentElement
+
+  mount.append(host)
   host.showPopover()
 }

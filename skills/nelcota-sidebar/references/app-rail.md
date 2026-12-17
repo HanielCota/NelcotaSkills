@@ -1,6 +1,6 @@
 # App rail with a panel
 
-The layout with a narrow column of icon-only items at the start and a labelled
+The layout with a narrow column of icon-only items at the start and a labeled
 panel beside it, whose content changes with the active item (Slack, Discord,
 VS Code, Linear, Teams). The rail uses the same boxes as a collapsed sidebar:
 the same width, spine, square items and first-item height. Only its icons are
@@ -26,13 +26,13 @@ With `P = --sb-pad` and `h = --sb-row`:
 | Value | Formula | `h 28` | `h 32` | `h 40` |
 | --- | --- | --- | --- | --- |
 | Rail width | `h + 2P` (`--sb-rail`) | `44` | `48` | `56` |
-| Rail spine (its centre) | `P + h / 2` | `22` | `24` | `28` |
+| Rail spine (its center) | `P + h / 2` | `22` | `24` | `28` |
 | Rail item | `h × h` square | `28` | `32` | `40` |
 | Panel spine, from the window | `rail + P + h / 2` | `66` | `72` | `84` |
 | Panel `textX`, from the window | `rail + textX` | `82` | `88` | `100` |
 
-The rail spine is the rail's exact centre because the rail is `h + 2P` wide.
-An item centred with flexbox and an item placed by the formula land on the
+The rail spine is the rail's exact center because the rail is `h + 2P` wide.
+An item centered with flexbox and an item placed by the formula land on the
 same pixel. That only holds while the divider takes no width, so draw it with
 an inset shadow (see regions.md).
 
@@ -71,7 +71,7 @@ read the same `--sb-band`.
 `.rail-items` starts with the same top padding as the panel's scroll area
 (regions.md), so the first rail item sits at the height of the panel's first
 row and of the first row of a collapsed sidebar. The bottom group ends `pad`
-above the bottom, so a row-sized item there centres `band / 2` from the
+above the bottom, so a row-sized item there centers `band / 2` from the
 bottom: on the same midline as the panel's footer.
 
 - **Top cell:** a `--sb-band` square holding the workspace mark. It sits on the
@@ -80,8 +80,8 @@ bottom: on the same midline as the panel's footer.
   because no label follows it.
 - **Bottom group:** settings, help and the user's avatar, pushed down with
   `margin-top: auto`. Each is a rail item, the avatar included: a button of
-  `--sb-row` square that centres the picture. The avatar may grow to
-  `calc(var(--sb-row) - var(--sb-inset))` (`24px` at the defaults). Its centre
+  `--sb-row` square that centers the picture. The avatar may grow to
+  `calc(var(--sb-row) - var(--sb-inset))` (`24px` at the defaults). Its center
   still lands on the rail spine and on the footer midline, which is what the
   eye checks.
 - Rail items touch (`gap: 0`), exactly like the rows of a collapsed rail. To
@@ -102,8 +102,8 @@ bottom: on the same midline as the panel's footer.
 ```
 
 Rail icons are 1.25 times the panel icons (`20px` at the defaults). With no
-label beside them, the icon is the only thing to recognise, and a `16px`
-glyph in a `32px` square looks lost. The item is a grid that centres its
+label beside them, the icon is the only thing to recognize, and a `16px`
+glyph in a `32px` square looks lost. The item is a grid that centers its
 content, so the larger icon stays on the spine.
 
 - **State:** when an item changes the URL, make it a link with
@@ -114,7 +114,7 @@ content, so the larger icon stays on the spine.
   text.
 - **Label on screen:** show the name as a tooltip on hover and on
   `:focus-visible`, so keyboard users see it too. Place it at
-  `inset-inline-start: calc(var(--sb-rail) + var(--sb-pad))` from the window, vertically centred on the item.
+  `inset-inline-start: calc(var(--sb-rail) + var(--sb-pad))` from the window, vertically centered on the item.
   Render it outside any clipping ancestor (popover, portal or
   `position: fixed`). Show it after about `400ms` on hover, at once on focus
   and at once when moving between items while one is already showing.
@@ -142,15 +142,15 @@ A rail has no room for a count column, so the count moves onto the icon:
 .rail-item[aria-pressed="true"] { --item-bg: var(--color-active); background: var(--item-bg); }
 ```
 
-The badge's centre sits on the icon's top end corner whatever the icon
-size or the badge size. Its ring takes the colour behind the icon, so it cuts
+The badge's center sits on the icon's top end corner whatever the icon
+size or the badge size. Its ring takes the color behind the icon, so it cuts
 the badge out of the icon on an idle item and on the active pill alike; a
-fixed rail colour would draw a visible ring on the active pill. The rows of a
+fixed rail color would draw a visible ring on the active pill. The rows of a
 collapsed sidebar use the same three rules with their own states.
 
 Show a dot for "something new", or a number in a pill (grow `min-width` and
 `height` to `--sb-icon`) when the number matters. Hide it at zero. Repeat the
-count in the item's accessible name ("Mensagens, 3 não lidas").
+count in the item's accessible name ("Messages, 3 unread").
 
 ## The panel
 
@@ -201,7 +201,7 @@ the motion. Specific to the rail layout:
   focus. If focus was inside the panel when it closed, move it to the active
   rail item.
 - **Top bar button:** most apps also put a panel toggle at the start of the
-  main top bar. It is an icon button (regions.md) whose centre sits `spine`
+  main top bar. It is an icon button (regions.md) whose center sits `spine`
   from the main view's start edge, so it lines up with the panel's icons when
   the panel opens. It carries `aria-expanded` and `aria-controls` pointing at
   the panel.
@@ -211,7 +211,7 @@ the motion. Specific to the rail layout:
 ## Checklist
 
 - [ ] Rail width equals `--sb-rail` (one band) for the current `--sb-row` (`44`, `48` or `56`).
-- [ ] Every rail item, the workspace mark and the avatar centre on the rail's centre line.
+- [ ] Every rail item, the workspace mark and the avatar center on the rail's center line.
 - [ ] Rail items are `h × h` squares with no gap between them.
 - [ ] The first rail item is level with the panel's first row; the avatar shares the panel footer's midline.
 - [ ] The rail top cell, the panel header and the main top bar share one midline.

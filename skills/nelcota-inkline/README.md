@@ -15,16 +15,11 @@ desktop: miss 12 → 0 · warn 1 → 0 · optical 1 → 1
 
 ## Install as a skill
 
-Download `nelcota-inkline.zip` from the skill's page and extract it into your
-agent's skills folder:
-
-| Agent | Folder |
-|---|---|
-| Claude Code | `~/.claude/skills/` (or `.claude/skills/` in a project) |
-| Cursor, Codex and other agents that read `.agents` | `.agents/skills/` |
+Install with the skills CLI (works with Claude Code, Cursor, Codex and other
+agents that follow the Agent Skills format):
 
 ```sh
-unzip nelcota-inkline.zip -d ~/.claude/skills/
+npx skills add HanielCota/NelcotaSkills --skill nelcota-inkline
 ```
 
 Then ask for it in plain words: "the sidebar looks crooked", "check the
@@ -59,9 +54,10 @@ node scripts/inkline.ts probe
 | `--out <dir>` | Report and screenshots (default `.inkline`) |
 | `--no-shots` | Skip the 2x screenshots |
 | `--overlay` | With `--cdp`: leave the overlay drawn in the tab |
-| `--fail-on-miss` | Exit 1 when any miss is found |
-| `--strict` | Exit 1 when any miss or warn is found |
-| `--format json\|text` | Output on stdout (default `json`, compact for agents) |
+| `--fail-on <none\|miss\|warn>` | Exit 1 when deviations reach this level |
+| `--fail-on-miss` | Exit 1 when any miss is found (same as `--fail-on miss`) |
+| `--strict` | Exit 1 when any miss or warn is found (same as `--fail-on warn`) |
+| `--format json\|text` | Output on stdout (default `json`, compact for agents; `--json` is a shortcut) |
 | `--scope <selector>` | Audit only this part of the page |
 | `--ignore <selector>` | Skip matching elements; repeatable |
 | `--subpixel`, `--miss`, `--window` | Thresholds in px (0.75, 2, 6) |
@@ -90,11 +86,12 @@ whose triangle is deliberately shifted right so it looks centered.
 ```
 $ node scripts/inkline.ts audit examples/saas.html --format text --fail-on-miss
 inkline · examples/saas.html
-desktop 1440x900: 12 miss · 1 warn · 1 optical · 72 aligned
+desktop 1440x900: 12 miss · 1 warn · 1 optical · 68 aligned
+  scale: 4px (tokens)
   C1 miss    label-x                -4px  3/6  fix: component
      thead > tr > th:nth-of-type(1) padding-left: 12px (peers 16px) ← th { padding: 10px var(--space-4) 10px var(--space-3) } nelcota-inkline/examples/saas.html:183 [--space-3]
   C2 miss    center-y               +6px  1/17  fix: container
-     header.topbar > div.topbar-actions > div.user align-items: flow-start (peers center) ← .user { align-items: flex-start } nelcota-inkline/examples/saas.html:152
+     header.topbar > div.topbar-actions > div.user align-items: flex-start (peers center) ← .user { align-items: flex-start } nelcota-inkline/examples/saas.html:152
   C3 miss    trail-x                -4px  1/5  fix: local
      li:nth-of-type(3) > a.nav-item > span.badge margin-right: 4px (peers 0px) ← style="margin-right: 4px"
   C4 miss    icon-x,label-x         +3px  1/11  fix: component
@@ -105,6 +102,7 @@ desktop 1440x900: 12 miss · 1 warn · 1 optical · 72 aligned
      li:nth-of-type(4) > a.nav-item > span.nav-icon width: 18px (peers 20px) ← style="width: 18px" [off-scale]
   C7 optical box-center          +1.33px  1/1  fix: local
      div.player > button.play > svg artwork: ink 1.33px, centroid 0px (peers centered)
+  shot: .inkline/desktop.png
 $ echo $?
 1
 ```
@@ -163,7 +161,7 @@ jobs:
       - run: bun install && bun run build
       - run: bunx playwright install --with-deps chromium-headless-shell
       - run: bun run preview & sleep 3
-      - run: node .claude/skills/nelcota-inkline/scripts/inkline.ts audit http://localhost:4173 --fail-on-miss --format text
+      - run: bun .claude/skills/nelcota-inkline/scripts/inkline.ts audit http://localhost:4173 --fail-on-miss --format text
       - uses: actions/upload-artifact@v6
         if: failure()
         with:
@@ -193,11 +191,10 @@ Details: [references/axes.md](references/axes.md).
 
 ## Tests
 
-The tests live in the source repository, not in the downloaded `.zip`. From
-its root:
+From the repository root (tests live outside the installed skill folder):
 
 ```sh
-bun test skills/nelcota-inkline
+bun test tools/skill-tests/nelcota-inkline
 ```
 
 Unit tests cover the truth and clustering, the scale, centroids, source

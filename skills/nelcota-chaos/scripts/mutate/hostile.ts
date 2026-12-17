@@ -13,8 +13,8 @@ const TOKEN_TEXT = /^[\w-]{16,}$/
 // Two to five capitalized words, with the particles of real names between them: "Ana de Souza", not "Pay now".
 const NAME_TEXT = /^\p{Lu}[\p{L}'’.-]*(?:\s+(?:(?:da|de|do|dos|das|di|del|della|van|von|der|den|la|le|du|bin|al)\s+)?\p{Lu}[\p{L}'’.-]*){1,4}$/u
 
-export const HOSTILE_EMAIL = 'maria.fernanda.albuquerque.de.oliveira.santos@consultoria-financeira-exemplo.com.br'
-export const HOSTILE_URL = 'https://app.exemplo.com.br/organizacoes/8f14e45f-ceea-467f-a0e6-1a2b3c4d5e6f/configuracoes/faturamento?origem=painel-de-controle'
+const HOSTILE_EMAIL = 'maria.fernanda.albuquerque.de.oliveira.santos@consultoria-financeira-exemplo.com.br'
+const HOSTILE_URL = 'https://app.exemplo.com.br/organizacoes/8f14e45f-ceea-467f-a0e6-1a2b3c4d5e6f/configuracoes/faturamento?origem=painel-de-controle'
 
 const NAMES = [
   'Maria Fernanda Albuquerque de Oliveira Santos Ribeiro',

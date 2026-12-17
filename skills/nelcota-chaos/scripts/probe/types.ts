@@ -111,4 +111,8 @@ export type ProbeResult = {
 
 export type MutateOptions = { seed: number; ignore: string[] }
 
+export type ExtraMark = { key: string; sev: Severity; selector: string }
+
+export type DrawOptions = { counts?: Record<Severity, number>; extra?: ExtraMark[] }
+
 export type Point = { x: number; y: number }

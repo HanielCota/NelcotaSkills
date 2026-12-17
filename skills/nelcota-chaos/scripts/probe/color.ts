@@ -10,8 +10,8 @@ const LARGE_TEXT = 24
 const LARGE_BOLD_TEXT = 18.66
 const BOLD = 700
 
-export const AA_TEXT = 4.5
-export const AA_LARGE_TEXT = 3
+const AA_TEXT = 4.5
+const AA_LARGE_TEXT = 3
 
 export const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 }
 export const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 }
@@ -60,7 +60,7 @@ const channel = (value: number) => {
   return c <= 0.040_45 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
 }
 
-export const luminance = (color: Rgba) => 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b)
+const luminance = (color: Rgba) => 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b)
 
 // Float noise in the luminance math can land a hair under an exact threshold (2.9999999999 for 3).
 const RATIO_EPSILON = 1e-6

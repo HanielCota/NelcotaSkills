@@ -47,7 +47,7 @@ const Meta = ({ skill }: SkillCardProps) => {
       </span>
 
       <span className="flex items-center gap-1.5 transition-colors group-hover:text-text">
-        {t('catalog.viewSkill')}
+        <span className="text-trim">{t('catalog.viewSkill')}</span>
 
         <Icon
           name="arrow"

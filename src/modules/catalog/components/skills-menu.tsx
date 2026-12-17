@@ -87,7 +87,7 @@ const SkillColumn = ({ skills }: SkillColumnProps) => {
         {...sectionLink('skills')}
         className="mt-auto flex items-center gap-1.5 px-3 pt-3 pb-1 text-note text-text-muted transition-colors hover:text-text"
       >
-        {t('catalog.menuAll')}
+        <span className="text-trim">{t('catalog.menuAll')}</span>
 
         <Icon
           name="arrow"
@@ -166,7 +166,7 @@ const FeaturedCard = ({ skill }: FeaturedCardProps) => {
       />
 
       {skill.showcaseCount > 0 && (
-        <span className="absolute top-4 left-4 rounded-pill bg-primary px-2.5 py-0.5 text-note text-on-primary">
+        <span className="absolute top-5 left-5 rounded-pill bg-primary px-2.5 py-0.5 text-note text-on-primary">
           {t('catalog.showcase')}
         </span>
       )}
@@ -178,7 +178,7 @@ const FeaturedCard = ({ skill }: FeaturedCardProps) => {
       </span>
 
       <span className="mt-4 flex items-center gap-1.5 text-button text-text">
-        {t('catalog.viewSkill')}
+        <span className="text-trim">{t('catalog.viewSkill')}</span>
 
         <Icon
           name="arrow"

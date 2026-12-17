@@ -7,6 +7,7 @@ type Listener = (params: unknown) => void
 
 // A call the browser never answers (a page stuck in a dialog or a script loop) fails instead of hanging the run.
 const CALL_TIMEOUT = 45_000
+const CONNECT_TIMEOUT = 15_000
 
 export type Waiter = { done: Promise<unknown>; cancel: () => void }
 
@@ -17,20 +18,25 @@ export type Cdp = {
   close: () => void
 }
 
-const waitFor = (on: Cdp['on'], method: string, timeout: number): Waiter => {
+const waitFor = (on: Cdp['on'], waiters: Set<(error: Error) => void>, method: string, timeout: number): Waiter => {
   const handle: { cancel: () => void } = { cancel: () => undefined }
   const done = new Promise<unknown>((resolve, reject) => {
+    const abort = (error: Error) => {
+      handle.cancel()
+      reject(error)
+    }
+
     const off = on(method, (params) => {
       handle.cancel()
       resolve(params)
     })
-    const timer = setTimeout(() => {
-      off()
-      reject(new Error(`${method}: no event after ${String(timeout)} ms`))
-    }, timeout)
+    const timer = setTimeout(() => abort(new Error(`${method}: no event after ${String(timeout)} ms`)), timeout)
+
+    waiters.add(abort)
 
     handle.cancel = () => {
       clearTimeout(timer)
+      waiters.delete(abort)
       off()
     }
   })
@@ -78,14 +84,21 @@ const settle = (message: Record<string, unknown>, pending: Map<number, Pending>)
 const createClient = (socket: WebSocket): Cdp => {
   const pending = new Map<number, Pending>()
   const listeners = new Map<string, Set<Listener>>()
+  const waiters = new Set<(error: Error) => void>()
   const counter = { next: 0 }
 
-  socket.addEventListener('message', (event: MessageEvent<unknown>) => handleMessage(event.data, pending, listeners))
-  socket.addEventListener('close', () => {
+  const rejectAll = () => {
     for (const waiting of pending.values()) waiting.reject(new Error(`${waiting.method}: the browser closed the connection`))
 
+    for (const abort of waiters) abort(new Error('the browser closed the connection'))
+
     pending.clear()
-  })
+    waiters.clear()
+  }
+
+  socket.addEventListener('message', (event: MessageEvent<unknown>) => handleMessage(event.data, pending, listeners))
+  socket.addEventListener('close', rejectAll)
+  socket.addEventListener('error', rejectAll)
 
   const on = (method: string, listener: Listener) => {
     const set = listeners.get(method) ?? new Set<Listener>()
@@ -113,10 +126,17 @@ const createClient = (socket: WebSocket): Cdp => {
         }
 
         pending.set(id, { resolve: (value) => complete(() => resolve(value)), reject: (error) => complete(() => reject(error)), method })
-        socket.send(JSON.stringify({ id, method, params }))
+
+        try {
+          socket.send(JSON.stringify({ id, method, params }))
+        } catch (error) {
+          clearTimeout(timer)
+          pending.delete(id)
+          reject(error instanceof Error ? error : new Error(String(error)))
+        }
       }),
     on,
-    once: (method, timeout) => waitFor(on, method, timeout),
+    once: (method, timeout) => waitFor(on, waiters, method, timeout),
     close: () => socket.close(),
   }
 }
@@ -124,7 +144,17 @@ const createClient = (socket: WebSocket): Cdp => {
 export const connectCdp = (url: string) =>
   new Promise<Cdp>((resolve, reject) => {
     const socket = new WebSocket(url)
+    const timer = setTimeout(() => {
+      socket.close()
+      reject(new Error(`timed out opening the DevTools socket at ${url}`))
+    }, CONNECT_TIMEOUT)
 
-    socket.addEventListener('open', () => resolve(createClient(socket)))
-    socket.addEventListener('error', () => reject(new Error(`cannot open the DevTools socket at ${url}`)))
+    socket.addEventListener('open', () => {
+      clearTimeout(timer)
+      resolve(createClient(socket))
+    })
+    socket.addEventListener('error', () => {
+      clearTimeout(timer)
+      reject(new Error(`cannot open the DevTools socket at ${url}`))
+    })
   })

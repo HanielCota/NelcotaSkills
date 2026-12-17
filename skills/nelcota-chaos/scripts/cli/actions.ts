@@ -67,6 +67,28 @@ export const reopenPopup = async (session: Session, index: number) => {
   await openAt(session, index)
 }
 
+const restorePage = async (session: Session, plan: Plan, url: string) => {
+  await session.page.navigate(url)
+
+  for (const step of plan.steps) await session.page.act(step)
+
+  if (plan.steps.length > 0) await session.page.idle()
+
+  await session.ensureProbe()
+}
+
+const onPopupNavigation = async (session: Session, plan: Plan, url: string, state: { index: number; checked: number; reopen: number | null }) => {
+  await restorePage(session, plan, url)
+
+  if (state.reopen !== null) {
+    await call(session, 'triggers', plan.overlays, plan.ignore)
+
+    for (let prev = 0; prev < state.index; prev += 1) await tryPopup(session, prev, url)
+  }
+
+  return state.checked === 0 ? done('trigger navigated to another page') : done(null, [], state.reopen)
+}
+
 const openPopups = async (session: Session, plan: Plan) => {
   const count = await call(session, 'triggers', plan.overlays, plan.ignore)
   const url = await session.page.url()
@@ -75,11 +97,14 @@ const openPopups = async (session: Session, plan: Plan) => {
 
 
   let reopen: number | null = null
+  let checked = 0
 
   for (let index = 0; index < count; index += 1) {
     const found = await tryPopup(session, index, url)
 
-    if (found === null) break
+    if (found === null) return onPopupNavigation(session, plan, url, { index, checked, reopen })
+
+    checked += 1
 
     if (found > 0) reopen ??= index
   }
@@ -105,7 +130,7 @@ const doubleSubmit = (selector: string, writes: number, isLocked: boolean): RawG
 const clickTwice = async (session: Session, selector: string) => {
   const point = await pointOf(session.page.evaluate, selector)
 
-  if (point === null) return null
+  if (point === null) return { matched: false, group: null }
 
 
   const started = Date.now()
@@ -120,7 +145,7 @@ const clickTwice = async (session: Session, selector: string) => {
 
   const writes = session.network.writesSince(started)
 
-  return writes >= 2 ? doubleSubmit(selector, writes, isLocked) : null
+  return { matched: true, group: writes >= 2 ? doubleSubmit(selector, writes, isLocked) : null }
 }
 
 const doubleClicks = async (session: Session, plan: Plan, url: string) => {
@@ -130,17 +155,19 @@ const doubleClicks = async (session: Session, plan: Plan, url: string) => {
 
 
   const extra: RawGroup[] = []
+  let matched = 0
 
   for (const selector of plan.clicks) {
-    const found = await clickTwice(session, selector)
+    if (matched > 0) await restorePage(session, plan, url)
 
-    if (found !== null) extra.push(found)
+    const clicked = await clickTwice(session, selector)
 
-    await session.page.navigate(url)
-    await session.ensureProbe()
+    if (clicked.matched) matched += 1
+
+    if (clicked.group !== null) extra.push(clicked.group)
   }
 
-  return done(null, extra)
+  return matched === 0 ? done('none of the "clicks" selectors matched on this page') : done(null, extra)
 }
 
 export const prepare = async (session: Session, plan: Plan, scenario: Scenario, url: string): Promise<Prepared> => {

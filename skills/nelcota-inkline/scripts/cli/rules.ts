@@ -4,10 +4,11 @@ import type { Cluster } from '../probe/types.ts'
 import type { Cdp } from './cdp.ts'
 import { isRecord } from './result.ts'
 
-type Declaration = { name: string; value: string }
-type Rule = { selector: string; origin: string; sheetId: string | null; line: number; declarations: Declaration[] }
+export type Declaration = { name: string; value: string; important?: boolean }
+export type Rule = { selector: string; origin: string; sheetId: string | null; line: number; declarations: Declaration[] }
+export type MatchedStyles = { rules: Rule[]; inline: Declaration[] }
 
-// A longhand can come from any of these shorthands.
+// A longhand can come from any of these shorthands (LTR logical mapping; RTL swaps start/end).
 const SHORTHANDS: Record<string, string[]> = {
   'padding-left': ['padding', 'padding-inline', 'padding-inline-start'],
   'padding-right': ['padding', 'padding-inline', 'padding-inline-end'],
@@ -19,10 +20,15 @@ const SHORTHANDS: Record<string, string[]> = {
   'margin-bottom': ['margin', 'margin-block', 'margin-block-end'],
   'border-left-width': ['border-left', 'border', 'border-width', 'border-inline-start', 'border-inline-start-width', 'border-inline'],
   'border-right-width': ['border-right', 'border', 'border-width', 'border-inline-end', 'border-inline-end-width', 'border-inline'],
+  left: ['inset', 'inset-inline', 'inset-inline-start'],
+  right: ['inset', 'inset-inline', 'inset-inline-end'],
+  top: ['inset', 'inset-block', 'inset-block-start'],
+  bottom: ['inset', 'inset-block', 'inset-block-end'],
   width: ['inline-size', 'flex-basis', 'size'],
   height: ['block-size', 'size'],
   'column-gap': ['gap'],
   'align-items': ['place-items'],
+  'align-self': ['place-self'],
   'justify-content': ['place-content'],
   'line-height': ['font'],
 }
@@ -56,7 +62,7 @@ const readDeclarations = (style: unknown): Declaration[] => {
     if (!isRecord(item) || item['disabled'] === true || (isWritten && !isRecord(item['range']))) return []
 
 
-    const declaration = { name: textOf(item['name']), value: textOf(item['value']) }
+    const declaration: Declaration = { name: textOf(item['name']), value: textOf(item['value']), important: item['important'] === true }
 
     return declaration.name === '' || declaration.value === '' ? [] : [declaration]
   })
@@ -82,10 +88,22 @@ const readRule = (match: unknown): Rule | null => {
   }
 }
 
-const findDeclaration = (declarations: Declaration[], prop: string) => {
-  const names = [prop, ...(SHORTHANDS[prop] ?? [])]
+const swapLogical = (names: string[]) => names.map((name) => name.replace(/-(start|end)(?=-|$)/, (_, edge: string) => (edge === 'start' ? '-end' : '-start')))
 
-  return names.map((name) => declarations.findLast((declaration) => declaration.name === name)).find((found) => found !== undefined) ?? null
+const shorthandsFor = (prop: string, rtl: boolean) => {
+  const list = SHORTHANDS[prop] ?? []
+
+  return rtl ? swapLogical(list) : list
+}
+
+export const findDeclaration = (declarations: Declaration[], prop: string, rtl = false): Declaration | null => {
+  const nameSet = new Set([prop, ...shorthandsFor(prop, rtl)])
+  const important = declarations.findLast((declaration) => declaration.important === true && nameSet.has(declaration.name))
+
+  if (important !== undefined) return important
+
+
+  return declarations.findLast((declaration) => nameSet.has(declaration.name)) ?? null
 }
 
 // Which value of a box shorthand sets each side: top right bottom left, with CSS's rules for 1 to 3 values.
@@ -118,22 +136,22 @@ export const splitValues = (value: string) =>
       { values: [], open: 0 },
     ).values
 
-// padding-inline and margin-inline: start then end, which are left then right in left-to-right text.
-const INLINE_SHORTHANDS = new Set(['padding-inline', 'margin-inline'])
+// padding-inline, margin-inline and inset-inline: start then end (left then right in LTR, swapped in RTL).
+const INLINE_SHORTHANDS = new Set(['padding-inline', 'margin-inline', 'inset-inline'])
 
 // The variable behind the culprit's side: from the longhand itself, or from its slot in padding/margin/inset/gap.
 const isWholeValue = (name: string, prop: string) => name === prop || name.endsWith('-start') || name.endsWith('-end')
 
-const sideOf = (prop: string) => /-(top|right|bottom|left)(?:-|$)/.exec(prop)?.[1] ?? 'top'
+const sideOf = (prop: string) => /(?:^|-)(top|right|bottom|left)(?:-|$)/.exec(prop)?.[1] ?? 'top'
 
 // The second value of a two-value shorthand, when the culprit is its second part.
 const secondWhen = (isSecond: boolean, count: number) => (isSecond && count > 1 ? 1 : 0)
 
 // gap is "row column": column-gap is its second value when there are two.
-const slotOf = (name: string, prop: string, count: number) => {
+const slotOf = (name: string, prop: string, count: number, rtl: boolean) => {
   if (name === 'gap') return secondWhen(prop === 'column-gap', count)
 
-  if (INLINE_SHORTHANDS.has(name)) return secondWhen(sideOf(prop) === 'right', count)
+  if (INLINE_SHORTHANDS.has(name)) return secondWhen(rtl ? sideOf(prop) === 'left' : sideOf(prop) === 'right', count)
 
   if (!BOX_SHORTHANDS.has(name)) return null
 
@@ -141,22 +159,43 @@ const slotOf = (name: string, prop: string, count: number) => {
   return SIDE_INDEX[sideOf(prop)]?.[count - 1] ?? 0
 }
 
-const valueFor = (declaration: Declaration, prop: string) => {
+const valueFor = (declaration: Declaration, prop: string, rtl: boolean) => {
   if (MIXED_SHORTHANDS.has(declaration.name) && declaration.name !== prop) return null
 
   if (isWholeValue(declaration.name, prop)) return declaration.value
 
 
   const values = splitValues(declaration.value)
-  const slot = slotOf(declaration.name, prop, values.length)
+  const slot = slotOf(declaration.name, prop, values.length, rtl)
 
   return slot === null ? null : (values[slot] ?? null)
 }
 
-export const tokenOf = (declaration: Declaration, prop: string): string | null => {
-  const value = valueFor(declaration, prop)
+// Matches a direct var(--name) (with optional fallback), not expressions like calc(var(--spacing) * 2.5).
+const isBareVar = (value: string) => {
+  if (!value.startsWith('var(') || !value.endsWith(')')) return false
 
-  return value === null ? null : (/var\((--[\w-]+)/.exec(value)?.[1] ?? null)
+
+  let depth = 0
+
+  for (let index = 3; index < value.length; index += 1) {
+    if (value[index] === '(') depth += 1
+
+    if (value[index] === ')') depth -= 1
+
+    if (depth === 0 && index < value.length - 1) return false
+  }
+
+  return depth === 0
+}
+
+export const tokenOf = (declaration: Declaration, prop: string, rtl = false): string | null => {
+  const value = valueFor(declaration, prop, rtl)?.trim() ?? null
+
+  if (value === null || !isBareVar(value)) return null
+
+
+  return /^var\(\s*(--[\w-]+)/.exec(value)?.[1] ?? null
 }
 
 // Vite serves CSS as inline <style> tags that name their file in data-vite-dev-id.
@@ -172,13 +211,13 @@ const viteFileOf = async (cdp: Cdp, header: Record<string, unknown>) => {
   return index === -1 ? null : (attributes[index + 1] ?? null)
 }
 
-const shortPath = (url: string) => url.replace(/^(?:https?|file):\/\/[^/]*/, '').replace(/\?.*$/, '').replace(/^\/+/, '')
+const shortPath = (url: string) => url.replaceAll('\\', '/').replace(/^(?:https?|file):\/\/[^/]*/, '').replace(/\?.*$/, '').replace(/^\/+/, '')
 
 type Sheets = ReturnType<typeof watchSheets>
 
-// What one enrichment asks the browser once: the Vite file of each stylesheet and the matched rules of each node.
+// What one enrichment asks the browser once: the Vite file of each stylesheet, matched rules, and culprit directions.
 // Promises are kept, so clusters traced at the same time share one call.
-type Lookups = { cdp: Cdp; sheets: Sheets; viteFiles: Map<string, Promise<string | null>>; matched: Map<number, ReturnType<typeof matchedRules>> }
+type Lookups = { cdp: Cdp; sheets: Sheets; directions: Record<string, boolean>; viteFiles: Map<string, Promise<string | null>>; matched: Map<number, ReturnType<typeof matchedRules>> }
 
 const remember = <K, V>(cache: Map<K, Promise<V>>, key: K, load: () => Promise<V>) => {
   const known = cache.get(key)
@@ -205,9 +244,14 @@ const locate = async (lookups: Lookups, rule: Rule): Promise<string | null> => {
   if (vite !== null) return `${shortPath(vite)}:${String(rule.line + 1)}`
 
 
+  const source = shortPath(textOf(header['sourceURL']))
+
+  if (source === '') return null
+
+
   const offset = header['isInline'] === true ? numberOf(header['startLine']) : 0
 
-  return `${shortPath(textOf(header['sourceURL'])).split('/').slice(-3).join('/')}:${String(offset + rule.line + 1)}`
+  return `${source.split('/').slice(-3).join('/')}:${String(offset + rule.line + 1)}`
 }
 
 const nodeOfCulprit = async (cdp: Cdp, id: string) => {
@@ -223,7 +267,7 @@ const nodeOfCulprit = async (cdp: Cdp, id: string) => {
   return isRecord(requested) && typeof requested['nodeId'] === 'number' ? requested['nodeId'] : null
 }
 
-const matchedRules = async (cdp: Cdp, nodeId: number) => {
+const matchedRules = async (cdp: Cdp, nodeId: number): Promise<MatchedStyles> => {
   const matched = await cdp.send('CSS.getMatchedStylesForNode', { nodeId })
   const rules = isRecord(matched) && Array.isArray(matched['matchedCSSRules']) ? matched['matchedCSSRules'].map(readRule) : []
   const inline = isRecord(matched) ? readDeclarations(matched['inlineStyle']) : []
@@ -231,24 +275,47 @@ const matchedRules = async (cdp: Cdp, nodeId: number) => {
   return { rules: rules.filter((rule) => rule !== null), inline }
 }
 
-// The winning declaration: inline style, else the last author rule that sets the property.
-const winningDeclaration = (matched: Awaited<ReturnType<typeof matchedRules>>, prop: string) => {
-  const fromInline = findDeclaration(matched.inline, prop)
+const findInRules = (rules: Rule[], prop: string, rtl: boolean, importantOnly: boolean) => {
+  for (let index = rules.length - 1; index >= 0; index -= 1) {
+    const rule = rules[index]
+
+    if (rule?.origin !== 'regular') continue
+
+    const list = importantOnly ? rule.declarations.filter((declaration) => declaration.important === true) : rule.declarations
+    const declaration = findDeclaration(list, prop, rtl)
+
+    if (declaration !== null) return { declaration, rule }
+  }
+
+  return null
+}
+
+// Cascade precedence: inline !important > author !important > inline normal > last author normal.
+export const winningDeclaration = (matched: MatchedStyles, prop: string, rtl = false) => {
+  const fromInline = findDeclaration(matched.inline, prop, rtl)
+
+  if (fromInline?.important === true) return { declaration: fromInline, rule: null }
+
+  const fromImportantRule = findInRules(matched.rules, prop, rtl, true)
+
+  if (fromImportantRule !== null) return fromImportantRule
 
   if (fromInline !== null) return { declaration: fromInline, rule: null }
 
 
-  const winner = matched.rules.filter((rule) => rule.origin === 'regular').findLast((rule) => findDeclaration(rule.declarations, prop) !== null)
-  const declaration = winner === undefined ? null : findDeclaration(winner.declarations, prop)
-
-  return winner === undefined || declaration === null ? null : { declaration, rule: winner }
+  return findInRules(matched.rules, prop, rtl, false)
 }
 
 type Won = NonNullable<ReturnType<typeof winningDeclaration>>
 
-const applyWinner = (cluster: Cluster, cause: NonNullable<Cluster['cause']>, won: Won, at: string | null) => {
+const applyWinner = (cluster: Cluster, won: Won, at: string | null, rtl: boolean) => {
+  const { cause } = cluster
+
+  if (cause === null) return
+
+
   const { declaration, rule } = won
-  const token = tokenOf(declaration, cause.prop)
+  const token = tokenOf(declaration, cause.prop, rtl)
 
   cause.rule = rule === null ? 'style=""' : rule.selector
   cause.css = `${declaration.name}: ${declaration.value}`
@@ -271,15 +338,31 @@ const enrichOne = async (lookups: Lookups, cluster: Cluster) => {
 
 
   const { cdp } = lookups
+  const rtl = lookups.directions[cluster.id] === true
   const nodeId = await nodeOfCulprit(cdp, cluster.id)
-  const won = nodeId === null ? null : winningDeclaration(await remember(lookups.matched, nodeId, () => matchedRules(cdp, nodeId)), cause.prop)
+  const won = nodeId === null ? null : winningDeclaration(await remember(lookups.matched, nodeId, () => matchedRules(cdp, nodeId)), cause.prop, rtl)
 
   if (won === null) return
 
 
   const at = won.rule === null ? null : await locate(lookups, won.rule)
 
-  applyWinner(cluster, cause, won, at)
+  applyWinner(cluster, won, at, rtl)
+}
+
+const directionsOf = async (cdp: Cdp, ids: string[]): Promise<Record<string, boolean>> => {
+  if (ids.length === 0) return {}
+
+
+  const expression = `Object.fromEntries(${JSON.stringify(ids)}.map((id) => { const el = globalThis.__inkline.culprit(id); return [id, el !== null && getComputedStyle(el).direction === 'rtl'] }))`
+  const evaluated = await cdp.send('Runtime.evaluate', { expression, returnByValue: true }).catch(() => null)
+  const result = isRecord(evaluated) ? evaluated['result'] : undefined
+  const value = isRecord(result) ? result['value'] : undefined
+
+  if (!isRecord(value)) return {}
+
+
+  return Object.fromEntries(Object.entries(value).map(([id, flag]) => [id, flag === true]))
 }
 
 // Clusters are traced a few at a time: each takes several round trips, and each cluster writes only its own cause.
@@ -305,7 +388,8 @@ export const eachLimited = async <T>(values: T[], limit: number, task: (value: T
 export const enrichCauses = async (cdp: Cdp, clusters: Cluster[], sheets: Sheets) => {
   await cdp.send('DOM.getDocument', { depth: 0 })
 
-  const lookups: Lookups = { cdp, sheets, viteFiles: new Map(), matched: new Map() }
+  const directions = await directionsOf(cdp, clusters.map((cluster) => cluster.id))
+  const lookups: Lookups = { cdp, sheets, directions, viteFiles: new Map(), matched: new Map() }
 
   await eachLimited(clusters, CONCURRENT_CLUSTERS, (cluster) => enrichOne(lookups, cluster))
 }

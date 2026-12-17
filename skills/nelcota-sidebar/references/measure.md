@@ -2,11 +2,10 @@
 
 Two ways to run the same checks:
 
-- **The script** (`scripts/measure.ts`): a real browser, all three densities,
-  open and closed, plus behaviour checks. Use it whenever the project has
-  Playwright.
-- **The snippets** below: paste them inside the page (browser tool, devtools
-  console). Use them without Playwright.
+- **The script** (`scripts/measure.ts`): a real Chromium over CDP with zero
+  dependencies, all three densities, open and closed, plus behavior checks.
+- **The snippets** below: paste them inside the page (browser tool, DevTools
+  console) when running checks by hand.
 
 Before the tokens exist, the map snippet (and the script's `--map`) reads an
 existing sidebar and says which knobs it was aiming at.
@@ -26,13 +25,16 @@ agree.
 
 ## Running the script
 
-Run it from the project folder, with Node 22.18 or later, or Bun (both run
-TypeScript directly). It loads Playwright from the project, and uses
-Playwright's Chromium, or Chrome or Edge when that is missing.
+Requirements:
+
+- Node 22.18 or later, or Bun (both run TypeScript directly; no dependencies to
+  install).
+- Any Chromium: Chrome, Edge, Chromium or a Playwright download. Found on its
+  own; set `CHROME_PATH` or `--browser` to pick one.
 
 ```sh
-node <skill folder>/scripts/measure.ts http://localhost:5173 --toggle "#collapse-toggle"
-node <skill folder>/scripts/measure.ts app.html --toggle "#panel-toggle" --column .rail --column .panel
+node <skill>/scripts/measure.ts http://localhost:5173 --toggle "#collapse-toggle"
+node <skill>/scripts/measure.ts app.html --toggle "#panel-toggle" --column .rail --column .panel
 ```
 
 - `--toggle`: the collapse button, or the button that closes the panel.
@@ -44,8 +46,7 @@ node <skill folder>/scripts/measure.ts app.html --toggle "#panel-toggle" --colum
   pass `--selectors file.json`. A key that is not in `SELECTORS` stops the
   run, so a typo never leaves a check on the default class names.
 - `--menu`: the button that opens the drawer on a phone (mobile.md).
-- `--shortcut`: the collapse shortcut in Playwright's notation, e.g.
-  `ControlOrMeta+B`.
+- `--shortcut`: the collapse shortcut, e.g. `ControlOrMeta+B`.
 - `--rtl`: also sets `dir="rtl"` on the page, so everything is measured
   mirrored. Use it when the app ships Arabic, Hebrew or Persian.
 - `--no-persist`: the app deliberately does not remember the collapsed
@@ -55,27 +56,28 @@ node <skill folder>/scripts/measure.ts app.html --toggle "#panel-toggle" --colum
 - `--shots <folder>`: saves `open.png` and `closed.png` at 2x for step 6, and
   `phone.png` and `phone-drawer.png` at 3x with `--menu`, with the pointer and
   focus moved away so no hover or tooltip ends up in them.
-- `--viewport 1280x800`, `--browser <path>` for a specific Chrome, and
-  `--wait <ms>` only for a page that keeps changing after it has drawn.
+- `--viewport 1280x800`, `--browser <path>` for a specific Chromium executable,
+  and `--wait <ms>` only for a page that keeps changing after it has drawn.
 
 An unknown or empty flag stops the run: a mistyped `--togle` would otherwise
 skip every toggle check and still print `PASS`.
 
-How it runs, following Playwright's own advice:
+How it runs:
 
-- Each density gets a fresh browser context, closed even when the run fails.
+- Each density gets a fresh isolated browser context, closed even when the run
+  fails.
 - It never sleeps a fixed time. After loading it waits for the shell to be
   visible, for the fonts, and for running animations to end; after each toggle
   it waits for the transition to end.
-- It clicks the toggle with `locator.click()`, like a user: Playwright waits
-  until the button is visible, stable, enabled and is the element under the
-  pointer. The tracker starts its clock on that click event.
+- It clicks the toggle like a user, checking that the button is visible,
+  enabled, not inert, and is the element under the pointer before sending real
+  mouse events. The tracker starts its clock on that click event.
 
-For each density it prints one line (`open`, `close`, `closed`, `behaviour`,
+For each density it prints one line (`open`, `close`, `closed`, `behavior`,
 `reopen`, with the share of the width covered one frame after the click), then
 `PASS`, or `FAIL` and one line per problem, prefixed with its density. The
 exit code is `0` on pass, `1` on failure, and `2` when it could not measure
-(no Playwright, no browser, the page did not load, no tokens, a bad flag).
+(no browser, the page did not load, no tokens, a bad flag).
 
 On top of the geometry it fails when:
 
@@ -85,14 +87,16 @@ On top of the geometry it fails when:
   frame after the click: an ease-in or ease-in-out);
 - `aria-expanded` does not follow the state, or the toggle loses focus after
   the click (a re-rendered button);
-- a closed panel still has controls reachable with Tab (it is not `inert`);
+- a closed panel still has controls reachable with Tab (it is not `inert`), or
+  a collapsed sidebar leaves faded controls reachable with Tab instead of
+  hiding them with `visibility: hidden` or `inert`;
 - the page scrolls sideways;
 - the column still animates under reduced motion;
 - after a reload the collapsed state is gone, or comes back with motion (the
   script samples the width from the first frame of the reload);
 - the shortcut does not toggle the column, or a second press does not bring it
   back;
-- on a phone (390 × 844, touch): columns still sit beside the content; the
+- on a phone (390 × 844, touch): any column still sits beside the content; the
   menu button opens no modal dialog; focus is not inside the drawer, or Tab
   leaves it; Esc or a tap outside does not close it, or focus does not return
   to the menu button; rows are under `44px`, or no row is found; the drawer's
@@ -125,7 +129,7 @@ own start edge: the left, or the right when the page is right-to-left.
 const SELECTORS = {
   shell: '.app-shell',
   columns: '.sidebar, .rail, .panel',
-  icons: '.nav-row > svg, .nav-row > .icon, .mark, .avatar, .rail-item > svg',
+  icons: '.nav-row > svg:not(.chevron), .nav-row > .icon, .mark, .avatar, .rail-item > svg',
   labels: '.nav-row .label, .brand-name, .footer-name',
   trailing: '.count, .chevron, .sidebar-header .icon-button, .panel-header .icon-button',
   bands: '.rail-top, .sidebar-header, .panel-header, .sidebar-footer, .panel-footer, .main-topbar',
@@ -157,12 +161,13 @@ const measureSidebar = () => {
     return values
   }
   const t = readTokens(shell)
-  // Visible means it has a size and neither it nor any ancestor is fully transparent.
+  // Visible means it has a size and neither it nor any ancestor is hidden or fully transparent.
   const visible = (el) => {
     const r = el.getBoundingClientRect()
     if (r.width === 0 || r.height === 0) return false
     for (let node = el; node; node = node.parentElement) {
-      if (getComputedStyle(node).opacity === '0') return false
+      const style = getComputedStyle(node)
+      if (style.opacity === '0' || style.visibility === 'hidden') return false
     }
     return true
   }
@@ -190,8 +195,8 @@ const measureSidebar = () => {
       const r = el.getBoundingClientRect()
       return round(fromStart(r.left + r.width / 2))
     })
-    // Only labels that follow an icon start at textX; an icon-less title starts like a heading.
-    const afterIcon = (el) => { const row = el.closest(SELECTORS.rows); return !row || row.querySelector(SELECTORS.icons) }
+    // Labels that follow an icon (or sit inside nested children) start at textX; an icon-less title starts like a heading.
+    const afterIcon = (el) => { const row = el.closest(SELECTORS.rows); return !row || row.querySelector(SELECTORS.icons) || row.closest('.nav-children') }
     const labels = isRail ? [] : inside(SELECTORS.labels).filter(afterIcon).map((el) => {
       const r = el.getBoundingClientRect()
       return round(fromStart(rtl ? r.right : r.left))
@@ -205,12 +210,12 @@ const measureSidebar = () => {
       const off = values.filter((v) => Math.abs(v - expected) > TOLERANCE)
       if (off.length > 0) failures.push(`${name}: ${what} expected ${round(expected)}, found ${[...new Set(off)].join(', ')}`)
     }
-    check('icon centre', icons, c.spine)
+    check('icon center', icons, c.spine)
     check('label start', labels, textX)
     // Trailing buttons that touch sit at spine, spine + row, spine + 2 row...
-    const slot = (v) => c.spine + Math.max(0, Math.round((v - c.spine) / c.row)) * c.row
+    const slot = (v) => (c.row > 0 ? c.spine + Math.max(0, Math.round((v - c.spine) / c.row)) * c.row : c.spine)
     const offSlot = trailing.filter((v) => Math.abs(v - slot(v)) > TOLERANCE)
-    if (offSlot.length > 0) failures.push(`${name}: trailing centre expected ${round(c.spine)} (or one more row per extra button) from the right edge, found ${[...new Set(offSlot)].join(', ')}`)
+    if (offSlot.length > 0) failures.push(`${name}: trailing center expected ${round(c.spine)} (or one more row per extra button) from the end edge, found ${[...new Set(offSlot)].join(', ')}`)
     if (isRail) check('rail width', [round(box.width)], c.rail)
 
     // Spacing: rows of one group touch, groups in the scroll area sit one section apart,
@@ -262,13 +267,14 @@ const measureSidebar = () => {
 
   const bands = [...document.querySelectorAll(SELECTORS.bands)].filter(visible).map((el) => {
     const r = el.getBoundingClientRect()
-    return { name: el.className || el.tagName, height: round(r.height), midline: round(r.top + r.height / 2) }
+    return { name: el.className || el.tagName, height: round(r.height), midline: round(r.top + r.height / 2), isFooter: el.matches(SELECTORS.footers) }
   })
-  const tops = bands.filter((b) => !/footer/.test(b.name))
+  const tops = bands.filter((b) => !b.isFooter)
   for (const b of bands) {
     if (Math.abs(b.height - t.band) > TOLERANCE) failures.push(`${b.name}: band height expected ${round(t.band)}, found ${b.height}`)
   }
-  if (new Set(tops.map((b) => b.midline)).size > 1) failures.push(`top bands do not share a midline: ${tops.map((b) => `${b.name} ${b.midline}`).join(', ')}`)
+  const midlines = tops.map((b) => b.midline)
+  if (midlines.length > 1 && Math.max(...midlines) - Math.min(...midlines) > TOLERANCE) failures.push(`top bands do not share a midline: ${tops.map((b) => `${b.name} ${b.midline}`).join(', ')}`)
 
   return { tokens: t, columns, bands, failures, pass: failures.length === 0 }
 }
@@ -312,14 +318,14 @@ curve shows `0%` there.
 
 Sampling starts on the click event itself, not when the function is called.
 `armCollapseTracker` arms it without clicking, so a real click (yours, or
-Playwright's `locator.click()` in `scripts/measure.ts`) can trigger it; the
-result is then in `collapseTracker`.
+`scripts/measure.ts`) can trigger it; the result is then in `collapseTracker`.
 
 ```js
 const armCollapseTracker = (toggleSelector, columnSelector) => {
-  // The visible match: the selector may also match the copy in a closed drawer.
+  // The visible match outside any closed drawer: a selector may also match the drawer's copy.
   const toggle = [...document.querySelectorAll(toggleSelector)].find((el) => el.checkVisibility())
-  const column = document.querySelector(columnSelector)
+  const columnMatches = [...document.querySelectorAll(columnSelector)].filter((el) => el.closest('dialog:not([open])') === null)
+  const column = columnMatches.find((el) => el.checkVisibility()) ?? columnMatches[0] ?? null
   const spine = measureSidebar().tokens?.spine
   if (!toggle || !column || spine === undefined) {
     globalThis.collapseTracker = Promise.resolve({ error: `not found: ${!toggle ? toggleSelector : !column ? columnSelector : 'the tokens'}` })
@@ -360,8 +366,8 @@ const armCollapseTracker = (toggleSelector, columnSelector) => {
         icons.forEach((el, i) => {
           const r = el.getBoundingClientRect()
           if (r.width === 0 && r.height === 0) return // a panel that ends at display: none
-          const centre = rtl ? box.right - (r.left + r.width / 2) : r.left + r.width / 2 - box.left
-          maxDrift = Math.max(maxDrift, Math.abs(centre - spine))
+          const center = rtl ? box.right - (r.left + r.width / 2) : r.left + r.width / 2 - box.left
+          maxDrift = Math.max(maxDrift, Math.abs(center - spine))
           maxJump = Math.max(maxJump, Math.abs(r.top - startTops[i]))
         })
       }
@@ -395,13 +401,13 @@ the raw values; `scripts/measure.ts --map` prints them as a table with the
 knobs that fit best:
 
 ```text
-.sidebar (240px)
+.sidebar (240px, 12 rows)
   row height      36 ×9, 32 ×3           → --sb-row: 2.25rem
   row inset       12 ×10, 8 ×2           → --sb-pad: 0.75rem
   icon size       18 ×8, 16 ×4           → --sb-icon: 1.125rem
   icon to label   10 ×6, 12 ×4           → --sb-gap: 0.625rem
   radius          8 ×12                  → --sb-radius: 0.5rem
-  icon centre     30 ×8, 28 ×2, 26 ×2      one spine would be 30
+  icon center     30 ×8, 28 ×2, 26 ×2      one spine would be 30
   label start     49 ×6, 51 ×4             one label edge would be 49
   gap in a group  4 ×8, 0 ×2               rows should touch (0)
   header          56                       the band would be 60
@@ -422,12 +428,14 @@ const mapSidebar = (columnSelector) => {
     return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'
   }
   const view = { width: innerWidth, height: innerHeight }
-  // Columns: the ones named, or tall boxes narrower than half the window that hold several links.
+  // Columns: the ones named directly, or tall boxes narrower than half the window that hold several links.
   const guesses = 'aside, nav, [class*="sidebar" i], [class*="sidenav" i], [class*="side-nav" i], [class*="rail" i], [class*="panel" i]'
   const interactive = 'a[href], button, [role="button"], [role="link"], [role="menuitem"], [role="treeitem"], [role="tab"], summary'
   const candidates = [...document.querySelectorAll(columnSelector || guesses)].filter((el) => {
+    if (!shown(el)) return false
+    if (columnSelector) return true
     const r = el.getBoundingClientRect()
-    return shown(el) && r.height >= view.height / 2 && r.width < view.width / 2 && el.querySelectorAll(interactive).length >= 3
+    return r.height >= view.height / 2 && r.width < view.width / 2 && el.querySelectorAll(interactive).length >= 3
   })
   const width = (el) => el.getBoundingClientRect().width
   // A box around columns of another width is a wrapper; of boxes with one width, the outermost wins.
@@ -457,16 +465,25 @@ const mapSidebar = (columnSelector) => {
     const order = new Map([...column.querySelectorAll('*')].map((el, i) => [el, i]))
     const readRow = (row) => {
       const r = row.getBoundingClientRect()
-      const icon = [...row.querySelectorAll('svg, img, [class*="icon" i], [class*="avatar" i], [class*="mark" i]')].find((el) => {
-        const w = el.getBoundingClientRect().width
-        return w >= 8 && w <= 48 && el.textContent.trim().length <= 2
-      })
-      const texts = []
-      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        if (node.textContent.trim() && (!icon || !icon.contains(node))) texts.push(node)
-      }
       const rectOf = (node) => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect() }
+      const textNodesOutside = (excluded) => {
+        const list = []
+        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (node.textContent.trim() && !node.parentElement?.closest('svg') && (!excluded || !excluded.contains(node))) list.push(node)
+        }
+        return list
+      }
+      const icon = [...row.querySelectorAll('svg, img, [class*="icon" i], [class*="avatar" i], [class*="mark" i]')].find((el) => {
+        const ib = el.getBoundingClientRect()
+        if (ib.width < 8 || ib.width > 48 || el.textContent.trim().length > 2) return false
+        const otherLabel = textNodesOutside(el).find((node) => !/^\d+\+?$/.test(node.textContent.trim()))
+        if (!otherLabel) return true
+        const lb = rectOf(otherLabel)
+        if (lb.width === 0) return true
+        return fromStart(ib.left + ib.width / 2) <= fromStart(rtl ? lb.right : lb.left) + 1
+      })
+      const texts = textNodesOutside(icon)
       const label = texts.find((node) => !/^\d+\+?$/.test(node.textContent.trim()))
       const count = texts.find((node) => /^\d+\+?$/.test(node.textContent.trim()))
       const iconBox = icon?.getBoundingClientRect()
@@ -477,9 +494,9 @@ const mapSidebar = (columnSelector) => {
         start: fromStart(rtl ? r.right : r.left),
         radius: round(parseFloat(getComputedStyle(row).borderStartStartRadius) || 0),
         iconSize: iconBox ? round(iconBox.width) : null,
-        iconCentre: iconBox ? fromStart(iconBox.left + iconBox.width / 2) : null,
+        iconCenter: iconBox ? fromStart(iconBox.left + iconBox.width / 2) : null,
         labelStart: labelBox ? fromStart(rtl ? labelBox.right : labelBox.left) : null,
-        countCentre: countBox ? fromEnd(countBox.left + countBox.width / 2) : null,
+        countCenter: countBox ? fromEnd(countBox.left + countBox.width / 2) : null,
         top: round(r.top),
         bottom: round(r.bottom),
         group: order.get(row.parentElement) ?? -1,
@@ -515,24 +532,10 @@ Use the same viewport for every image of one piece of work (`1280 × 800` by
 default, device scale factor `2` for sharp images), and crop to the shell or
 the window. Take "before" before the first edit. For each extra state (sidebar
 collapsed, panel closed, another rail section) toggle it, wait until the
-transition has ended, then capture.
+transition has ended, move the pointer off the sidebar and blur focus so no
+hover state, tooltip or focus ring appears, then capture.
 
-The script's `--shots <folder>` does this for the open and closed states. By
-hand, with Playwright:
-
-```js
-const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 })
-const page = await context.newPage()
-await page.goto(url)
-await page.screenshot({ path: 'before.png', animations: 'disabled' })
-await page.locator('[aria-controls="sidebar"]').click()
-// Wait for the transition itself, not a fixed delay.
-await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
-await page.mouse.move(1279, 799) // off the sidebar: no hover, no tooltip
-await page.screenshot({ path: 'after-collapsed.png', animations: 'disabled' })
-await context.close()
-```
-
-`animations: 'disabled'` finishes any transition still running before the
-picture is taken. Do not use it while sampling a transition: it would jump it
-to its end.
+The script's `--shots <folder>` handles this automatically: it saves `open.png`
+and `closed.png` at 2x, plus `phone.png` and `phone-drawer.png` at 3x when
+`--menu` is passed, freezing animations and hiding the caret only during the
+capture so transitions still run normally in between.

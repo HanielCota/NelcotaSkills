@@ -29,19 +29,36 @@ const previousOf = (dir: string | null): Result<Previous | null> => {
   if (!report.ok) return report
 
 
-  return ok({ plan: report.value.plan, shotRuns: report.value.runs.flatMap((run) => (run.shot === undefined ? [] : [run.run])) })
+  return ok({ plan: report.value.plan, shotRuns: report.value.runs.flatMap((run) => (run.shot === undefined ? [] : [run.run])), dir })
 }
 
-const compareWith = async (beforeDir: string, after: Report, afterDir: string, shots: { browser: string | null; enabled: boolean }) => {
+const compareWith = async (beforeDir: string, after: Report, afterDir: string, shots: { browser: string | null; enabled: boolean }): Promise<Outcome> => {
   const before = readReport(beforeDir)
 
-  if (!before.ok) return { code: USAGE_ERROR, text: before.error }
+  if (!before.ok) return { code: USAGE_ERROR, error: before.error }
 
 
   const comparison = compareReports(before.value, after)
-  const files = shots.enabled ? await composeShots(comparison.runs, afterDir, shots.browser) : []
+  const files = shots.enabled ? await composeShots(comparison.runs, { before: beforeDir, after: afterDir }, shots.browser) : []
 
-  return { code: exitCodeOfComparison(comparison), text: [comparisonText(comparison), ...files.map((file) => `shot: ${file}`)].join('\n') }
+  return { code: exitCodeOfComparison(comparison), error: null, text: [comparisonText(comparison), ...files.map((file) => `shot: ${file}`)].join('\n') }
+}
+
+const formatAudit = async (report: Report, plan: { against: string | null; out: string; format: 'json' | 'text'; failOn: Parsed['flags']['failOn'] | 'none'; browser: string | null; shots: boolean }): Promise<Outcome> => {
+  writeFileSync(join(plan.out, 'report.json'), toJson(report))
+
+  const summary = plan.format === 'text' ? toText(report) : toJson(report)
+  const code = exitCodeOf(report, plan.failOn ?? 'none')
+
+  if (plan.against === null) return { code, error: null, text: summary }
+
+
+  const compared = await compareWith(plan.against, report, plan.out, { browser: plan.browser, enabled: plan.shots })
+
+  if (compared.error !== null) return { code: Math.max(code, compared.code), error: compared.error, text: summary }
+
+
+  return { code: Math.max(code, compared.code), error: null, text: `${summary}\n\n${compared.text ?? ''}` }
 }
 
 const audit = async (parsed: Parsed): Promise<Outcome> => {
@@ -63,17 +80,7 @@ const audit = async (parsed: Parsed): Promise<Outcome> => {
   if (!report.ok) return { code: RUNTIME_ERROR, error: report.error }
 
 
-  writeFileSync(join(plan.value.out, 'report.json'), toJson(report.value))
-
-  const summary = plan.value.format === 'text' ? toText(report.value) : toJson(report.value)
-  const code = exitCodeOf(report.value, plan.value.failOn)
-
-  if (plan.value.against === null) return { code, error: null, text: summary }
-
-
-  const compared = await compareWith(plan.value.against, report.value, plan.value.out, { browser: plan.value.browser, enabled: plan.value.shots })
-
-  return { code: Math.max(code, compared.code), error: null, text: `${summary}\n\n${compared.text}` }
+  return formatAudit(report.value, plan.value)
 }
 
 const compare = async (parsed: Parsed): Promise<Outcome> => {
@@ -87,9 +94,7 @@ const compare = async (parsed: Parsed): Promise<Outcome> => {
   if (!after.ok) return { code: USAGE_ERROR, error: after.error }
 
 
-  const compared = await compareWith(beforeDir, after.value, afterDir, { browser: parsed.flags.browser, enabled: parsed.flags.shots })
-
-  return { code: compared.code, error: null, text: compared.text }
+  return compareWith(beforeDir, after.value, afterDir, { browser: parsed.flags.browser, enabled: parsed.flags.shots })
 }
 
 const main = async (args: readonly string[]): Promise<Outcome> => {

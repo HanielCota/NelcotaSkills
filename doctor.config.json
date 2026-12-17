@@ -7,6 +7,6 @@
     "enabled": false
   },
   "ignore": {
-    "files": [".output/**", "dist/**", "src/shared/ui/trusted-html.tsx"]
+    "files": [".output/**", "dist/**", "skills/*/examples/**", "src/shared/ui/trusted-html.tsx"]
   }
 }

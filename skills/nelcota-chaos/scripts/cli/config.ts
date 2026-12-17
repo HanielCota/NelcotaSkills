@@ -21,7 +21,7 @@ export type Config = {
   dir: string
 }
 
-export const CONFIG_FILE = '.chaosrc.json'
+const CONFIG_FILE = '.chaosrc.json'
 
 const KEYS = new Set(['$schema', 'url', 'routes', 'viewports', 'scenarios', 'ignore', 'steps', 'overlays', 'clicks', 'seed', 'failOn'])
 const STEP_KEYS = new Set(['click', 'hover', 'focus', 'press', 'wait', 'waitFor'])

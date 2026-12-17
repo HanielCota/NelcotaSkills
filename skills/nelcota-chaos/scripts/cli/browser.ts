@@ -47,7 +47,15 @@ const playwrightBrowsers = () => {
   if (!existsSync(cache)) return []
 
 
-  return PLAYWRIGHT_EXECUTABLES.flatMap((pattern) => globSync(pattern, { cwd: cache }).map((file) => join(cache, file))).sort((a, b) => revision(b) - revision(a))
+  return PLAYWRIGHT_EXECUTABLES.flatMap((pattern) => globSync(pattern, { cwd: cache }))
+    .sort((a, b) => revision(b) - revision(a))
+    .map((file) => join(cache, file))
+}
+
+const linuxDirs = () => {
+  const fromPath = (process.env['PATH'] ?? '').split(':').filter((dir) => dir !== '')
+
+  return [...new Set([...fromPath, '/usr/bin', '/usr/local/bin', '/snap/bin'])]
 }
 
 const systemBrowsers = () => {
@@ -65,7 +73,7 @@ const systemBrowsers = () => {
 
   const names = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge']
 
-  return ['/usr/bin', '/snap/bin'].flatMap((root) => names.map((name) => join(root, name)))
+  return linuxDirs().flatMap((root) => names.map((name) => join(root, name)))
 }
 
 // A folder such as "Google Chrome.app" is not the executable inside it.
@@ -120,27 +128,77 @@ const waitForDevTools = (child: ChildProcess) =>
 const PROFILE_PREFIX = 'nelcota-chaos-'
 const STALE_PROFILE = 60 * 60 * 1000
 
+const launchFlags = () => {
+  const isRoot = process.platform === 'linux' && typeof process.getuid === 'function' && process.getuid() === 0
+
+  return isRoot ? [...LAUNCH_FLAGS, '--no-sandbox'] : LAUNCH_FLAGS
+}
+
+const activeClosers = new Set<() => void>()
+const signals = { bound: false }
+
+const bindSignals = () => {
+  if (signals.bound) return
+
+  signals.bound = true
+
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.on(signal, () => {
+      for (const stop of activeClosers) stop()
+
+      process.exit(signal === 'SIGINT' ? 130 : 143)
+    })
+  }
+}
+
+const isStale = (path: string) => {
+  try {
+    const info = statSync(path, { throwIfNoEntry: false })
+
+    return info !== undefined && Date.now() - info.mtimeMs > STALE_PROFILE
+  } catch {
+    return false
+  }
+}
+
 // Profiles Windows kept locked when an earlier run ended; an hour later nothing uses them.
 const removeStaleProfiles = () => {
   const root = tmpdir()
-  const stale = readdirSync(root).filter((name) => name.startsWith(PROFILE_PREFIX) && Date.now() - statSync(join(root, name)).mtimeMs > STALE_PROFILE)
+  let entries: string[] = []
+
+  try {
+    entries = readdirSync(root)
+  } catch {
+    return
+  }
+
+  const stale = entries.filter((name) => name.startsWith(PROFILE_PREFIX) && isStale(join(root, name)))
 
   for (const name of stale) void rm(join(root, name), { recursive: true, force: true }).catch(() => undefined)
 }
 
 export const launchBrowser = async (executable: string): Promise<Launched> => {
   removeStaleProfiles()
+  bindSignals()
 
   const profile = mkdtempSync(join(tmpdir(), PROFILE_PREFIX))
-  const child = spawn(executable, [...LAUNCH_FLAGS, `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+  const child = spawn(executable, [...launchFlags(), `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
 
   // Windows keeps the profile locked for a moment after the kill; a leftover temp folder is harmless.
   const removeProfile = () => rm(profile, { recursive: true, force: true, maxRetries: 5 }).catch(() => undefined)
 
+  const state = { closed: false }
+
   const close = () => {
+    if (state.closed) return
+
+    state.closed = true
+    activeClosers.delete(close)
     child.once('exit', () => void removeProfile())
     child.kill()
   }
+
+  activeClosers.add(close)
 
   try {
     return { http: await waitForDevTools(child), close }

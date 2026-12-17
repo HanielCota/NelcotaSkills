@@ -27,9 +27,9 @@ With `P = --sb-pad` and `h = --sb-row`:
 | Collapsed width | `h + 2P` (`--sb-rail`) | `44` | `48` | `56` |
 | Spine, open or collapsed | `P + h / 2` | `22` | `24` | `28` |
 | Collapsed row | `h × h` square | `28` | `32` | `40` |
-| Collapse button centre | `W - spine` → `spine` | `218 → 22` | `216 → 24` | `212 → 28` |
+| Collapse button center | `W - spine` → `spine` | `218 → 22` | `216 → 24` | `212 → 28` |
 
-The collapsed row is a square whose start edge stays at `P`, so its centre is
+The collapsed row is a square whose start edge stays at `P`, so its center is
 the spine and the active pill becomes a square around the icon. This only
 works when rows are `width: 100%` of the scroll area and shrink with the
 column. A fixed inner width keeps the pill wide and clipped.
@@ -41,9 +41,10 @@ column. A fixed inner width keeps the pill wide and clipped.
 .sidebar[data-collapsed="true"] { width: var(--sb-rail); }
 
 .sidebar .nav-scroll { overflow-x: clip; overflow-y: auto; }
-.sidebar .nav-row { width: 100%; overflow: hidden; white-space: nowrap; }
-/* The count's reserved padding would make collapsed rows wider than h. */
+.sidebar .nav-row { width: 100%; overflow-x: clip; white-space: nowrap; }
+/* The count's reserved padding and nested indentation would make collapsed rows wider than h. */
 .sidebar[data-collapsed="true"] .nav-row { padding-inline-end: var(--sb-inset); }
+.sidebar[data-collapsed="true"] .nav-children .nav-row { padding-inline: var(--sb-inset); }
 .sidebar[data-collapsed="true"] .nav-scroll { scrollbar-width: none; }
 
 /* Header and footer clip their own overflow, so a fading name never spills over the main view. */
@@ -51,10 +52,11 @@ column. A fixed inner width keeps the pill wide and clipped.
 .sidebar-footer { overflow-x: clip; }
 
 .sidebar :is(.label, .count) { transition: opacity 150ms ease-out; }
-.sidebar[data-collapsed="true"] :is(.label, .count) { opacity: 0; }
+.sidebar .nav-row .chevron { transition: opacity 150ms ease-out, rotate 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+.sidebar[data-collapsed="true"] :is(.label, .count, .nav-row .chevron) { opacity: 0; }
 
 /* The count's dot: hidden while open, shown on the icon's corner while collapsed. */
-/* Rows feed the badge recipe (app-rail.md) the colour behind their icon. */
+/* Rows feed the badge recipe (app-rail.md) the color behind their icon. */
 .sidebar .nav-row { --item-bg: var(--color-sidebar-bg); background: var(--item-bg); }
 .sidebar .nav-row:hover { --item-bg: var(--color-hover); }
 .sidebar .nav-row[aria-current="page"] { --item-bg: var(--color-active); }
@@ -81,7 +83,7 @@ column. A fixed inner width keeps the pill wide and clipped.
 
 The collapse button is anchored to the header's end edge, and `100%` is the
 header's current width. It rides the edge while the width animates and stops
-on the spine when collapsed. Centring it in the rail with flexbox or
+on the spine when collapsed. Centering it in the rail with flexbox or
 `margin: auto` makes it jump when the layout switches. The header's end
 padding keeps its place free, so other header buttons (`.header-action`)
 sit next to it, never under it.
@@ -89,7 +91,8 @@ sit next to it, never under it.
 The badge's position and ring come from the app rail recipe (app-rail.md,
 "Counts on rail items"), which covers rows too: `--glyph` is the row's icon
 size, so the dot lands on that icon's corner, and `--item-bg` keeps its ring
-the colour of the pill behind it.
+the color of the pill behind it. `overflow-x: clip` (instead of `overflow: hidden`)
+keeps the horizontal label clipped while leaving the badge unclipped vertically.
 
 ## What happens to each part
 
@@ -208,10 +211,10 @@ people repeat most:
 
 ```js
 const KEY = 'b' // or '\\' where Ctrl+B is Bold
-const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
+const isMac = /Mac|iPhone|iPad/i.test(navigator.userAgentData?.platform ?? navigator.userAgent)
 collapseButton.setAttribute('aria-keyshortcuts', `${isMac ? 'Meta' : 'Control'}+${KEY.toUpperCase()}`)
 addEventListener('keydown', (event) => {
-  const mod = isMac ? event.metaKey : event.ctrlKey
+  const mod = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
   // AltGr reports Alt too: on many layouts it is the only way to type \.
   const alt = event.altKey && !event.getModifierState('AltGraph')
   if (!mod || alt || event.shiftKey || event.repeat || event.isComposing || event.defaultPrevented) return
@@ -271,23 +274,29 @@ const makeResizable = (shell, column, handle, name) => {
     handle.setAttribute('aria-valuenow', String(width))
     return width
   }
+  handle.setAttribute('aria-valuenow', String(Math.round(column.getBoundingClientRect().width)))
   handle.addEventListener('pointerdown', (down) => {
+    if (down.button !== 0) return
     const start = column.getBoundingClientRect().width
     const sign = dir()
+    let moved = false
     handle.setPointerCapture(down.pointerId)
     shell.dataset.resizing = ''
     handle.dataset.dragging = ''
-    const move = (event) => setWidth(start + (event.clientX - down.clientX) * sign)
+    const move = (event) => {
+      moved = true
+      setWidth(start + (event.clientX - down.clientX) * sign)
+    }
     handle.addEventListener('pointermove', move)
     handle.addEventListener('lostpointercapture', () => {
       handle.removeEventListener('pointermove', move)
       delete shell.dataset.resizing
       delete handle.dataset.dragging
-      save(Number(handle.getAttribute('aria-valuenow')))
+      if (moved) save(Number(handle.getAttribute('aria-valuenow')))
     }, { once: true })
   })
   handle.addEventListener('keydown', (event) => {
-    const now = Number(handle.getAttribute('aria-valuenow'))
+    const now = Math.round(column.getBoundingClientRect().width)
     const next = { ArrowLeft: now - 16 * dir(), ArrowRight: now + 16 * dir(), Home: MIN, End: MAX }[event.key]
     if (next === undefined) return
     event.preventDefault() // Home and End would scroll the page
@@ -328,7 +337,7 @@ These are what a collapse usually gets wrong, and what to measure:
 - Icons drift off the spine when collapsed (ending at `28` instead of `24`):
   the row padding or the scroll area's padding changes with the state.
 - The collapse button jumps onto the spine at the end instead of riding the
-  end edge all the way: it is centred with flexbox or `margin: auto` instead
+  end edge all the way: it is centered with flexbox or `margin: auto` instead
   of anchored to the header's end edge.
 - Rows jump up by `24px`: a section heading left the layout.
 - The count disappears instead of becoming a dot.
@@ -343,8 +352,8 @@ These are what a collapse usually gets wrong, and what to measure:
 
 - [ ] Collapsed width equals `--sb-rail` for the current `--sb-row` (`44`, `48` or `56`).
 - [ ] Every icon, the mark and the avatar stay on the spine on every frame.
-- [ ] The collapse button ends centred on the spine.
-- [ ] Collapsed rows are `h × h` squares centred on their icons.
+- [ ] The collapse button ends centered on the spine.
+- [ ] Collapsed rows are `h × h` squares centered on their icons.
 - [ ] No row moves vertically; headings fade but keep their height.
 - [ ] Labels fade in place, with no slide, and are clipped, not wrapped.
 - [ ] Counts become a dot on the icon.

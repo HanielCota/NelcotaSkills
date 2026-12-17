@@ -71,6 +71,8 @@ lists their ids, `shot` is the annotated 2x screenshot (written when the run
 found something, or when the earlier report given to `--against` had one for
 it). `error` means the run failed: it is never counted as a pass and sets
 exit code 3. `skipped` gives the reason a scenario had nothing to break.
+`capped` is `true` when the page had more than 8000 elements and the rest were
+left unchecked (shown as `(capped at 8000 elements)` in `--format text`).
 
 ## Screenshots
 

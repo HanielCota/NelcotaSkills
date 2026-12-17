@@ -15,7 +15,7 @@ type Traced = { rule: string; css: string | null; at: string | null }
 export type RuleCache = { files: Map<string, Promise<string | null>>; traced: Map<string, Traced | null> }
 
 // scope: the page state the CSS was read in (route, viewport, network mode); the same cause there has the same rule.
-export type Enrich = { sheets: Sheets; cache: RuleCache; scope: string }
+type Enrich = { sheets: Sheets; cache: RuleCache; scope: string }
 
 // Each group costs about four round trips to the browser: a few at a time, not one after another.
 const ENRICH_CONCURRENCY = 4
@@ -35,6 +35,7 @@ const SHORTHANDS: Record<string, string[]> = {
   overflow: ['overflow-x', 'overflow-y'],
   'grid-template-columns': ['grid-template', 'grid'],
   'text-overflow': [],
+  '-webkit-line-clamp': ['line-clamp'],
   color: [],
 }
 

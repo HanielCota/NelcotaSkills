@@ -5,10 +5,10 @@ import { readFileSync } from 'node:fs'
 // A namespace import: Bun has no stripTypeScriptTypes, and only the Node branch below calls it.
 import * as nodeModule from 'node:module'
 
-export const PROBE_VERSION = 1
+const PROBE_VERSION = 1
 
 // Every in-page file, dependencies first. Top-level names are unique across them: they share one scope.
-export const PAGE_FILES = [
+const PAGE_FILES = [
   'probe/memo',
   'probe/geometry',
   'probe/walk',
@@ -74,7 +74,6 @@ const API = `globalThis.__chaos = {
   clear: removeOverlay,
   run: runProbe,
   cause: causeByKey,
-  snapshot: snapshotPage,
   mutate: mutatePage,
   undo: undoAll,
   triggers: listTriggers,

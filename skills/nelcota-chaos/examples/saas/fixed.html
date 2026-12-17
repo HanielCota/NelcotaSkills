@@ -50,6 +50,7 @@
 
       .pay[disabled] { opacity: 0.7; cursor: progress; }
       .pay { margin-top: 16px; height: 40px; padding: 0 18px; border: 0; border-radius: 8px; background: #5b5bd6; color: #fff; font-weight: 600; }
+      .pay-status:not(:empty) { margin-top: 12px; }
 
       /* Control: a minmax(0, 1fr) track, so a long name ends in an ellipsis instead of widening the card. */
       .team { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -136,6 +137,7 @@
         <p class="hint">Renews on the 1st of each month</p>
         <!-- FIX double-submit: the button is disabled and busy until the payment settles. -->
         <button class="pay" id="pay-now" type="button">Pay now</button>
+        <div class="pay-status" id="pay-status"></div>
       </section>
 
       <section class="card" aria-labelledby="team-title">
@@ -263,16 +265,24 @@
         $('notice').innerHTML = `<h2>${escape(show(notice.title))}</h2><p>${escape(show(notice.message))}</p>`
       }).catch(() => $('notice').remove()).finally(() => $('notice')?.removeAttribute('aria-busy'))
 
-      $('pay-now').addEventListener('click', async () => {
+      const submitPayment = async () => {
         const button = $('pay-now')
+        $('pay-status').replaceChildren()
         button.disabled = true
         button.setAttribute('aria-busy', 'true')
         button.textContent = 'Processing…'
-        await fetch('api/pay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ amount: 49 }) }).catch(() => null)
-        button.disabled = false
-        button.removeAttribute('aria-busy')
-        button.textContent = 'Pay now'
-      })
+        try {
+          const response = await fetch('api/pay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ amount: 49 }) })
+          if (!response.ok) throw new Error(`payment failed (${response.status})`)
+        } catch {
+          $('pay-status').replaceChildren(errorBox('Could not process your payment.', submitPayment))
+        } finally {
+          button.disabled = false
+          button.removeAttribute('aria-busy')
+          button.textContent = 'Pay now'
+        }
+      }
+      $('pay-now').addEventListener('click', submitPayment)
 
       const exportBtn = $('export-btn')
       const exportMenu = $('export-menu')

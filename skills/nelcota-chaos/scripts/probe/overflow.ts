@@ -20,7 +20,9 @@ const clipsInline = (style: CSSStyleDeclaration) => style.overflowX !== 'visible
 const isPageRoot = (el: Element) => el === document.documentElement || el === document.body
 
 const isWrapper = (el: Element, viewport: number) =>
-  isPageRoot(el) || (el.getBoundingClientRect().width >= viewport * WRAPPER_SHARE && (el.parentElement === document.body || el.matches(APP_ROOT)))
+  isPageRoot(el) ||
+  (el.getBoundingClientRect().width >= viewport * WRAPPER_SHARE &&
+    (el.parentElement === document.body || el.matches(APP_ROOT) || el.parentElement?.matches(APP_ROOT) === true))
 
 // On html and body, auto and scroll are the page scrolling; only hidden and clip hide content.
 const isMask = (el: Element, style: CSSStyleDeclaration, viewport: number) =>

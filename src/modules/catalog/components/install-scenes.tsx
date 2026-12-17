@@ -14,7 +14,8 @@ type AgentSceneProps = {
 export const PickScene = () => {
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-field border border-border bg-card px-4 py-3 font-mono text-note leading-7">
+      {/* An outline, not a border: it takes no room, so the text starts on the same line as the button's. */}
+      <div className="rounded-field bg-card px-3.5 py-3 font-mono text-note leading-7 outline -outline-offset-1 outline-border">
         <p className="font-sans text-text-muted">{t('howTo.skillFolder')}</p>
 
         <p className="text-mint">{t('howTo.treeFolder')}</p>

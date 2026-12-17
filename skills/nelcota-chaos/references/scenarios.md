@@ -71,7 +71,7 @@ not reported; uncaught exceptions still are.
 | Scenario | What changes | Checks |
 |---|---|---|
 | `zoom` | The root font size goes to 200%, and text set in px (which would not follow) is doubled too: WCAG 1.4.4 asks text to resize to 200% without loss of content | layout |
-| `overlays` | Each menu, popover, listbox and disclosure (up to 6: `overlays` from the config first, then any `button[aria-haspopup]`, `button[popovertarget]`, `details > summary` and `button[aria-expanded][aria-controls]`) is clicked open, checked, its scroll container scrolled and checked again, then closed with Escape | layout, popups cut by an overflow container or off screen |
+| `overlays` | Each menu, popover, listbox and disclosure (up to 6: `overlays` from the config first, then any `button[aria-haspopup]`, `[role="button"][aria-haspopup]`, `button[popovertarget]`, `details > summary` and `button[aria-expanded="false"][aria-controls]`) is clicked open, checked, its scroll container scrolled and checked again, then closed with Escape | layout, popups cut by an overflow container or off screen |
 
 A trigger that navigates to another page stops the `overlays` run: it is a
 link, not a popup.
@@ -88,4 +88,4 @@ never as a pass:
 - `strings`, `i18n`, `density`, `zoom`: nothing on the page to change.
 - `overlays`: no trigger found. Name them in `overlays` in the config.
 - `double-click`: no `clicks` in the config.
-- `empty` and `error` when the baseline of that page and viewport failed.
+- `empty`, `error` and `offline` when the baseline of that page and viewport failed.

@@ -4,7 +4,8 @@ import { hasOwnText } from './text.ts'
 import type { Item, ProbeOptions } from './types.ts'
 import { composedChildren, hasArea, isHidden, isSkippedTag, regionOf, walkComposed } from './walk.ts'
 
-export type Collected = { items: Item[]; rows: Element[]; boxes: Element[]; capped: boolean }
+// surfaces: cards, panels and media larger than an icon, the content a line can cross between its members.
+export type Collected = { items: Item[]; rows: Element[]; boxes: Element[]; surfaces: Element[]; capped: boolean }
 
 const MAX_ICON = 64
 const MAX_ROW_HEIGHT = 96
@@ -32,15 +33,21 @@ const isFlexRow = (el: Element, style: CSSStyleDeclaration) => {
 
   if (!style.flexDirection.startsWith('row')) return false
 
+  if (el.getBoundingClientRect().height > MAX_ROW_HEIGHT) return false
 
-  return el.getBoundingClientRect().height <= MAX_ROW_HEIGHT && composedChildren(el).length >= 2
+
+  const childCount = composedChildren(el).length
+
+  return childCount >= 2 || (childCount === 1 && hasOwnText(el))
 }
+
+const isVisibleColor = (color: string) => color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent'
 
 // A box with something visible around one icon: a button, an avatar, a chip.
 export const hasVisibleBox = (style: CSSStyleDeclaration) => {
-  if (style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent') return true
+  if (isVisibleColor(style.backgroundColor)) return true
 
-  if (Number.parseFloat(style.borderTopWidth) > 0) return true
+  if (Number.parseFloat(style.borderTopWidth) > 0 && isVisibleColor(style.borderTopColor)) return true
 
 
   return style.boxShadow !== 'none'
@@ -57,7 +64,7 @@ const isMonogram = (el: Element) => {
   const text = el.textContent.trim()
   const rect = el.getBoundingClientRect()
 
-  if (text.length === 0 || text.length > MAX_INITIALS) return false
+  if (text.length === 0 || text.length > MAX_INITIALS || /^\d+$/.test(text)) return false
 
   if (!isSmall(el) || Math.abs(rect.width - rect.height) > 2) return false
 
@@ -66,7 +73,7 @@ const isMonogram = (el: Element) => {
 }
 
 export const isIcon = (el: Element) => {
-  if (el instanceof SVGSVGElement) return el.ownerSVGElement === null
+  if (el instanceof SVGSVGElement) return el.ownerSVGElement === null && isSmall(el)
 
   if (el instanceof HTMLImageElement) return isSmall(el)
 
@@ -74,22 +81,49 @@ export const isIcon = (el: Element) => {
   return isIconFont(el) || isMonogram(el)
 }
 
+const isVisibleNonSvg = (el: Element) => !isSkippedTag(el) && !(el instanceof SVGElement) && !isHidden(el, getComputedStyle(el))
+
+// Non-SVG visible text inside an icon box: ignores <svg><title> and .sr-only labels.
+const hasVisibleText = (root: Element): boolean => {
+  if (hasOwnText(root)) return true
+
+
+  const stack = composedChildren(root).filter(isVisibleNonSvg)
+
+  while (stack.length > 0) {
+    const child = stack.pop()
+
+    if (child === undefined) continue
+
+    if (hasOwnText(child)) return true
+
+    stack.push(...composedChildren(child).filter(isVisibleNonSvg))
+  }
+
+  return false
+}
+
 const isIconBox = (el: Element, style: CSSStyleDeclaration) => {
   const rect = el.getBoundingClientRect()
 
   if (rect.width > MAX_ICON || Math.abs(rect.width - rect.height) > 2) return false
 
-  if (!hasVisibleBox(style) || el.textContent.trim() !== '') return false
+  if (!hasVisibleBox(style) || hasVisibleText(el)) return false
 
 
   return el.querySelectorAll('svg, img').length === 1
 }
 
+// Pictures and video draw across whatever line they cover, as a card or panel does with its fill or border.
+const MEDIA = new Set(['img', 'video', 'canvas', 'picture', 'iframe', 'svg'])
+
+const isSurface = (el: Element, style: CSSStyleDeclaration) => (MEDIA.has(el.localName) || hasVisibleBox(style)) && !isSmall(el)
+
 const isIgnored = (el: Element, options: ProbeOptions) => options.ignore.some((selector) => el.matches(selector))
 
 // Walk into it (true), skip its subtree (false), or measure it (null).
 const triage = (el: Element, style: CSSStyleDeclaration) => {
-  if (isHidden(style)) return false
+  if (isHidden(el, style)) return false
 
   if (style.display === 'contents' || !hasArea(el)) return true
 
@@ -110,6 +144,8 @@ const record = (collected: Collected, el: Element, style: CSSStyleDeclaration) =
   if (isFlexRow(el, style)) collected.rows.push(el)
 
   if (isIconBox(el, style)) collected.boxes.push(el)
+
+  if (isSurface(el, style)) collected.surfaces.push(el)
 
 
   return true
@@ -132,7 +168,7 @@ const visitor = (collected: Collected, options: ProbeOptions) => (el: Element) =
 }
 
 export const collect = (root: Element, options: ProbeOptions): Collected => {
-  const collected: Collected = { items: [], rows: [], boxes: [], capped: false }
+  const collected: Collected = { items: [], rows: [], boxes: [], surfaces: [], capped: false }
 
   walkComposed(root, visitor(collected, options))
 
