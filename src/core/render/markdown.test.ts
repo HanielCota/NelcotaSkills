@@ -22,6 +22,27 @@ test('task lists become checkboxes and bare addresses become links', () => {
   expect(html).toContain('<a href="https://example.com">')
 })
 
+test('links to files of the skill folder become text, since those files ship only in the .zip', () => {
+  const html = renderMarkdown(
+    'See [references/axes.md](references/axes.md), the [README](README.md#ci) and ![shot](img/a.png).',
+  )
+
+  expect(html).not.toContain('<a ')
+  expect(html).not.toContain('<img')
+  expect(html).toContain('See references/axes.md, the README and shot.')
+})
+
+test('links to other sites, site paths and anchors stay links', () => {
+  const html = renderMarkdown(
+    '[site](https://example.com) [mail](mailto:a@b.c) [home](/skills/x) [top](#instalar)',
+  )
+
+  expect(html).toContain('<a href="https://example.com">site</a>')
+  expect(html).toContain('<a href="mailto:a@b.c">mail</a>')
+  expect(html).toContain('<a href="/skills/x">home</a>')
+  expect(html).toContain('<a href="#instalar">top</a>')
+})
+
 test('raw HTML written in a skill is kept', () => {
   expect(renderMarkdown('Press <kbd>K</kbd>')).toContain('<kbd>K</kbd>')
 })
