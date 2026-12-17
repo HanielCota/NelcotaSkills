@@ -30,7 +30,7 @@ const Summary = ({ skill }: SummaryProps) => {
  */
 export const SkillHeader = ({ skill, actionsRef }: SkillHeaderProps) => {
   return (
-    <header className="mx-auto flex max-w-4xl flex-col items-center gap-5 px-3 pt-30 pb-14 text-center sm:px-2 sm:pt-36">
+    <header className="mx-auto flex max-w-4xl flex-col items-center gap-5 pt-30 pb-14 text-center sm:pt-36">
       {/* The skill card's title morphs into this pill, so the pill stays out of the rise below. */}
       <p
         className="max-w-full rounded-pill border border-line bg-scrim px-3 py-1.5 font-mono text-note wrap-break-word text-text"

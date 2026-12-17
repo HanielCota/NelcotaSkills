@@ -1,5 +1,5 @@
 import { t } from '#shared/i18n'
-import { TrustedHtml } from '#shared/ui'
+import { SectionHeading, TrustedHtml } from '#shared/ui'
 
 import type { SkillDetail } from '../skill.types'
 import { FileList } from './file-list'
@@ -15,18 +15,15 @@ type IntroProps = {
 
 const Intro = ({ hasShowcase }: IntroProps) => {
   return (
-    <div className="flex flex-col gap-3">
-      <h2
+    <div className="flex flex-col gap-4">
+      <SectionHeading
         id="details-title"
-        className="text-subtitle text-text"
-      >
-        {t('skill.detailsTitle')}
-      </h2>
-
-      <p className="text-body text-text-muted">{t('skill.detailsHint')}</p>
+        title={t('skill.detailsTitle')}
+        hint={t('skill.detailsHint')}
+      />
 
       {hasShowcase && (
-        <p className="text-note text-text-muted">{t('skill.filesHintShowcase')}</p>
+        <p className="max-w-md text-note text-text-muted">{t('skill.filesHintShowcase')}</p>
       )}
     </div>
   )

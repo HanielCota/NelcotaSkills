@@ -1,4 +1,5 @@
 import { t, type TranslationKey } from '#shared/i18n'
+import { SectionHeading } from '#shared/ui'
 
 const QUESTIONS: readonly (readonly [TranslationKey, TranslationKey])[] = [
   ['skill.faqWhatQuestion', 'skill.faqWhatAnswer'],
@@ -12,14 +13,12 @@ export const SkillFaq = () => {
   return (
     <section
       aria-labelledby="faq-title"
-      className="flex flex-col gap-8"
+      className="flex flex-col gap-12"
     >
-      <h2
+      <SectionHeading
         id="faq-title"
-        className="text-center text-heading text-text"
-      >
-        {t('skill.faqTitle')}
-      </h2>
+        title={t('skill.faqTitle')}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {QUESTIONS.map(([question, answer]) => (

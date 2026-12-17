@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { AGENTS, type Agent } from '#modules/catalog'
 import { InstallCommand, installCommand } from '#modules/install'
 import { t } from '#shared/i18n'
+import { SectionHeading } from '#shared/ui'
 
 type StepProps = {
   number: number
@@ -62,18 +63,13 @@ export const InstallSteps = ({ name, size }: InstallStepsProps) => {
     <section
       id="instalar"
       aria-labelledby="install-title"
-      className="flex scroll-mt-24 flex-col gap-8"
+      className="flex scroll-mt-24 flex-col gap-12"
     >
-      <div className="flex flex-col gap-2">
-        <h2
-          id="install-title"
-          className="text-heading text-text"
-        >
-          {t('skill.installSectionTitle')}
-        </h2>
-
-        <p className="text-body text-text-muted">{t('skill.installSectionHint')}</p>
-      </div>
+      <SectionHeading
+        id="install-title"
+        title={t('skill.installSectionTitle')}
+        hint={t('skill.installSectionHint')}
+      />
 
       <ol className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Step

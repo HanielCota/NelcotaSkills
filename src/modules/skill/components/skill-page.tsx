@@ -36,7 +36,7 @@ export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
 
   return (
     <article className="flex flex-col px-6">
-      <div className="relative isolate -mx-6 flex flex-col px-3 pb-8 sm:px-4">
+      <div className="relative isolate -mx-6 flex flex-col px-6 pb-8">
         <HeroBackdrop fit="section" />
 
         <SkillHeader
@@ -47,7 +47,7 @@ export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
         {showcase}
       </div>
 
-      <div className="mx-auto flex w-full max-w-[calc(var(--container-wide)-3rem)] flex-col gap-28 pt-20 pb-8">
+      <div className="mx-auto flex w-full max-w-[calc(var(--container-wide)-3rem)] flex-col gap-32 pt-24">
         <div ref={install.ref}>
           <InstallSteps
             name={skill.name}
