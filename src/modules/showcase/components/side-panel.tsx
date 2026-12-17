@@ -1,5 +1,5 @@
 import { t } from '#shared/i18n'
-import { TrustedHtml } from '#shared/ui'
+import { Icon, TrustedHtml } from '#shared/ui'
 
 import type { SideView } from '../showcase.types'
 import { TypedMarkdown } from './typed-markdown'
@@ -54,7 +54,10 @@ export const SidePanel = ({ side, isAfter, title, className = '' }: SidePanelPro
       <h4
         className={`flex items-center gap-2 border-b border-inherit px-5 py-3 text-label ${label}`}
       >
-        <span className={`size-2 rounded-full ${isAfter ? 'bg-mint' : 'bg-border-strong'}`} />
+        <Icon
+          name={isAfter ? 'check' : 'minus'}
+          className="size-4"
+        />
 
         {t(isAfter ? 'showcase.with' : 'showcase.without')}
       </h4>

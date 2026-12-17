@@ -7,6 +7,7 @@
       "dependencies": {
         "@fontsource-variable/geist": "5.3.1",
         "@fontsource-variable/geist-mono": "5.3.1",
+        "@solar-icons/react": "^2.8.0",
         "@tanstack/react-router": "1.171.0",
         "@tanstack/react-start": "1.170.1",
         "@tanstack/start-static-server-functions": "1.167.45",
@@ -45,6 +46,7 @@
   "trustedDependencies": [],
   "patchedDependencies": {
     "@tanstack/start-plugin-core@1.173.1": "patches/@tanstack%2Fstart-plugin-core@1.173.1.patch",
+    "@solar-icons/react@2.8.0": "patches/@solar-icons%2Freact@2.8.0.patch",
   },
   "packages": {
     "@astrojs/compiler": ["@astrojs/compiler@4.0.0", "", {}, "sha512-eouss7G8ygdZqHuke033VMcVw5HTZUu+PXd/h06DGDUg/jt5btPYPqh66ENWw/mU78rBrf/oeC4oqoBwMtDMNA=="],
@@ -370,6 +372,8 @@
     "@sentry/server-utils": ["@sentry/server-utils@10.78.2", "", { "dependencies": { "@sentry/conventions": "^0.16.0", "@sentry/core": "10.78.2" } }, "sha512-t8wL1mc2AmVDYTlkhV8czqn/bENJy8WWGFsXAijXynYTF145b/dTeAoqXILMmPbdstJPMo+uEwNjenIfRyulkQ=="],
 
     "@shaderfrog/glsl-parser": ["@shaderfrog/glsl-parser@7.0.1", "", {}, "sha512-8mpfsoPeRhesY3pOrzNZBL8uG6N5GVX1EHLBYbd4gzKs+c7vaEIqpTNK5VrffU33qQN4cwpP2v3u4aPPBU32sw=="],
+
+    "@solar-icons/react": ["@solar-icons/react@2.8.0", "", { "peerDependencies": { "@types/react": ">= 16.8", "react": ">= 16.8", "react-dom": ">= 16.8" }, "optionalPeers": ["@types/react"] }, "sha512-KP9okgh7Qp6UTm/PXd2a3s0FyQ7Vi9sOjDbAI1BaIJVBrvRwbJXWjL2v6vhHk5VsSLkRv4NDaYvmcpDdrYWeAw=="],
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 

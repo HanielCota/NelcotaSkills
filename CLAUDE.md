@@ -19,6 +19,7 @@ O site é gerado de forma **estática** (prerender de todas as rotas no build) e
   - **Oxfmt** para formatação, ordenação de imports e de classes Tailwind (`oxfmt.config.ts`)
 - **Bun Test** + Testing Library (DOM do happy-dom) para testes
 - Tooling de qualidade herdado da NelcotaEnterprise em `tools/`: plugin próprio do Oxlint (`tools/quality`), verificador de estrutura + Knip (`tools/structure`), classes canônicas do Tailwind (`tools/tailwind`), React Doctor e typecheck com **tsrs** e **tsc** nos três perfis do TypeScript
+- **Solar Icons** (`@solar-icons/react`, estilo linear, um import por ícone) só pelo componente `Icon` de `src/shared/ui`
 - **nginx** servindo o build em produção
 
 Use sempre `bun` / `bunx`. Nunca use npm, pnpm ou yarn, nem crie outro lockfile além do `bun.lock`.

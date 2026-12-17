@@ -1,0 +1,16 @@
+diff --git a/dist/lib/types.d.mts b/dist/lib/types.d.mts
+index 86f0330463cb51bff67dfc37107258c65a2e5705..80c2bcdb08c812b1f7d9cc6dea04a86b5b922e2f 100644
+--- a/dist/lib/types.d.mts
++++ b/dist/lib/types.d.mts
+@@ -35,7 +35,9 @@ export interface IconBaseProps {
+  * Extends standard SVG attributes, so `className`, `style`,
+  * `onClick`, and any valid SVG prop can be passed through.
+  */
+-export interface IconProps extends ComponentPropsWithoutRef<'svg'>, RefAttributes<SVGSVGElement>, Omit<IconBaseProps, 'color'> {
++export interface IconProps extends ComponentPropsWithoutRef<'svg'>, RefAttributes<SVGSVGElement>, Omit<IconBaseProps, 'color' | 'strokeWidth'> {
+   color?: string;
++  /** Stroke width for Linear, Broken, and LineDuotone styles. Same type as the SVG attribute it replaces. */
++  strokeWidth?: string | number | undefined;
+ }
+ export type Icon = React.ForwardRefExoticComponent<Omit<IconProps, 'ref'> & React.RefAttributes<SVGSVGElement>>;
+\ No newline at end of file

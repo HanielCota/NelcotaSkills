@@ -50,7 +50,14 @@ export const SkillHeader = ({ skill }: SkillHeaderProps) => {
           <div className="flex flex-col items-start gap-3">
             <DownloadButton name={skill.name} />
 
-            <p className="text-note text-text/80">{totals(skill)}</p>
+            <p className="flex items-center gap-1.5 text-note text-text/80">
+              <Icon
+                name="zip"
+                className="size-4"
+              />
+
+              {totals(skill)}
+            </p>
           </div>
         </div>
       </div>

@@ -65,12 +65,24 @@ const HeroActions = () => {
   )
 }
 
+const FACTS = ['catalog.free', 'catalog.offline'] as const
+
 const Facts = () => {
   return (
-    <ul className="mt-7 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-note text-text-muted [&>li+li]:before:mr-3 [&>li+li]:before:content-['·']">
-      <li>{t('catalog.free')}</li>
+    <ul className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-note text-text-muted">
+      {FACTS.map((fact) => (
+        <li
+          key={fact}
+          className="flex items-center gap-1.5"
+        >
+          <Icon
+            name="check"
+            className="size-4 text-mint"
+          />
 
-      <li>{t('catalog.offline')}</li>
+          {t(fact)}
+        </li>
+      ))}
     </ul>
   )
 }

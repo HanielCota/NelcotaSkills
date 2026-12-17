@@ -1,4 +1,5 @@
 import { t } from '#shared/i18n'
+import { Icon } from '#shared/ui'
 
 export const InstallCard = () => {
   return (
@@ -8,8 +9,13 @@ export const InstallCard = () => {
     >
       <h2
         id="install-title"
-        className="text-label text-text"
+        className="flex items-center gap-2 text-label text-text"
       >
+        <Icon
+          name="folder"
+          className="size-4 text-mint"
+        />
+
         {t('skill.installTitle')}
       </h2>
 
