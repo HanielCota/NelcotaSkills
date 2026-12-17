@@ -19,6 +19,12 @@ export type Showcase = {
   after: ShowcaseSide
 }
 
+/** Plain words for the top of the skill page, from showcase/pagina.md. */
+export type SkillPage = {
+  headline: string
+  summary: string
+}
+
 export type Skill = {
   name: string
   description: string
@@ -28,4 +34,6 @@ export type Skill = {
   body: string
   files: SkillFile[]
   showcases: Showcase[]
+  /** Null when the skill has no showcase/pagina.md. */
+  page: SkillPage | null
 }

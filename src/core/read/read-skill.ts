@@ -6,6 +6,7 @@ import type { Skill } from '../skill/skill.types'
 import { skillFrontmatterSchema } from '../validate/skill.schema'
 import { validateFrontmatter } from '../validate/validate-frontmatter'
 import { listSkillFiles } from './list-files'
+import { readPage } from './read-page'
 import { readShowcases } from './read-showcases'
 
 /** Reads one skill folder. `label` is the path shown in messages, such as skills/writer. */
@@ -16,10 +17,13 @@ export const readSkill = async (directory: string, label: string): Promise<Resul
   if (text === null) return fail(path, 'SKILL.md is missing')
 
   const header = validateFrontmatter(path, text, skillFrontmatterSchema)
-  const showcases = await readShowcases(directory, label)
+  const [showcases, page] = await Promise.all([
+    readShowcases(directory, label),
+    readPage(directory, label),
+  ])
 
-  if (!header.ok || !showcases.ok) {
-    return failMany([header, showcases].flatMap((part) => (part.ok ? [] : part.issues)))
+  if (!header.ok || !showcases.ok || !page.ok) {
+    return failMany([header, showcases, page].flatMap((part) => (part.ok ? [] : part.issues)))
   }
 
   const { name, description } = header.value.data
@@ -38,5 +42,6 @@ export const readSkill = async (directory: string, label: string): Promise<Resul
     body: header.value.body,
     files,
     showcases: showcases.value,
+    page: page.value,
   })
 }

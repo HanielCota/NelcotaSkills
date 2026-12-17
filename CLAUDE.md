@@ -63,6 +63,7 @@ skills/                       ← só conteúdo, nenhum código
   <nome-da-skill>/
     SKILL.md
     showcase/                 ← opcional, nunca entra no .zip
+      pagina.md               ← opcional: headline e summary da página
       <exemplo>/
         showcase.md           ← frontmatter: title, prompt
         antes.md | antes.png
@@ -349,6 +350,8 @@ Geist para a interface e Geist Mono para códigos, hex, nomes de arquivo e trech
 | `button` | 13,5px | 500 | botões: 40px de altura, canto de 7px (`rounded-button`), principal com `button-primary` |
 | `note` | 13px | 300 | notas; nada no site fica abaixo de 13px |
 
+Larguras: `page` (72rem) é a coluna do site; `wide` (90rem) é a da página da skill, para o antes e depois ter espaço. Navbar e rodapé seguem a largura da página aberta.
+
 ### Cores
 
 | Token | Hex | Uso |
@@ -384,6 +387,7 @@ Geist para a interface e Geist Mono para códigos, hex, nomes de arquivo e trech
 - O `name` da skill define a URL: `/skills/<name>`.
 - O `.zip` de download contém a pasta da skill **sem** `showcase/`, com o `SKILL.md` no topo. Gerado por `tools/skills/build-bundles.ts` antes do build, junto com as imagens do showcase em `public/showcase/`.
 - O `name` precisa ser igual ao nome da pasta, com letras minúsculas, números e hífens.
+- `showcase/pagina.md` (opcional) dá à página da skill um título e uma frase em linguagem simples, no frontmatter: `headline` e `summary`. Sem ele, a página usa um título genérico e a `description`.
 - Showcase é opcional. Skill sem showcase funciona normalmente, só sem a seção de antes e depois.
 - `antes` e `depois` podem ser markdown, imagem (`.png`, `.jpg`, `.webp`) ou uma gravação curta sem som (`.webm`) do resultado real sendo usado, com os mesmos gestos nos dois lados.
 - Markdown é renderizado **no build**, nunca no navegador.

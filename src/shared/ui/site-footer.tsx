@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { t } from '#shared/i18n'
 
 import { Logo } from './logo'
+import { usePageWidth } from './use-page-width'
 
 /** Read once when the module loads: the site is built and served statically. */
 const CURRENT_YEAR = new Date().getFullYear()
@@ -49,9 +50,13 @@ const FooterLinks = () => {
 }
 
 export const SiteFooter = () => {
+  const width = usePageWidth()
+
   return (
     <footer className="mt-32 border-t border-line">
-      <div className="mx-auto flex max-w-page flex-col gap-8 px-6 py-12 md:flex-row md:items-start md:justify-between">
+      <div
+        className={`mx-auto flex flex-col gap-8 px-6 py-12 md:flex-row md:items-start md:justify-between ${width}`}
+      >
         <div className="max-w-sm">
           <p className="flex items-center gap-2 text-body font-semibold tracking-tight text-text">
             <Logo className="size-5" />
@@ -66,7 +71,9 @@ export const SiteFooter = () => {
       </div>
 
       <div className="border-t border-line">
-        <div className="mx-auto flex max-w-page flex-col gap-2 px-6 py-5 text-note text-text-muted sm:flex-row sm:justify-between">
+        <div
+          className={`mx-auto flex flex-col gap-2 px-6 py-5 text-note text-text-muted sm:flex-row sm:justify-between ${width}`}
+        >
           <p>{t('app.copyright', { year: CURRENT_YEAR })}</p>
 
           <p>{t('app.footerAgents')}</p>

@@ -1,2 +1,3 @@
 export { getCatalog } from './catalog.operations'
 export { CatalogPage } from './components/catalog-page'
+export { AGENTS, type Agent } from './components/install-agents'

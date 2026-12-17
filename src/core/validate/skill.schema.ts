@@ -25,3 +25,8 @@ export const showcaseFrontmatterSchema = z.object({
   title: requiredText('title'),
   prompt: requiredText('prompt'),
 })
+
+export const pageFrontmatterSchema = z.object({
+  headline: requiredText('headline'),
+  summary: requiredText('summary'),
+})

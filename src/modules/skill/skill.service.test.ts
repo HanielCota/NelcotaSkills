@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { orderFiles, toDetail } from './skill.service'
+import { orderFiles, skillTotals, toDetail } from './skill.service'
 
 const files = [
   { path: 'templates/b.md', size: 3 },
@@ -17,18 +17,50 @@ test('SKILL.md comes first and the rest follows by path', () => {
 })
 
 test('the detail sums the file sizes and keeps the rendered HTML', () => {
-  const detail = toDetail({ name: 'a', description: 'd', files }, '<p>x</p>')
+  const detail = toDetail({ name: 'a', description: 'd', files, page: null }, '<p>x</p>')
 
   expect(detail.totalSize).toBe(15)
   expect(detail.html).toBe('<p>x</p>')
   expect(detail.files[0]).toEqual({ path: 'SKILL.md', size: 10 })
 })
 
+test('the page headline and summary come along when the skill has them', () => {
+  const page = { headline: 'Peça. Sai pronto.', summary: 'Uma frase.' }
+  const detail = toDetail({ name: 'a', description: 'd', files, page }, '')
+
+  expect(detail.headline).toBe('Peça. Sai pronto.')
+  expect(detail.summary).toBe('Uma frase.')
+})
+
 test('a skill with only SKILL.md has one file', () => {
   const single = toDetail(
-    { name: 'a', description: 'd', files: [{ path: 'SKILL.md', size: 1 }] },
+    { name: 'a', description: 'd', files: [{ path: 'SKILL.md', size: 1 }], page: null },
     '',
   )
 
   expect(single.files).toHaveLength(1)
+})
+
+test('totals count the files and add up their size', () => {
+  const skill = {
+    name: 'a',
+    description: '',
+    headline: null,
+    summary: null,
+    html: '',
+    totalSize: 1548,
+  }
+
+  expect(skillTotals({ ...skill, files: [{ path: 'SKILL.md', size: 1548 }] })).toBe(
+    '1 arquivo · 1,5 KB',
+  )
+  expect(
+    skillTotals({
+      ...skill,
+      files: [
+        { path: 'SKILL.md', size: 1536 },
+        { path: 'b.md', size: 12 },
+      ],
+    }),
+  ).toBe('2 arquivos · 1,5 KB')
 })

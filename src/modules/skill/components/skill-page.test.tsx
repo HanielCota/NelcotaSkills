@@ -15,6 +15,8 @@ import { SkillPage } from './skill-page'
 const SKILL: SkillDetail = {
   name: 'email-writer',
   description: 'Escreve e-mails curtos.',
+  headline: null,
+  summary: null,
   html: '<h1>Email writer</h1><p>Uma pergunta por mensagem.</p>',
   files: [
     { path: 'SKILL.md', size: 1536 },
@@ -34,12 +36,15 @@ test('the page shows the instructions, the files and a working download link', a
 
   render(<RouterProvider router={router} />)
 
-  const download = await screen.findByRole('link', { name: 'Baixar .zip' })
+  const [download] = await screen.findAllByRole('link', { name: 'Baixar .zip' })
 
-  expect(screen.getByRole('heading', { level: 1, name: 'email-writer' })).toBeDefined()
-  expect(download.getAttribute('href')).toBe('/downloads/email-writer.zip')
-  expect(download.getAttribute('download')).toBe('email-writer.zip')
-  expect(screen.getByText('2 arquivos · 1,5 KB')).toBeDefined()
+  expect(
+    screen.getByRole('heading', { level: 1, name: 'Veja o que muda com esta skill' }),
+  ).toBeDefined()
+  expect(screen.getAllByText('email-writer').length).toBeGreaterThan(0)
+  expect(download?.getAttribute('href')).toBe('/downloads/email-writer.zip')
+  expect(download?.getAttribute('download')).toBe('email-writer.zip')
+  expect(screen.getAllByText('2 arquivos · 1,5 KB').length).toBeGreaterThan(0)
   expect(screen.getByText('templates/base.md')).toBeDefined()
   expect(screen.getByText('Uma pergunta por mensagem.')).toBeDefined()
 })
@@ -52,7 +57,7 @@ const renderPage = async (skill: SkillDetail) => {
   })
 
   render(<RouterProvider router={router} />)
-  await screen.findByRole('link', { name: 'Baixar .zip' })
+  await screen.findAllByRole('link', { name: 'Baixar .zip' })
 }
 
 test('a short description shows whole, with nothing to unfold', async () => {
@@ -87,4 +92,31 @@ test('the SKILL.md starts folded and unfolds whole', async () => {
 
   expect(less.getAttribute('aria-expanded')).toBe('true')
   expect(document.getElementById('skill-instructions')?.className).not.toContain('max-h')
+})
+
+test('a skill with its own headline and summary leads the page with them', async () => {
+  await renderPage({
+    ...SKILL,
+    headline: 'Peça um e-mail. Ele já sai curto.',
+    summary: 'Uma frase.',
+  })
+
+  expect(
+    screen.getByRole('heading', { level: 1, name: 'Peça um e-mail. Ele já sai curto.' }),
+  ).toBeDefined()
+  expect(screen.getByText('Uma frase.')).toBeDefined()
+  expect(screen.queryByText('Escreve e-mails curtos.')).toBeNull()
+})
+
+test('install lists the folder of every agent at once, and the app menu', async () => {
+  await renderPage(SKILL)
+
+  const install = screen.getByRole('region', { name: 'Como instalar' })
+
+  expect(install.textContent).toContain('~/.claude/skills/')
+  expect(install.textContent).toContain('~/.codex/skills/')
+  expect(install.textContent).toContain('Configurações › Capacidades')
+  expect(screen.getByRole('link', { name: 'Como instalar' }).getAttribute('href')).toBe(
+    '#instalar',
+  )
 })

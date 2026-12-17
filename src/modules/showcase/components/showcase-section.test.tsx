@@ -24,23 +24,23 @@ const IMAGES: ShowcaseView = {
 
 afterEach(cleanup)
 
-test('the prompt and both results are shown, the side with the skill marked', () => {
+test('the request and both answers are shown, the one with the skill marked', () => {
   render(<ShowcaseSection showcases={[TEXT]} />)
 
-  expect(screen.getByText('O pedido:').closest('p')?.textContent).toBe(
-    'O pedido: “Escreva um e-mail cobrando a fatura.”',
+  expect(screen.getByText('Você pediu').closest('figure')?.textContent).toContain(
+    'Escreva um e-mail cobrando a fatura.',
   )
-  expect(screen.getByRole('region', { name: 'Sem a skill' }).textContent).toContain(
+  expect(screen.getByRole('figure', { name: 'Sem a skill' }).textContent).toContain(
     'Prezado cliente',
   )
-  expect(screen.getByRole('region', { name: 'Com a skill' })).toBeDefined()
+  expect(screen.getByRole('figure', { name: 'Com a skill' })).toBeDefined()
 })
 
 test('both results show at once, with nothing to toggle', () => {
   render(<ShowcaseSection showcases={[TEXT]} />)
 
-  expect(screen.getByRole('region', { name: 'Sem a skill' }).className).not.toContain('hidden')
-  expect(screen.getByRole('region', { name: 'Com a skill' }).className).not.toContain('hidden')
+  expect(screen.getByRole('figure', { name: 'Sem a skill' }).className).not.toContain('hidden')
+  expect(screen.getByRole('figure', { name: 'Com a skill' }).className).not.toContain('hidden')
   expect(screen.queryByRole('button', { name: 'Sem a skill' })).toBeNull()
 })
 
@@ -92,18 +92,19 @@ const progressOf = (title: string) => {
 test('examples take turns on their own and loop back to the first', () => {
   render(<ShowcaseSection showcases={[TEXT, IMAGES]} />)
 
-  expect(screen.getByText('Exemplo 1 de 2')).toBeDefined()
-
   fireEvent.animationEnd(progressOf('E-mail de cobrança'))
 
   expect(
     screen.getByRole('button', { name: 'Tela de login' }).getAttribute('aria-pressed'),
   ).toBe('true')
-  expect(screen.getByText('Exemplo 2 de 2')).toBeDefined()
+
+  expect(screen.getAllByText('Você pediu')).toHaveLength(1)
 
   fireEvent.animationEnd(progressOf('Tela de login'))
 
-  expect(screen.getByText('Exemplo 1 de 2')).toBeDefined()
+  expect(
+    screen.getByRole('button', { name: 'E-mail de cobrança' }).getAttribute('aria-pressed'),
+  ).toBe('true')
 })
 
 test('pausing holds the timer until the visitor resumes', async () => {
@@ -126,5 +127,5 @@ test('a single example has no timer and no controls', () => {
   render(<ShowcaseSection showcases={[IMAGES]} />)
 
   expect(screen.queryByRole('button', { name: 'Pausar' })).toBeNull()
-  expect(screen.queryByText(/Exemplo 1 de/)).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Tela de login' })).toBeNull()
 })

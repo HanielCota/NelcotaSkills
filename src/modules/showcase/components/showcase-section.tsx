@@ -1,44 +1,88 @@
 import { useState } from 'react'
 
 import { t } from '#shared/i18n'
+import { useOnScreen } from '#shared/motion'
 
-import { useOnScreen } from '../hooks/use-on-screen'
 import type { ShowcaseView } from '../showcase.types'
 import { ExamplePicker } from './example-picker'
-import { PanelBar } from './panel-bar'
+import { PanelControls } from './panel-controls'
 import { SideBySide } from './side-by-side'
 
 type ShowcaseSectionProps = {
   showcases: readonly ShowcaseView[]
 }
 
-const Prompt = ({ text }: { text: string }) => {
+type RequestProps = {
+  text: string
+}
+
+/** What was asked, as the visitor's own message in a chat. */
+const Request = ({ text }: RequestProps) => {
   return (
-    <p className="max-w-4xl text-body text-text-muted">
-      <span className="text-text">{t('showcase.prompt')}</span> {t('showcase.quoted', { text })}
-    </p>
+    <figure className="flex flex-col gap-1.5 self-end rounded-card rounded-br-button bg-primary/8 px-4 py-3.5 sm:max-w-3xl sm:px-5 sm:py-4">
+      <figcaption className="text-note text-text-muted">{t('showcase.youAsked')}</figcaption>
+
+      <blockquote className="text-body text-text">{text}</blockquote>
+    </figure>
   )
 }
 
-const Heading = () => {
+const WindowBar = () => {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex items-center justify-between gap-6 border-b border-line px-4 py-3.5 text-label text-text-muted sm:px-6">
       <h2
         id="showcase-title"
-        className="text-heading text-text"
+        className="sr-only"
       >
         {t('showcase.title')}
       </h2>
 
-      <p className="text-body text-text-muted">{t('showcase.hint')}</p>
+      <span>{t('showcase.window')}</span>
+
+      <span className="max-sm:hidden">{t('showcase.samePrompt')}</span>
+    </div>
+  )
+}
+
+type PickerRowProps = {
+  showcases: readonly ShowcaseView[]
+  index: number
+  isPlaying: boolean
+  /** Playing and on screen. */
+  isRunning: boolean
+  onChange: (slug: string) => void
+  onToggle: () => void
+  onDone: () => void
+}
+
+/** The examples as pills above the conversation, with the pause at the end. */
+const PickerRow = (props: PickerRowProps) => {
+  const { showcases, index, isPlaying, isRunning, onChange, onToggle, onDone } = props
+
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      <ExamplePicker
+        showcases={showcases}
+        value={showcases[index]?.slug ?? ''}
+        onChange={onChange}
+        isPlaying={isRunning}
+        onDone={onDone}
+      />
+
+      {showcases.length > 1 && (
+        <PanelControls
+          isPlaying={isPlaying}
+          onToggle={onToggle}
+        />
+      )}
     </div>
   )
 }
 
 /**
- * Before and after in one panel split down the middle. With more than one example they take
- * turns on their own while the panel is on screen, the current tab filling up as a timer,
- * until the visitor pauses.
+ * Before and after told as the chat people already know: the request as their message, then
+ * the assistant's two answers, without and with the skill. With more than one example they
+ * take turns on their own while the conversation is on screen, until paused.
  */
 export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
   // Only the visitor's choices are state; the first example is the default derived below.
@@ -54,48 +98,45 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
 
   if (current === undefined) return null
 
+  const isRunning = isPlaying && panel.isOnScreen
   // Past the last example the choice clears, which falls back to the first one.
   const showNext = () => setSlug(showcases[index + 1]?.slug ?? null)
 
   return (
     <section
       aria-labelledby="showcase-title"
-      className="group/showcase flex reveal flex-col gap-6"
+      className="group/showcase mx-auto flex w-full max-w-[calc(var(--container-wide)-3rem)] reveal flex-col gap-5"
     >
-      <Heading />
+      <PickerRow
+        showcases={showcases}
+        index={index}
+        isPlaying={isPlaying}
+        isRunning={isRunning}
+        onChange={setSlug}
+        onToggle={() => setIsPlaying(!isPlaying)}
+        onDone={showNext}
+      />
 
-      <div className="border-b border-line">
-        <ExamplePicker
-          showcases={showcases}
-          value={current.slug}
-          onChange={setSlug}
-          isPlaying={isPlaying && panel.isOnScreen}
-          onDone={showNext}
-        />
-      </div>
-
-      {/* The panel steps out of the text column and takes nearly the whole screen width. */}
       <div
         ref={panel.ref}
-        className="relative left-1/2 w-[min(100vw-2rem,104rem)] -translate-x-1/2 overflow-hidden rounded-window border border-line bg-card"
+        className="overflow-hidden rounded-window glass"
       >
-        <SideBySide
-          key={current.slug}
-          showcase={current}
-          isPlaying={isPlaying && panel.isOnScreen}
-        />
+        <WindowBar />
 
-        {showcases.length > 1 && (
-          <PanelBar
-            isPlaying={isPlaying}
-            onToggle={() => setIsPlaying(!isPlaying)}
-            current={index + 1}
-            total={showcases.length}
+        <div
+          key={current.slug}
+          className="flex flex-col gap-6 p-3 sm:p-6"
+        >
+          <Request text={current.prompt} />
+
+          <SideBySide
+            showcase={current}
+            isPlaying={isRunning}
           />
-        )}
+        </div>
       </div>
 
-      <Prompt text={current.prompt} />
+      <p className="text-center text-note text-text-muted">{t('showcase.unedited')}</p>
     </section>
   )
 }

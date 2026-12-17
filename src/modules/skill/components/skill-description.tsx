@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { t } from '#shared/i18n'
 
-/** Descriptions longer than this start folded to three lines. */
+/** Descriptions longer than this start folded to two lines. */
 const LONG_DESCRIPTION = 220
 
 type SkillDescriptionProps = {
@@ -14,10 +14,10 @@ export const SkillDescription = ({ text }: SkillDescriptionProps) => {
   const [isOpen, setIsOpen] = useState(false)
 
   const isLong = text.length > LONG_DESCRIPTION
-  const clamp = isLong && !isOpen ? 'line-clamp-3' : ''
+  const clamp = isLong && !isOpen ? 'line-clamp-2' : ''
 
   return (
-    <div className="mt-5">
+    <div className="mt-3">
       <p
         id="skill-description"
         className={`text-body text-text/85 ${clamp}`}

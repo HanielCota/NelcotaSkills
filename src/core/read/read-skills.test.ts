@@ -22,6 +22,18 @@ test('reads every valid skill sorted by name, with files and showcases', async (
     'template.md',
   ])
   expect(plain?.showcases).toEqual([])
+  expect(plain?.page).toBeNull()
+})
+
+test('showcase/pagina.md gives the page its own headline and summary', async () => {
+  const result = await readSkills(join(fixtures, 'valid'))
+
+  if (!result.ok) throw new Error(JSON.stringify(result.issues))
+
+  expect(result.value[0]?.page).toEqual({
+    headline: 'Peça um e-mail. Ele já sai curto.',
+    summary: 'Uma skill que ensina o agente a escrever e-mails curtos e diretos.',
+  })
 })
 
 test('a showcase pairs the prompt with Markdown or image sides', async () => {
@@ -69,6 +81,10 @@ test('reports every broken skill with its path and a clear message', async () =>
       {
         path: 'invalid/broken-showcase/showcase/vazio/depois',
         message: 'needs exactly one depois.md, .png, .jpg, .webp or .webm',
+      },
+      {
+        path: 'invalid/broken-showcase/showcase/pagina.md',
+        message: 'summary is required',
       },
       { path: 'invalid/no-header/SKILL.md', message: 'missing or invalid YAML frontmatter' },
       { path: 'invalid/no-skill-file/SKILL.md', message: 'SKILL.md is missing' },

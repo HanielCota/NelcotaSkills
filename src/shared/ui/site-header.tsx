@@ -5,6 +5,7 @@ import { t, type TranslationKey } from '#shared/i18n'
 
 import { Logo } from './logo'
 import { useActiveSection } from './use-active-section'
+import { usePageWidth } from './use-page-width'
 
 type Section = {
   id: string
@@ -132,11 +133,13 @@ const PhoneMenu = () => {
  * page scrolls. The current section is underlined.
  */
 export const SiteHeader = () => {
+  const width = usePageWidth()
+
   return (
     <header className="fixed inset-x-0 top-0 z-40 nav-surface">
       <nav
         aria-label={t('app.primaryNavigation')}
-        className="mx-auto flex h-14 max-w-page items-stretch gap-3 px-6"
+        className={`mx-auto flex h-14 items-stretch gap-3 px-6 ${width}`}
       >
         <div className="flex items-center pr-3 max-sm:grow">
           <Brand />

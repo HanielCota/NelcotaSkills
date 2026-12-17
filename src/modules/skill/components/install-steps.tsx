@@ -1,0 +1,113 @@
+import type { ReactNode } from 'react'
+
+import { AGENTS, type Agent } from '#modules/catalog'
+import { DownloadButton } from '#modules/download'
+import { t } from '#shared/i18n'
+
+type StepProps = {
+  number: number
+  title: string
+  body: string
+  children?: ReactNode
+}
+
+const Step = ({ number, title, body, children }: StepProps) => {
+  return (
+    <li className="flex min-w-0 flex-col gap-3 rounded-card border border-line bg-surface p-6">
+      <span className="font-mono text-subtitle text-mint">{number}</span>
+
+      <h3 className="text-headline text-text">{title}</h3>
+
+      <p className="text-body text-text-muted">{body}</p>
+
+      {children}
+    </li>
+  )
+}
+
+type PlaceProps = {
+  agent: Agent
+}
+
+/** Where the folder goes for one agent. The app takes the .zip from a menu instead. */
+const Place = ({ agent }: PlaceProps) => {
+  const tone = agent.folder === null ? 'text-text-muted' : 'font-mono text-mint'
+
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-field bg-card px-3 py-2.5 text-label">
+      <span className="flex items-center gap-2.5 whitespace-nowrap text-text">
+        <img
+          src={agent.logo}
+          alt=""
+          width={16}
+          height={16}
+          className="size-4"
+        />
+
+        {t(agent.label)}
+      </span>
+
+      <code className={tone}>{t(agent.folder ?? 'howTo.appPath')}</code>
+    </li>
+  )
+}
+
+type InstallStepsProps = {
+  name: string
+  size: string
+}
+
+/** Three cards, one per step. Every agent's folder is listed at once, so nothing needs a choice. */
+export const InstallSteps = ({ name, size }: InstallStepsProps) => {
+  return (
+    <section
+      id="instalar"
+      aria-labelledby="install-title"
+      className="flex scroll-mt-24 flex-col gap-8"
+    >
+      <div className="flex flex-col gap-2">
+        <h2
+          id="install-title"
+          className="text-heading text-text"
+        >
+          {t('skill.installSectionTitle')}
+        </h2>
+
+        <p className="text-body text-text-muted">{t('skill.installSectionHint')}</p>
+      </div>
+
+      <ol className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Step
+          number={1}
+          title={t('skill.step1Title')}
+          body={t('skill.step1Body', { size, name })}
+        >
+          <div className="mt-1">
+            <DownloadButton name={name} />
+          </div>
+        </Step>
+
+        <Step
+          number={2}
+          title={t('skill.step2Title')}
+          body={t('skill.step2Body', { name })}
+        >
+          <ul className="flex flex-col gap-1.5">
+            {AGENTS.map((agent) => (
+              <Place
+                key={agent.id}
+                agent={agent}
+              />
+            ))}
+          </ul>
+        </Step>
+
+        <Step
+          number={3}
+          title={t('skill.step3Title')}
+          body={t('skill.step3Body')}
+        />
+      </ol>
+    </section>
+  )
+}

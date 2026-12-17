@@ -1,59 +1,64 @@
-import { Link } from '@tanstack/react-router'
-import { ViewTransition } from 'react'
+import { type RefCallback, ViewTransition } from 'react'
 
-import { DownloadButton, formatSize } from '#modules/download'
+import { DownloadButton } from '#modules/download'
 import { t } from '#shared/i18n'
-import { HeroBackdrop, Icon } from '#shared/ui'
 
+import { skillTotals } from '../skill.service'
 import type { SkillDetail } from '../skill.types'
 import { SkillDescription } from './skill-description'
 
 type SkillHeaderProps = {
   skill: SkillDetail
+  /** Watches the download button, so a bar can take over once it scrolls away. */
+  actionsRef: RefCallback<HTMLDivElement>
 }
 
-const totals = (skill: SkillDetail) => {
-  const size = formatSize(skill.totalSize)
-
-  if (skill.files.length === 1) return t('skill.totalOne', { size })
-
-  return t('skill.total', { count: skill.files.length, size })
+type SummaryProps = {
+  skill: SkillDetail
 }
 
-/** The skill's own hero, built like the home page's: centered over the garden. */
-export const SkillHeader = ({ skill }: SkillHeaderProps) => {
+/** The skill's own plain line when it has one, else its description, which folds when long. */
+const Summary = ({ skill }: SummaryProps) => {
+  if (skill.summary === null) return <SkillDescription text={skill.description} />
+
+  return <p className="max-w-2xl text-body text-text/90 sm:text-subtitle">{skill.summary}</p>
+}
+
+/**
+ * What the skill does in plain words, over the photo, with the download right under it. The
+ * conversation that proves it sits just below, still on the photo.
+ */
+export const SkillHeader = ({ skill, actionsRef }: SkillHeaderProps) => {
   return (
-    <header className="relative isolate -mx-6 flex min-h-[max(34rem,36vw)] flex-col items-center justify-center px-6 pt-28 pb-20 text-center">
-      <HeroBackdrop fit="section" />
-
-      <Link
-        to="/"
-        hash="skills"
-        activeOptions={{ includeHash: true }}
-        className="inline-flex animate-rise items-center gap-2 rounded-pill border border-primary/10 bg-bg/40 px-3.5 py-1.5 text-note text-text backdrop-blur transition-colors hover:border-primary/25"
-      >
-        <Icon
-          name="back"
-          className="size-3.5"
-        />
-
-        {t('skill.back')}
-      </Link>
-
+    <header className="mx-auto flex max-w-4xl animate-rise flex-col items-center gap-5 pt-30 pb-14 text-center sm:pt-36">
       <ViewTransition name={`skill-${skill.name}`}>
-        <h1 className="mt-7 max-w-4xl animate-rise font-mono text-heading wrap-break-word text-text [animation-delay:80ms] sm:text-title">
+        <p className="max-w-full rounded-pill border border-line bg-bg/45 px-3 py-1.5 font-mono text-note wrap-break-word text-text">
           {skill.name}
-        </h1>
+        </p>
       </ViewTransition>
 
-      <div className="max-w-2xl animate-rise [animation-delay:160ms]">
-        <SkillDescription text={skill.description} />
-      </div>
+      <h1 className="text-title text-balance text-text">
+        {skill.headline ?? t('skill.headline')}
+      </h1>
 
-      <div className="mt-9 flex animate-rise flex-col items-center gap-3 [animation-delay:240ms]">
-        <DownloadButton name={skill.name} />
+      <Summary skill={skill} />
 
-        <p className="text-note text-text/75">{totals(skill)}</p>
+      <div
+        ref={actionsRef}
+        className="mt-2 flex flex-col items-center gap-2.5"
+      >
+        <div className="flex flex-wrap justify-center gap-3">
+          <DownloadButton name={skill.name} />
+
+          <a
+            href="#instalar"
+            className="inline-flex h-button items-center rounded-button border border-primary/22 bg-bg/35 px-3.5 text-button text-text transition-colors hover:border-primary/40"
+          >
+            {t('skill.installLink')}
+          </a>
+        </div>
+
+        <p className="text-note text-text/75">{skillTotals(skill)}</p>
       </div>
     </header>
   )

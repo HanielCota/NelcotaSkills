@@ -1,6 +1,8 @@
 import { t } from '#shared/i18n'
 import { Icon } from '#shared/ui'
 
+import { AnswerCard } from './answer-card'
+
 type ImageTileProps = {
   src: string
   alt: string
@@ -8,19 +10,10 @@ type ImageTileProps = {
   onOpen: () => void
 }
 
-/** One half of the panel: a labelled screenshot. A click opens it large on this page. */
+/** One answer as a screenshot. A click opens it large on this page. */
 export const ImageTile = ({ src, alt, isAfter, onOpen }: ImageTileProps) => {
-  const label = isAfter ? 'bg-mint/12 text-mint' : 'bg-primary/6 text-text-muted'
-
   return (
-    <figure
-      aria-label={t(isAfter ? 'showcase.with' : 'showcase.without')}
-      className="flex min-w-0 flex-col gap-3 p-2 sm:p-3"
-    >
-      <figcaption className={`mt-1 ml-1 w-fit rounded-pill px-2.5 py-1 text-note ${label}`}>
-        {t(isAfter ? 'showcase.with' : 'showcase.without')}
-      </figcaption>
-
+    <AnswerCard isAfter={isAfter}>
       <button
         type="button"
         onClick={onOpen}
@@ -40,6 +33,6 @@ export const ImageTile = ({ src, alt, isAfter, onOpen }: ImageTileProps) => {
           />
         </span>
       </button>
-    </figure>
+    </AnswerCard>
   )
 }

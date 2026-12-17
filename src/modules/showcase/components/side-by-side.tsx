@@ -20,7 +20,7 @@ type TextPairProps = {
 
 const TextPair = ({ showcase }: TextPairProps) => {
   return (
-    <div className="grid animate-swap divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+    <div className="grid animate-swap gap-4 lg:grid-cols-2">
       <SidePanel
         side={showcase.before}
         isAfter={false}
@@ -34,7 +34,7 @@ const TextPair = ({ showcase }: TextPairProps) => {
   )
 }
 
-/** Both results in one panel: halves side by side on wide screens, stacked on narrow ones. */
+/** Both answers to the same request: side by side on wide screens, stacked on narrow ones. */
 export const SideBySide = ({ showcase, isPlaying }: SideBySideProps) => {
   const [open, setOpen] = useState<ViewerSide | null>(null)
 
@@ -60,7 +60,7 @@ export const SideBySide = ({ showcase, isPlaying }: SideBySideProps) => {
 
   return (
     <>
-      <div className="grid animate-swap divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+      <div className="grid animate-swap gap-4 lg:grid-cols-2">
         <ImageTile
           {...images.before}
           isAfter={false}

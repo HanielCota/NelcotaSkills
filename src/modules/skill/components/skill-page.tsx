@@ -1,10 +1,16 @@
 import type { ReactNode } from 'react'
 
+import { formatSize } from '#modules/download'
+import { useOnScreen } from '#shared/motion'
+import { HeroBackdrop } from '#shared/ui'
+
+import { skillTotals } from '../skill.service'
 import type { SkillDetail } from '../skill.types'
-import { FileList } from './file-list'
-import { InstallCard } from './install-card'
+import { DownloadBar } from './download-bar'
+import { InstallSteps } from './install-steps'
+import { SkillDetails } from './skill-details'
+import { SkillFaq } from './skill-faq'
 import { SkillHeader } from './skill-header'
-import { SkillInstructions } from './skill-instructions'
 
 type SkillPageProps = {
   skill: SkillDetail
@@ -12,27 +18,48 @@ type SkillPageProps = {
   showcase?: ReactNode
 }
 
+/**
+ * Ordered by what a newcomer asks: what does it do, does it really work, how do I install it,
+ * what if I still have doubts. The promise and its proof share the photo at the top.
+ */
 export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
+  const top = useOnScreen<HTMLDivElement>()
+  const install = useOnScreen<HTMLDivElement>()
+
   return (
-    <article className="flex flex-col gap-6 px-6">
-      <SkillHeader skill={skill} />
+    <article className="flex flex-col px-6">
+      <div className="relative isolate -mx-6 flex flex-col px-6 pb-8">
+        <HeroBackdrop fit="section" />
 
-      <div className="mx-auto flex w-full max-w-[calc(var(--container-page)-3rem)] flex-col gap-24 pb-8">
+        <SkillHeader
+          skill={skill}
+          actionsRef={top.ref}
+        />
+
         {showcase}
-
-        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16">
-          <SkillInstructions html={skill.html} />
-
-          <aside className="flex flex-col gap-12 max-lg:order-first lg:sticky lg:top-24">
-            <FileList
-              files={skill.files}
-              hasShowcase={Boolean(showcase)}
-            />
-
-            <InstallCard />
-          </aside>
-        </div>
       </div>
+
+      <div className="mx-auto flex w-full max-w-[calc(var(--container-wide)-3rem)] flex-col gap-28 pt-20 pb-8">
+        <div ref={install.ref}>
+          <InstallSteps
+            name={skill.name}
+            size={formatSize(skill.totalSize)}
+          />
+        </div>
+
+        <SkillFaq />
+
+        <SkillDetails
+          skill={skill}
+          hasShowcase={Boolean(showcase)}
+        />
+      </div>
+
+      <DownloadBar
+        name={skill.name}
+        totals={skillTotals(skill)}
+        isVisible={!top.isOnScreen && !install.isOnScreen}
+      />
     </article>
   )
 }
