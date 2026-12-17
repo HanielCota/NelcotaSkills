@@ -95,7 +95,7 @@ export const ImageViewer = ({
         <img
           src={image.src}
           alt={image.alt}
-          className={`max-h-[82dvh] w-full rounded-window border bg-card object-contain ${side === 'after' ? 'border-mint/50' : 'border-border'}`}
+          className="max-h-[82dvh] w-full rounded-field object-contain"
         />
       </div>
     </dialog>

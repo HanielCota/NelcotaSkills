@@ -41,7 +41,7 @@ export const SideBySide = ({ showcase }: SideBySideProps) => {
   }
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-5">
+    <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-6 min-[90rem]:-mx-16 2xl:-mx-24">
       <ImageTile
         {...images.before}
         isAfter={false}

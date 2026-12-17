@@ -11,12 +11,11 @@ type ImageTileProps = {
 /** One screenshot, labelled above. A click opens it large on this page. */
 export const ImageTile = ({ src, alt, isAfter, onOpen }: ImageTileProps) => {
   const label = isAfter ? 'text-mint' : 'text-text-muted'
-  const frame = isAfter ? 'border-mint/50' : 'border-border'
 
   return (
     <figure
       aria-label={t(isAfter ? 'showcase.with' : 'showcase.without')}
-      className="flex min-w-0 flex-col gap-3"
+      className="flex min-w-0 flex-col gap-2.5"
     >
       <figcaption className={`text-label ${label}`}>
         {t(isAfter ? 'showcase.with' : 'showcase.without')}
@@ -26,7 +25,7 @@ export const ImageTile = ({ src, alt, isAfter, onOpen }: ImageTileProps) => {
         type="button"
         onClick={onOpen}
         aria-label={t('showcase.zoomImage', { label: alt })}
-        className={`group relative block cursor-zoom-in overflow-hidden rounded-window border bg-card ${frame}`}
+        className="group relative block cursor-zoom-in overflow-hidden rounded-field"
       >
         <img
           src={src}
