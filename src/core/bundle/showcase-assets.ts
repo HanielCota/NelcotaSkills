@@ -8,7 +8,7 @@ type ShowcaseAsset = {
 }
 
 /** The public path of a showcase image. */
-const showcaseAssetPath = (name: string, slug: string, file: string) => {
+export const showcaseAssetPath = (name: string, slug: string, file: string) => {
   return `showcase/${name}/${slug}/${file}`
 }
 

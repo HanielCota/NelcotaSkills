@@ -1,5 +1,5 @@
 export { bundlePath, bundleSkill } from './bundle/bundle-skill'
-export { listShowcaseAssets } from './bundle/showcase-assets'
+export { listShowcaseAssets, showcaseAssetPath } from './bundle/showcase-assets'
 export { readSkills } from './read/read-skills'
 export { renderMarkdown } from './render/markdown'
 export { resolveSkillsRoot } from './read/skills-root'

@@ -83,5 +83,20 @@
     "installPath": "~/.claude/skills/",
     "total": "{count} arquivos · {size}",
     "totalOne": "1 arquivo · {size}"
+  },
+  "showcase": {
+    "lead": "Antes e depois.",
+    "tail": "O mesmo prompt, com e sem a skill.",
+    "hint": "Resultados reais: o prompt abaixo rodou duas vezes, uma sem a skill e outra com ela.",
+    "examples": "Exemplos",
+    "prompt": "Prompt",
+    "without": "Sem a skill",
+    "with": "Com a skill",
+    "sideChoice": "Escolha qual resultado ver",
+    "replay": "Digitar de novo",
+    "sliderLabel": "Arraste para comparar antes e depois",
+    "sliderValue": "{percent}% mostrando o resultado com a skill",
+    "beforeImage": "Resultado sem a skill: {title}",
+    "afterImage": "Resultado com a skill: {title}"
   }
 }

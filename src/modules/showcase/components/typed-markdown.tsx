@@ -1,0 +1,55 @@
+import { t } from '#shared/i18n'
+import { Icon, TrustedHtml } from '#shared/ui'
+
+import { useTypewriter } from '../hooks/use-typewriter'
+
+type TypedMarkdownProps = {
+  html: string
+  text: string
+}
+
+/**
+ * Types the Markdown source, then swaps in the rendered result. Both share one grid cell,
+ * so the final height is reserved from the start and nothing below jumps.
+ */
+export const TypedMarkdown = ({ html, text }: TypedMarkdownProps) => {
+  const { ref, visibleText, isDone, canReplay, replay } = useTypewriter<HTMLDivElement>(text)
+
+  return (
+    <div
+      ref={ref}
+      className="relative grid"
+    >
+      <TrustedHtml
+        html={html}
+        className={`markdown col-start-1 row-start-1 ${isDone ? '' : 'invisible'}`}
+      />
+
+      {!isDone && (
+        <p
+          aria-hidden="true"
+          className="col-start-1 row-start-1 font-mono text-label whitespace-pre-wrap text-text"
+        >
+          {visibleText}
+
+          <span className="ml-0.5 inline-block h-4 w-2 translate-y-0.5 animate-caret bg-mint" />
+        </p>
+      )}
+
+      {isDone && canReplay && (
+        <button
+          type="button"
+          onClick={replay}
+          className="mt-6 inline-flex w-fit items-center gap-2 rounded-pill border border-border-strong px-3 py-1.5 text-note text-text-muted transition-colors hover:text-text"
+        >
+          <Icon
+            name="replay"
+            className="size-3.5"
+          />
+
+          {t('showcase.replay')}
+        </button>
+      )}
+    </div>
+  )
+}
