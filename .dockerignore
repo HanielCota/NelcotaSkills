@@ -13,6 +13,8 @@
 !tools/skills/**
 !public/
 !public/**
+!infra/
+!infra/Caddyfile
 public/downloads/
 public/showcase/
 **/*.test.ts
