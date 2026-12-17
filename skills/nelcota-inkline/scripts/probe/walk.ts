@@ -1,0 +1,102 @@
+// Walks the composed tree: open shadow roots and slotted content are visited in render order.
+
+const SKIPPED_TAGS = new Set(['script', 'style', 'template', 'noscript', 'head', 'meta', 'link', 'title'])
+
+// Regions that never share an axis with their surroundings: tables, overlays and menus.
+const ISOLATED = 'table, dialog, [popover], [role="dialog"], [role="menu"], [role="listbox"], [role="grid"], [data-radix-popper-content-wrapper]'
+
+// Layout landmarks: the outermost one around an element is its region.
+const LANDMARKS = 'aside, nav, header, footer, main, [role="navigation"], [role="banner"], [role="main"], [role="complementary"], [role="contentinfo"]'
+
+export const OVERLAY_ID = 'inkline-overlay'
+
+export const composedParent = (el: Element): Element | null => {
+  if (el.assignedSlot !== null) return el.assignedSlot
+
+  if (el.parentElement !== null) return el.parentElement
+
+
+  const root = el.getRootNode()
+
+  return root instanceof ShadowRoot ? root.host : null
+}
+
+export const composedChildren = (el: Element): Element[] => {
+  if (el instanceof HTMLSlotElement) {
+    const assigned = el.assignedElements({ flatten: true })
+
+    return assigned.length > 0 ? assigned : [...el.children]
+  }
+
+  if (el.shadowRoot !== null) return [...el.shadowRoot.children]
+
+
+  return [...el.children]
+}
+
+// Depth first, in document order. The visitor returns false to skip an element's subtree.
+export const walkComposed = (root: Element, visit: (el: Element) => boolean) => {
+  const stack: Element[] = [root]
+
+  while (stack.length > 0) {
+    const el = stack.pop()
+
+    if (el === undefined || !visit(el)) continue
+
+
+    const children = composedChildren(el)
+
+    for (let index = children.length - 1; index >= 0; index -= 1) {
+      const child = children[index]
+
+      if (child !== undefined) stack.push(child)
+    }
+  }
+}
+
+export const isSkippedTag = (el: Element) => SKIPPED_TAGS.has(el.localName) || el.id === OVERLAY_ID
+
+// Rendered and visible: hidden subtrees never produce samples.
+export const isHidden = (style: CSSStyleDeclaration) => {
+  if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return true
+
+
+  return Number(style.opacity) === 0
+}
+
+export const hasArea = (el: Element) => {
+  const rect = el.getBoundingClientRect()
+
+  return rect.width > 0 && rect.height > 0
+}
+
+export const ancestorsOf = (el: Element, stop: Element | null): Element[] => {
+  const chain: Element[] = []
+  let current: Element | null = el
+
+  while (current !== null && current !== stop) {
+    chain.push(current)
+    current = composedParent(current)
+  }
+
+  return chain
+}
+
+export const commonAncestor = (a: Element, b: Element): Element | null => {
+  const seen = new Set(ancestorsOf(a, null))
+
+  return ancestorsOf(b, null).find((el) => seen.has(el)) ?? null
+}
+
+// The nearest isolated region, else the outermost landmark, else the page.
+export const regionOf = (el: Element): Element | null => {
+  let outer: Element | null = null
+
+  for (const ancestor of ancestorsOf(el, null)) {
+    if (ancestor.matches(ISOLATED)) return ancestor
+
+    if (ancestor.matches(LANDMARKS)) outer = ancestor
+  }
+
+  return outer
+}

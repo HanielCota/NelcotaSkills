@@ -1,0 +1,181 @@
+// Runs the audit: one session, every breakpoint × scenario, the probe in the page, culprits traced to CSS.
+
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+import type { ProbeResult } from '../probe/types.ts'
+import { findBrowser, launchBrowser, listTargets, pickTarget } from './browser.ts'
+import { connectCdp, type Cdp } from './cdp.ts'
+import type { Breakpoint, Scenario } from './config.ts'
+import { openPage, type Page } from './page.ts'
+import type { Plan } from './plan.ts'
+import { buildReport, failedRun, runName, toRunReport, type Report, type RunReport } from './report.ts'
+import { fail, firstLine, ok, type Result } from './result.ts'
+import { enrichCauses, watchSheets } from './rules.ts'
+import { buildSnippet } from './snippet.ts'
+
+type Session = { page: Page; cdp: Cdp; sheets: ReturnType<typeof watchSheets>; attached: boolean; close: () => Promise<void> }
+
+// Screenshots stop at a few screens: a long feed would make an image nobody reads.
+const MAX_SHOT_SCREENS = 4
+
+const noTabMessage = (http: string, plan: Plan) => {
+  if (plan.tab !== null) return `no tab whose URL contains "${plan.tab}"`
+
+  if (plan.target !== null) return `no tab open on ${plan.target} at ${http}: open it there, or pass --tab`
+
+
+  return `no open tab at ${http}`
+}
+
+const attach = async (http: string, plan: Plan, attached: boolean, stop: () => void): Promise<Result<Session>> => {
+  // A launched browser has one blank tab to use; an attached one has the user's tabs to choose from.
+  const target = pickTarget(await listTargets(http), plan.tab, attached ? plan.target : null)
+
+  if (target === null) {
+    stop()
+
+    return fail(noTabMessage(http, plan))
+  }
+
+  const cdp = await connectCdp(target.webSocketDebuggerUrl)
+  const sheets = watchSheets(cdp)
+  const page = await openPage(cdp).catch((error: unknown) => {
+    cdp.close()
+
+    throw error
+  })
+
+  if (attached) await cdp.send('Page.bringToFront')
+
+
+  const close = async () => {
+    if (attached) await page.reset().catch(() => undefined)
+
+    cdp.close()
+    stop()
+  }
+
+  return ok({ page, cdp, sheets, attached, close })
+}
+
+const noBrowserMessage = (named: string | null) => {
+  const path = named ?? process.env['CHROME_PATH'] ?? ''
+
+  if (path !== '') return `no browser executable at ${path}`
+
+
+  return 'no Chromium found: pass --browser <path>, set CHROME_PATH, or run "npx playwright install chromium"'
+}
+
+const openSession = async (plan: Plan): Promise<Result<Session>> => {
+  if (plan.cdp !== null) {
+    const http = plan.cdp.replace(/\/+$/, '')
+    const reachable = await fetch(`${http}/json/version`).then((response) => response.ok, () => false)
+
+    if (!reachable) return fail(`nothing answers at ${http}: start Chrome with --remote-debugging-port=9222 and its own --user-data-dir`)
+
+
+    return attach(http, plan, true, () => undefined)
+  }
+
+  const executable = findBrowser(plan.browser)
+
+  if (executable === null) return fail(noBrowserMessage(plan.browser))
+
+
+  const browser = await launchBrowser(executable)
+
+  // A launched browser that cannot be driven is closed here, or its process would keep the run alive.
+  return attach(browser.http, plan, false, browser.close).catch((error: unknown) => {
+    browser.close()
+
+    throw error
+  })
+}
+
+const ensureProbe = async (page: Page, snippet: string) => {
+  const present = await page.evaluate<boolean>('typeof globalThis.__inkline === "object"')
+
+  if (!present) await page.evaluate(snippet)
+}
+
+// A scenario URL can be relative to the audited page ("/settings") or a full URL.
+const scenarioUrl = (url: string, base: string | null) => {
+  if (URL.canParse(url)) return url
+
+
+  return base !== null && URL.canParse(url, base) ? new URL(url, base).href : url
+}
+
+const prepare = async (session: Session, plan: Plan, breakpoint: Breakpoint, scenario: Scenario) => {
+  const { page } = session
+  const url = scenario.url === null ? plan.target : scenarioUrl(scenario.url, plan.target)
+
+  await page.setViewport(breakpoint.width, breakpoint.height)
+  await page.setMedia(scenario.colorScheme)
+
+  if (url !== null) await page.navigate(url)
+
+  for (const step of scenario.steps) await page.act(step)
+
+  await page.settle()
+}
+
+const measure = async (session: Session, plan: Plan, name: string, screenHeight: number): Promise<{ result: ProbeResult; shot: string | null }> => {
+  const options = { ...plan.probe, overlay: plan.shots || plan.overlay }
+
+  await ensureProbe(session.page, buildSnippet())
+
+  const result = await session.page.evaluate<ProbeResult>(`globalThis.__inkline.run(${JSON.stringify(options)})`)
+  // A blank page or a login wall has no icon or text to measure: that is a failed run, not a clean one.
+  if (result.items === 0) throw new Error(`nothing to measure in ${plan.probe.scope}: the page may be empty, still loading, or behind a login`)
+
+  await enrichCauses(session.cdp, result.clusters, session.sheets)
+
+  const shot = plan.shots ? join(plan.out, `${name.replace(/[^\w@.-]+/g, '-')}.png`) : null
+
+  if (shot !== null) await session.page.screenshot(shot, MAX_SHOT_SCREENS * screenHeight)
+
+  if (!(session.attached && plan.overlay)) await session.page.evaluate('globalThis.__inkline.clear()')
+
+
+  return { result, shot }
+}
+
+const auditOne = async (session: Session, plan: Plan, breakpoint: Breakpoint, scenario: Scenario): Promise<RunReport> => {
+  const name = runName(scenario.name, breakpoint.name)
+  const vp = `${String(breakpoint.width)}x${String(breakpoint.height)}`
+
+  try {
+    await prepare(session, plan, breakpoint, scenario)
+
+    const { result, shot } = await measure(session, plan, name, breakpoint.height)
+    const report = toRunReport(name, vp, result)
+
+    return shot === null ? report : { ...report, shot }
+  } catch (error) {
+    return failedRun(name, vp, firstLine(error))
+  }
+}
+
+export const runAudit = async (plan: Plan): Promise<Result<Report>> => {
+  mkdirSync(plan.out, { recursive: true })
+
+  const session = await openSession(plan).catch((error: unknown) => fail<Session>(firstLine(error)))
+
+  if (!session.ok) return fail(session.error)
+
+
+  const runs: RunReport[] = []
+
+  try {
+    for (const breakpoint of plan.breakpoints) {
+      for (const scenario of plan.scenarios) runs.push(await auditOne(session.value, plan, breakpoint, scenario))
+    }
+  } finally {
+    await session.value.close()
+  }
+
+  return ok(buildReport(plan.label, runs))
+}

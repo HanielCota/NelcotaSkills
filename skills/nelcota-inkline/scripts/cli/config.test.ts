@@ -1,0 +1,72 @@
+import { expect, test } from 'bun:test'
+
+import { parseArgs } from './args.ts'
+import { validateConfig } from './config.ts'
+import { resolvePlan } from './plan.ts'
+
+const config = {
+  url: 'http://localhost:5173/dashboard',
+  breakpoints: { desktop: 1440, laptop: '1024x768', mobile: 390 },
+  scenarios: [{ name: 'menu', colorScheme: 'dark', steps: [{ click: '[data-testid=user-menu]' }, { wait: 200 }] }],
+  thresholds: { miss: 3 },
+  ignore: ['.chart'],
+  failOn: 'miss',
+}
+
+test('a full config is read with phone heights for narrow widths', () => {
+  const read = validateConfig(config)
+
+  expect(read.ok).toBe(true)
+
+  if (!read.ok) return
+
+  expect(read.value.breakpoints).toEqual([
+    { name: 'desktop', width: 1440, height: 900 },
+    { name: 'laptop', width: 1024, height: 768 },
+    { name: 'mobile', width: 390, height: 844 },
+  ])
+  expect(read.value.scenarios[0]).toEqual({ name: 'menu', colorScheme: 'dark', url: null, steps: [{ click: '[data-testid=user-menu]' }, { wait: 200 }] })
+})
+
+const errorOf = (raw: unknown) => {
+  const read = validateConfig(raw)
+
+  return read.ok ? null : read.error
+}
+
+test('a malformed config says which field is wrong', () => {
+  expect(errorOf({ breakpoints: 5 })).toContain('breakpoints must be an object')
+  expect(errorOf({ scenarios: [{ name: 'x', steps: [{ tap: 'a' }] }] })).toContain('scenarios[0].steps[0]')
+  expect(errorOf({ scenarios: [{ name: 'x', colorScheme: 'sepia' }] })).toContain('colorScheme')
+  expect(errorOf({ thresholds: { miss: -1 } })).toContain('thresholds.miss')
+  expect(errorOf({ failOn: 'always' })).toContain('failOn')
+})
+
+const planFor = (args: string[]) => {
+  const parsed = parseArgs(['audit', ...args])
+  const read = validateConfig(config)
+
+  if (!parsed.ok || !read.ok) throw new Error('fixture is invalid')
+
+
+  return resolvePlan(parsed.value.positional, parsed.value.flags, read.value, process.cwd())
+}
+
+test('flags win over the config, and the default state always runs first', () => {
+  const plan = planFor(['--breakpoint', 'mobile', '--miss', '2'])
+
+  expect(plan.ok).toBe(true)
+
+  if (!plan.ok) return
+
+  expect(plan.value.target).toBe('http://localhost:5173/dashboard')
+  expect(plan.value.breakpoints.map((breakpoint) => breakpoint.name)).toEqual(['mobile'])
+  expect(plan.value.scenarios.map((scenario) => scenario.name)).toEqual(['default', 'menu'])
+  expect(plan.value.probe).toMatchObject({ miss: 2, ignore: ['.chart'] })
+  expect(plan.value.failOn).toBe('miss')
+})
+
+test('unknown breakpoint or scenario names are errors', () => {
+  expect(planFor(['--breakpoint', 'tablet'])).toEqual({ ok: false, error: 'unknown breakpoint "tablet"' })
+  expect(planFor(['--scenario', 'nope'])).toEqual({ ok: false, error: 'unknown scenario "nope"' })
+})

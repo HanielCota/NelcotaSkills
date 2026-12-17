@@ -1,0 +1,43 @@
+// Boxes in viewport pixels, shared by every probe file.
+// Probe files run inside the page: they import values only from other probe files.
+
+export type Box = { l: number; t: number; r: number; b: number }
+
+export const toBox = (rect: DOMRectReadOnly): Box => ({ l: rect.left, t: rect.top, r: rect.right, b: rect.bottom })
+
+export const unionBox = (boxes: Box[]): Box | null => {
+  const first = boxes[0]
+
+  if (first === undefined) return null
+
+
+  return boxes.reduce(
+    (all, box) => ({ l: Math.min(all.l, box.l), t: Math.min(all.t, box.t), r: Math.max(all.r, box.r), b: Math.max(all.b, box.b) }),
+    first,
+  )
+}
+
+export const clipBox = (box: Box, frame: Box): Box => ({
+  l: Math.max(box.l, frame.l),
+  t: Math.max(box.t, frame.t),
+  r: Math.min(box.r, frame.r),
+  b: Math.min(box.b, frame.b),
+})
+
+export const midX = (box: Box) => (box.l + box.r) / 2
+
+export const midY = (box: Box) => (box.t + box.b) / 2
+
+export const isEmptyBox = (box: Box) => box.r - box.l < 0.5 && box.b - box.t < 0.5
+
+export const round2 = (value: number) => Math.round(value * 100) / 100
+
+// A length in px from a computed value such as "12px"; anything else (auto, normal) is null.
+export const readPx = (value: string): number | null => {
+  if (!value.endsWith('px')) return null
+
+
+  const number = Number.parseFloat(value)
+
+  return Number.isFinite(number) ? number : null
+}

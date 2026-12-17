@@ -1,0 +1,213 @@
+// Row axes: an icon against the cap-height center of its label, and an icon inside its own box.
+
+import { findCause, toCause, type Culprit } from './cause.ts'
+import { makeFinding } from './finding.ts'
+import { midX, midY, round2, toBox } from './geometry.ts'
+import { iconFrame, svgCentroid, svgInk } from './ink.ts'
+import { describe, signature } from './selector.ts'
+import { textInk } from './text.ts'
+import { classify } from './truth.ts'
+import type { CheckContext, CheckOutput, Item, Severity } from './types.ts'
+import { composedChildren, hasArea } from './walk.ts'
+
+type RowPair = { row: Element; icon: Element; text: Element[]; iconUnit: Element; textUnit: Element; delta: number }
+
+const MAX_UNIT_GAP = 24
+const TOP_ALIGNED = /^(?:flex-)?start$|baseline/
+const TEXT_HINT = 'label and icon centers differ by font metrics: trim the label with text-box: trim-both cap alphabetic'
+
+const contains = (unit: Element, el: Element) => unit === el || unit.contains(el)
+
+const textCenter = (texts: Element[]) => {
+  const inks = texts.map(textInk).filter((ink) => ink !== null)
+
+  if (inks.length === 0) return null
+
+
+  // A wrapped label centers on its whole block: the first line's cap top to the last line's baseline.
+  return { center: (Math.min(...inks.map((ink) => ink.capTop)) + Math.max(...inks.map((ink) => ink.lastBaseline))) / 2, lines: inks.reduce((sum, ink) => sum + ink.lines, 0) }
+}
+
+const unitsOf = (row: Element, items: Item[]) =>
+  composedChildren(row)
+    .filter(hasArea)
+    .map((unit) => ({
+      unit,
+      icons: items.filter((item) => item.kind === 'icon' && contains(unit, item.el)).map((item) => item.el),
+      texts: items.filter((item) => item.kind === 'text' && contains(unit, item.el)).map((item) => item.el),
+    }))
+
+type Unit = ReturnType<typeof unitsOf>[number]
+
+// An icon-only unit followed, close by, by a text-only unit.
+const iconThenText = (units: Unit[]) => {
+  const index = units.findIndex((unit) => unit.icons.length === 1 && unit.texts.length === 0)
+  const iconUnit = units[index]
+  const textUnit = units[index + 1]
+
+  if (iconUnit === undefined || textUnit === undefined) return null
+
+  if (textUnit.texts.length === 0 || textUnit.icons.length > 0) return null
+
+
+  const gap = textUnit.unit.getBoundingClientRect().left - iconUnit.unit.getBoundingClientRect().right
+
+  return gap > MAX_UNIT_GAP ? null : { iconUnit, textUnit }
+}
+
+const pairOf = (row: Element, items: Item[]): RowPair | null => {
+  const units = iconThenText(unitsOf(row, items))
+  const icon = units?.iconUnit.icons[0]
+
+  if (units === null || icon === undefined) return null
+
+
+  const { iconUnit, textUnit } = units
+  const text = textCenter(textUnit.texts)
+
+  if (text === null || (text.lines > 1 && TOP_ALIGNED.test(getComputedStyle(row).alignItems))) return null
+
+
+  return { row, icon, text: textUnit.texts, iconUnit: iconUnit.unit, textUnit: textUnit.unit, delta: midY(iconFrame(icon)) - text.center }
+}
+
+const culpritOf = (el: Element, prop: string, peers: string, base: number | null): Culprit => ({
+  cause: toCause({ el, prop, is: getComputedStyle(el).getPropertyValue(prop), peers, diff: Number.NaN }, base, false),
+  el,
+})
+
+// With no aligned row to compare against, the row itself must explain the offset.
+const rowCause = (pair: RowPair, base: number | null): Culprit | null => {
+  const alignItems = getComputedStyle(pair.row).alignItems
+
+  if (alignItems !== 'center') return culpritOf(pair.row, 'align-items', 'center', base)
+
+
+  const unit = [pair.iconUnit, pair.textUnit].find((el) => !['auto', 'center'].includes(getComputedStyle(el).alignSelf))
+
+  if (unit !== undefined) return culpritOf(unit, 'align-self', 'center', base)
+
+
+  const style = getComputedStyle(pair.icon)
+
+  if (pair.icon !== pair.iconUnit && style.display === 'inline' && style.verticalAlign === 'baseline') return culpritOf(pair.icon, 'vertical-align', 'middle', base)
+
+
+  return null
+}
+
+const rowCulprit = (pair: RowPair, reference: RowPair | undefined, base: number | null) => {
+  if (reference === undefined) return rowCause(pair, base)
+
+
+  const fromIcon = findCause(pair.icon, reference.icon, { axis: 'center-y', delta: pair.delta }, base)
+
+  if (fromIcon !== null && fromIcon.cause.partial !== true) return fromIcon
+
+
+  const [text] = pair.text
+  const [referenceText] = reference.text
+  const fromText = text === undefined || referenceText === undefined ? null : findCause(text, referenceText, { axis: 'center-y', delta: pair.delta }, base)
+
+  return fromText ?? fromIcon ?? rowCause(pair, base)
+}
+
+export const runRowChecks = (rows: Element[], items: Item[], context: CheckContext, output: CheckOutput) => {
+  const { subpixel, miss } = context.options
+  const pairs = rows.map((row) => pairOf(row, items)).filter((pair) => pair !== null)
+  const aligned = pairs.filter((pair) => Math.abs(pair.delta) <= subpixel)
+
+  output.ok += aligned.length
+
+  for (const pair of pairs) {
+    const sev = classify(pair.delta, subpixel, miss)
+
+    if (sev === null) continue
+
+
+    const reference = aligned.find((candidate) => signature(candidate.row) === signature(pair.row))
+    const culprit = rowCulprit(pair, reference, context.scale.base)
+    const hint = culprit === null && sev === 'warn' ? TEXT_HINT : null
+
+    output.findings.push(makeFinding({ axis: 'center-y', sev, delta: pair.delta, el: pair.row, size: pairs.length, culprit, hint }, context))
+    output.marks.push({ box: toBox(pair.row.getBoundingClientRect()), tone: sev, key: context.keyOf(pair.row) })
+  }
+}
+
+const larger = (dx: number, dy: number) => (Math.abs(dx) >= Math.abs(dy) ? dx : dy)
+
+const boxCause = (box: Element, icon: Element, base: number | null): Culprit | null => {
+  const style = getComputedStyle(box)
+
+  if (style.paddingLeft !== style.paddingRight) return culpritOf(box, 'padding-left', style.paddingRight, base)
+
+  if (style.paddingTop !== style.paddingBottom) return culpritOf(box, 'padding-top', style.paddingBottom, base)
+
+  if (/flex|grid/.test(style.display) && style.alignItems !== 'center') return culpritOf(box, 'align-items', 'center', base)
+
+  if (style.display.includes('flex') && style.justifyContent !== 'center') return culpritOf(box, 'justify-content', 'center', base)
+
+
+  const iconStyle = getComputedStyle(icon)
+
+  return iconStyle.display === 'inline' ? culpritOf(icon, 'vertical-align', 'middle', base) : null
+}
+
+// Ink off-center while the frame is centered: legitimate when the glyph's mass (centroid) is the part centered.
+const inkFinding = (icon: SVGSVGElement, center: { x: number; y: number }, context: CheckContext): { sev: Severity; delta: number; is: string } | null => {
+  const ink = svgInk(icon)
+
+  if (ink === null) return null
+
+
+  const delta = larger(midX(ink) - center.x, midY(ink) - center.y)
+  const sev = classify(delta, context.options.subpixel, context.options.miss)
+
+  if (sev === null) return null
+
+
+  const centroid = svgCentroid(icon)
+  const offset = centroid === null ? Number.POSITIVE_INFINITY : larger(centroid.x - center.x, centroid.y - center.y)
+  const isOptical = Math.abs(offset) <= context.options.subpixel + 0.5 && Math.abs(offset) < Math.abs(delta) / 2
+
+  return { sev: isOptical ? 'optical' : sev, delta, is: `ink ${String(round2(delta))}px, centroid ${String(round2(offset))}px` }
+}
+
+const checkBox = (box: Element, context: CheckContext, output: CheckOutput) => {
+  const icon = box.querySelector('svg, img')
+
+  if (icon === null) return
+
+
+  const rect = toBox(box.getBoundingClientRect())
+  const center = { x: midX(rect), y: midY(rect) }
+  const frame = iconFrame(icon)
+  const delta = larger(midX(frame) - center.x, midY(frame) - center.y)
+  const sev = classify(delta, context.options.subpixel, context.options.miss)
+
+  if (sev !== null) {
+    const culprit = boxCause(box, icon, context.scale.base)
+
+    output.findings.push(makeFinding({ axis: 'box-center', sev, delta, el: icon, size: 1, culprit, hint: null }, context))
+    output.marks.push({ box: frame, tone: sev, key: context.keyOf(icon) })
+
+    return
+  }
+
+  const ink = icon instanceof SVGSVGElement ? inkFinding(icon, center, context) : null
+
+  if (ink === null) {
+    output.ok += 1
+
+    return
+  }
+
+  const culprit: Culprit = { cause: { el: describe(icon), sig: signature(icon), prop: 'artwork', is: ink.is, peers: 'centered' }, el: icon }
+
+  output.findings.push(makeFinding({ axis: 'box-center', sev: ink.sev, delta: ink.delta, el: icon, size: 1, culprit, hint: null }, context))
+  output.marks.push({ box: frame, tone: ink.sev, key: context.keyOf(icon) })
+}
+
+export const runBoxChecks = (boxes: Element[], context: CheckContext, output: CheckOutput) => {
+  for (const box of boxes) checkBox(box, context, output)
+}

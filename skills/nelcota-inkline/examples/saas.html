@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acme · Dashboard (planted errors)</title>
+<!--
+  A SaaS screen with six planted alignment errors and two controls.
+  Planted:
+    1. The active nav item draws its indicator with border-left, which adds 3px to its padding.
+    2. The Calendar icon wrapper is 18px wide instead of 20px.
+    3. The sidebar footer adds 2px of padding, so its items sit off the nav column.
+    4. The user block in the top bar uses align-items: flex-start, so the name sits above the avatar's center.
+    5. The Tasks badge has a stray margin-right of 4px.
+    6. Table headers use 12px of left padding while cells use 16px.
+  Controls (must stay clean):
+    - The Settings card: icons, labels and chevrons on shared axes.
+    - The play button: its triangle is offset on purpose, so its centroid (visual mass) is centered.
+  examples/saas-fixed.html is the same screen with the six errors fixed.
+-->
+<style>
+  :root {
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --accent: #6d5dfc;
+    --muted: #52525b;
+    --line: #e4e4e7;
+    --surface: #ffffff;
+    --hover: #ececef;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #18181b;
+    background: #f7f7f8;
+  }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+
+  .app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    height: 100vh;
+    padding: var(--space-3);
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 6px var(--space-2);
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .brand .nav-icon { color: var(--accent); }
+
+  .nav-section {
+    margin: var(--space-4) 0 var(--space-1);
+    padding: 0 var(--space-2);
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 6px var(--space-2);
+    border-radius: 6px;
+    color: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    text-decoration: none;
+  }
+
+  .nav-item.is-active {
+    background: var(--hover);
+    border-left: 3px solid var(--accent);
+  }
+
+  .nav-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    color: var(--muted);
+  }
+
+  .nav-icon svg { width: 16px; height: 16px; }
+
+  .nav-label { flex: 1; min-width: 0; }
+
+  .badge {
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--hover);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding-left: 2px;
+  }
+
+  .main-col { display: flex; flex-direction: column; min-width: 0; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    padding: 0 var(--space-6);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .page-title { margin: 0; font-size: 18px; font-weight: 600; }
+
+  .topbar-actions { display: flex; align-items: center; gap: var(--space-3); }
+
+  .icon-button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--muted);
+  }
+
+  .icon-button svg { width: 18px; height: 18px; }
+
+  .user {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .avatar { display: block; width: 32px; height: 32px; border-radius: 50%; }
+
+  .content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: var(--space-6);
+    align-items: start;
+    padding: var(--space-6);
+  }
+
+  .stack { display: grid; gap: var(--space-6); }
+
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .card-title { margin: 0; padding: var(--space-4); font-size: 15px; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+
+  th {
+    padding: 10px var(--space-4) 10px var(--space-3);
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  td { padding: 10px var(--space-4); border-top: 1px solid var(--line); }
+
+  .num { text-align: right; }
+
+  .pill {
+    padding: 2px var(--space-2);
+    border-radius: 999px;
+    background: #e7f8ef;
+    color: #116b3d;
+    font-size: 12px;
+  }
+
+  .settings-list { padding: var(--space-2); }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2);
+    border-radius: 8px;
+    color: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    text-decoration: none;
+  }
+
+  .setting-icon { display: grid; flex: none; place-items: center; width: 20px; height: 20px; color: var(--muted); }
+
+  .setting-icon svg, .chevron { width: 16px; height: 16px; }
+
+  .chevron { flex: none; color: var(--muted); }
+
+  .setting-label { flex: 1; }
+
+  .player { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-4) var(--space-4); }
+
+  .play {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #18181b;
+    color: #fff;
+  }
+
+  .play svg { width: 16px; height: 16px; }
+
+  .track { display: grid; }
+
+  .track-title { font-size: 14px; line-height: 20px; }
+
+  .track-meta { color: var(--muted); font-size: 12px; line-height: 16px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor"/></svg></span>
+      <span>Acme</span>
+    </div>
+
+    <nav class="nav" aria-label="Main">
+      <p class="nav-section">Workspace</p>
+      <ul>
+        <li><a class="nav-item" href="#inbox"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span class="nav-label">Inbox</span><span class="badge">12</span></a></li>
+        <li><a class="nav-item is-active" href="#projects" aria-current="page"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span><span class="nav-label">Projects</span></a></li>
+        <li><a class="nav-item" href="#tasks"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m9 12 2 2 4-4"/></svg></span><span class="nav-label">Tasks</span><span class="badge" style="margin-right: 4px">3</span></a></li>
+        <li><a class="nav-item" href="#calendar"><span class="nav-icon" style="width: 18px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span class="nav-label">Calendar</span></a></li>
+        <li><a class="nav-item" href="#reports"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16V9M12 16V5M17 16v-3"/></svg></span><span class="nav-label">Reports</span><span class="badge">5</span></a></li>
+      </ul>
+
+      <p class="nav-section">Teams</p>
+      <ul>
+        <li><a class="nav-item" href="#design"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></span><span class="nav-label">Design</span><span class="badge">8</span></a></li>
+        <li><a class="nav-item" href="#engineering"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></span><span class="nav-label">Engineering</span><span class="badge">24</span></a></li>
+        <li><a class="nav-item" href="#marketing"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></span><span class="nav-label">Marketing</span></a></li>
+      </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a class="nav-item" href="#settings"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg></span><span class="nav-label">Settings</span></a>
+      <a class="nav-item" href="#help"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></span><span class="nav-label">Help</span></a>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <h1 class="page-title">Dashboard</h1>
+      <div class="topbar-actions">
+        <button class="icon-button" type="button" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button>
+        <div class="user">
+          <img class="avatar" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23c7c2fe'/%3E%3Ccircle cx='16' cy='13' r='6' fill='%236d5dfc'/%3E%3Cpath d='M5 28a11 11 0 0 1 22 0' fill='%236d5dfc'/%3E%3C/svg%3E">
+          <span class="user-name">Ana Souza</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="card" aria-label="Recent orders">
+        <h2 class="card-title">Recent orders</h2>
+        <table>
+          <thead>
+            <tr><th>Order</th><th>Customer</th><th>Status</th><th class="num">Amount</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>#3021</td><td>Lia Martins</td><td><span class="pill">Paid</span></td><td class="num">$420.00</td></tr>
+            <tr><td>#3020</td><td>Bruno Costa</td><td><span class="pill">Paid</span></td><td class="num">$89.90</td></tr>
+            <tr><td>#3019</td><td>Clara Nunes</td><td><span class="pill">Paid</span></td><td class="num">$1,250.00</td></tr>
+            <tr><td>#3018</td><td>Davi Rocha</td><td><span class="pill">Paid</span></td><td class="num">$64.00</td></tr>
+            <tr><td>#3017</td><td>Elisa Prado</td><td><span class="pill">Paid</span></td><td class="num">$310.50</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <div class="stack">
+        <section class="card" aria-label="Settings">
+          <h2 class="card-title">Settings</h2>
+          <ul class="settings-list">
+            <li><a class="setting-row" href="#profile"><span class="setting-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="setting-label">Profile</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li>
+            <li><a class="setting-row" href="#security"><span class="setting-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span class="setting-label">Security</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li>
+            <li><a class="setting-row" href="#notifications"><span class="setting-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="setting-label">Notifications</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li>
+            <li><a class="setting-row" href="#language"><span class="setting-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/></svg></span><span class="setting-label">Language</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li>
+          </ul>
+        </section>
+
+        <section class="card" aria-label="Now playing">
+          <h2 class="card-title">Now playing</h2>
+          <div class="player">
+            <button class="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8 5.5 20 12 8 18.5" fill="currentColor"/></svg></button>
+            <div class="track">
+              <span class="track-title">Weekly sync</span>
+              <span class="track-meta">12:04</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

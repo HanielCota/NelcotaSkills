@@ -1,0 +1,201 @@
+---
+name: nelcota-inkline
+description: >-
+  Audits and fixes the visual alignment of a web interface the way an eye sees
+  it: measures where icons and text actually put ink (not their boxes) in a
+  real browser, finds what nearly lines up but misses by a few pixels, traces
+  each miss to the one CSS declaration that causes it, and fixes it at the
+  right level (token, component, container or local) without magic numbers.
+  Use whenever the user says a screen, sidebar, table, form, toolbar, card or
+  icon looks off, crooked, misaligned, not centered or "not quite right", asks
+  for a pixel-perfect or design QA pass, wants alignment checked before a
+  release or in CI, or wants an icon optically centered in its button, even if
+  they never say "alignment". Works on local files, dev servers and logged-in
+  apps through an open Chrome tab. Not for color, contrast, copy or layout
+  redesigns. Ends with the count of misses before and after, and screenshots.
+---
+
+# Nelcota Inkline
+
+People do not see boxes, they see ink: the strokes of an icon and the letters
+of a label. Two rows can have perfectly equal padding and still look crooked,
+because one icon draws further left in its 24px frame, or one label sits on a
+row with a 3px border. Inkline measures the ink in a real browser, compares
+each element with the siblings that are meant to share a line with it, and
+names the CSS declaration that moved it.
+
+It is a linter with a closed loop: measure, diagnose from the top down, fix
+once at the root, measure again.
+
+## What it checks
+
+Each axis compares an element with the peers of its group (elements within
+6px of each other, at least three). The truth is the value most peers share,
+never an average, so one outlier cannot drag the line.
+
+| Axis | The line it checks |
+|---|---|
+| `icon-x` | the center of every icon in a column |
+| `label-x` | the left edge of the first letter of every label |
+| `label-end` | the right edge of right-aligned text, such as amounts |
+| `trail-x` | the right edge of trailing badges, counts and chevrons |
+| `center-y` | an icon against the cap height of the label beside it |
+| `box-center` | an icon inside its own square button or avatar |
+
+Deviations of 0.75px or less are ignored. Up to 2px is a `warn`; 2px or more
+is a `miss`. An icon whose ink is off center but whose visual weight
+(centroid) is centered is `optical`: deliberate compensation, such as a play
+triangle nudged right. Leave it alone. See
+[references/axes.md](references/axes.md) for how each axis is measured.
+
+## Requirements
+
+- Node 22.18 or later (runs the `.ts` scripts directly), or Bun.
+- Any Chromium: Chrome, Edge, Chromium or a Playwright download. Found on its
+  own; set `CHROME_PATH` or `--browser` to pick one.
+- No dependencies to install.
+
+## The loop
+
+Copy this checklist into the work and tick it as you go.
+
+```
+- [ ] 1. Baseline: audit every breakpoint, save the report
+- [ ] 2. Read the clusters top down
+- [ ] 3. Fix each cluster once, at its level
+- [ ] 4. Re-audit, then compare with the baseline
+- [ ] 5. Deliver: "N misses → 0" and the before/after screenshot
+```
+
+### 1. Baseline
+
+Run the audit from the project folder. Use the dev server URL, a file path,
+or `--cdp` for a page behind a login (see below).
+
+```sh
+node <skill>/scripts/inkline.ts audit http://localhost:5173 --out .inkline/before --format text
+```
+
+If the project has an `.inklinerc.json`, it supplies the URL, breakpoints and
+states (menus open, hover, dark mode). If not, and the screen changes between
+phone and desktop, create one first: [references/config.md](references/config.md).
+
+The report lands in `<out>/report.json` with a 2x screenshot per run, drawn
+over with the measured lines and each cluster's tag. Look at the screenshot:
+it shows at a glance what the numbers mean.
+
+### 2. Read the clusters top down
+
+Every finding is grouped by its **root cause**: findings moved by the same
+declaration are one cluster, however many elements and axes they touch.
+Clusters come sorted by severity, then by how many elements they move.
+
+Each cluster says:
+
+- `cause`: the element, the property, its value and the value its peers
+  have, and (in a browser launched or attached by the CLI) the CSS rule, the
+  full declaration and its file and line.
+- `fix`: the level to fix it at.
+- `partial: true`: no single declaration explains the whole delta. Inspect
+  before editing.
+
+Work by level, highest first, because one fix higher up often clears several
+clusters below it:
+
+1. **token**: a design token whose own value is off the spacing scale. Do
+   not change it on your own: ask first, since every use of it moves.
+2. **component**: a variant or state class (such as `.is-active`), or a value
+   every instance shares. Fix the component's CSS once.
+3. **container**: a wrapper with no peers of its own, such as a footer with
+   extra padding. Fix the wrapper.
+4. **local**: one instance, usually an inline style or a one-off class.
+   Remove the override rather than adding another.
+
+The field reference is in [references/output.md](references/output.md).
+
+### 3. Fix each cluster once
+
+Change the declaration the cluster names, at its level, to the value its
+peers have, or remove it so the shared rule applies. Then check the fix
+against the guardrails, in full in
+[references/guardrails.md](references/guardrails.md):
+
+- No new magic numbers. Use the project's tokens or the spacing scale the
+  report detected (`scale.base`).
+- No negative margins, `translate` or `position: relative` nudges to move
+  something into line. They hide the cause and break at the next breakpoint.
+- An active or selected state must not shift its content: draw borders as
+  `box-shadow: inset` or reserve the width on every state.
+- To center an icon with text, prefer `align-items: center` and, for the
+  last pixel, `text-box: trim-both cap alphabetic` on the label.
+- Leave `optical` findings alone.
+- Never change a token, or a shared component used elsewhere, without saying
+  so to the user first.
+
+### 4. Re-audit and compare
+
+Audit again with the same flags into another folder, then compare:
+
+```sh
+node <skill>/scripts/inkline.ts audit http://localhost:5173 --out .inkline/after --format text
+node <skill>/scripts/inkline.ts compare .inkline/before .inkline/after
+```
+
+`compare` prints `miss 12 → 0 · warn 1 → 0` per run, lists any new cluster,
+writes `compare-<run>.png` beside the after report, and exits 1 if a fix
+created a new miss anywhere. A fix that clears one breakpoint and breaks
+another is not done: audit every configured breakpoint, not only the one you
+fixed.
+
+If a run reports `error` (the page answered an HTTP error, showed nothing to
+measure, or a step failed), fix that first: an errored run measured nothing,
+so its zero is not a pass, and `compare` exits 3 on it.
+
+Stop when there are no misses. A remaining `warn` without a cause usually
+comes from font metrics; the report gives the hint. If a miss remains after
+two attempts at the same cluster, stop and show the user the cluster rather
+than stacking overrides.
+
+### 5. Deliver
+
+End with a short message: the line from `compare` (`desktop: miss 12 → 0`),
+one sentence per cluster on what was changed and where, and the
+`compare-<run>.png` screenshot. No long report.
+
+## Logged-in apps
+
+For a page behind a login, audit the tab the user already has open. Chrome
+136 and later only accept remote debugging on a separate profile, so start a
+separate Chrome with its own profile, sign in there once, then attach:
+
+```sh
+chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.inkline-chrome"
+node <skill>/scripts/inkline.ts audit --cdp http://127.0.0.1:9222 --tab dashboard
+```
+
+`--tab` picks the tab whose URL contains the text. Given a URL instead, it
+picks a tab already on that site and never takes over another tab. Breakpoints
+and scenarios still apply; add `--overlay` to leave the lines drawn in the tab for the user
+to see. Never type the user's password: ask them to sign in.
+
+## In the browser console
+
+`node <skill>/scripts/inkline.ts probe` prints a script to paste in DevTools.
+Then `__inkline.run({ overlay: true })` draws the lines and returns the same
+clusters (without the CSS rule and file, which need the CLI), and
+`__inkline.clear()` removes the overlay.
+
+## In CI
+
+`--fail-on-miss` exits 1 on any miss, `--strict` on any miss or warn. Exit 2
+is a usage or config error and 3 a browser or page error, so a broken run
+never passes as clean. Example workflows are in the
+[README](README.md#ci).
+
+## Files
+
+- `scripts/inkline.ts`: the CLI. Run it; do not read it to use it.
+- `scripts/probe/`: what runs in the page. Read only to debug a measurement.
+- `scripts/cli/`: browser driver, config, report and compare.
+- `examples/saas.html`: a dashboard with six planted errors and two controls;
+  `saas-fixed.html` is the same screen fixed. Use them to see the output.

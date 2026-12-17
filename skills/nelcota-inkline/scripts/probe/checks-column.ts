@@ -1,0 +1,212 @@
+// Column axes: icon centers, label starts and ends, and trailing edges that nearly share a line.
+
+import { findCause } from './cause.ts'
+import { toBox, type Box, midX } from './geometry.ts'
+import { iconFrame } from './ink.ts'
+import { hasVisibleBox } from './items.ts'
+import { makeFinding } from './finding.ts'
+import { signature } from './selector.ts'
+import { textInk } from './text.ts'
+import { classify, nearGroups, pickTruth } from './truth.ts'
+import type { CheckContext, CheckOutput, Item, Sample } from './types.ts'
+import { ancestorsOf, composedChildren, hasArea, regionOf } from './walk.ts'
+
+// A trailing item sits apart from the rest of its row: pushed by a wide gap, auto margin or growing label.
+const TRAILING_GAP = 16
+const MIN_GROUP = 3
+
+const isRtl = (el: Element) => getComputedStyle(el).direction === 'rtl'
+
+// In right-to-left layouts the trailing side is the left one.
+const gapBefore = (last: Element, previous: Element, rtl: boolean) => {
+  const lastRect = last.getBoundingClientRect()
+  const previousRect = previous.getBoundingClientRect()
+
+  return rtl ? previousRect.left - lastRect.right : lastRect.left - previousRect.right
+}
+
+const isTrailing = (last: Element, previous: Element, row: Element) => {
+  const justify = getComputedStyle(row).justifyContent
+
+  if (/space-between|flex-end|^end$/.test(justify)) return true
+
+  if (Number.parseFloat(getComputedStyle(previous).flexGrow) > 0) return true
+
+
+  return gapBefore(last, previous, isRtl(row)) >= TRAILING_GAP
+}
+
+const trailingEdge = (el: Element) => {
+  const rect = el.getBoundingClientRect()
+
+  return isRtl(el) ? rect.left : rect.right
+}
+
+export const trailingOf = (rows: Element[]): Element[] =>
+  rows.flatMap((row) => {
+    const children = composedChildren(row).filter(hasArea)
+    const last = children.at(-1)
+    const previous = children.at(-2)
+
+    if (last === undefined || previous === undefined || !isTrailing(last, previous, row)) return []
+
+
+    return [last]
+  })
+
+const iconSample = (item: Item): Sample => ({ axis: 'icon-x', el: item.el, value: midX(iconFrame(item.el)), region: item.region })
+
+// An inline box with a visible background or border (a pill, a chip) lines up by the box, not by its glyphs.
+// Block boxes such as table cells keep the text edge: their border is a divider, not a frame around the text.
+const isPill = (el: Element) => {
+  const style = getComputedStyle(el)
+
+  return style.display.startsWith('inline') && hasVisibleBox(style)
+}
+
+const edgesOf = (el: Element, ink: { l: number; r: number }) => {
+  if (!isPill(el)) return ink
+
+
+  const rect = el.getBoundingClientRect()
+
+  return { l: rect.left, r: rect.right }
+}
+
+// Text centered by flex or grid (a button, a tab) reads text-align: start, but its edges move with its length.
+// It is centered when its ink sits in the middle of a content box wider than the ink.
+const CENTER_TOLERANCE = 1
+
+const isCenteredInBox = (el: Element, ink: { l: number; r: number }) => {
+  const style = getComputedStyle(el)
+  const rect = el.getBoundingClientRect()
+  const left = rect.left + Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.borderLeftWidth)
+  const right = rect.right - Number.parseFloat(style.paddingRight) - Number.parseFloat(style.borderRightWidth)
+  const isNarrower = ink.r - ink.l < right - left - 2 * CENTER_TOLERANCE
+
+  return isNarrower && Math.abs((ink.l + ink.r) / 2 - (left + right) / 2) <= CENTER_TOLERANCE
+}
+
+// Which edge the text hangs from: start and end follow the writing direction.
+const isEndAligned = (align: string, rtl: boolean) => {
+  if (align === 'right' || align === '-webkit-right') return true
+
+  if (align === 'left' || align === '-webkit-left') return false
+
+
+  return align === 'end' ? !rtl : rtl
+}
+
+const textSample = (item: Item): Sample | null => {
+  const ink = textInk(item.el)
+
+  if (ink === null || ink.align === 'center' || ink.align === '-webkit-center' || isCenteredInBox(item.el, ink)) return null
+
+
+  const edges = edgesOf(item.el, ink)
+
+  if (isEndAligned(ink.align, isRtl(item.el))) return { axis: 'label-end', el: item.el, value: edges.r, region: item.region }
+
+
+  return { axis: 'label-x', el: item.el, value: edges.l, region: item.region }
+}
+
+const isInsideAny = (el: Element, set: Set<Element>) => ancestorsOf(el, null).slice(0, 4).some((ancestor) => set.has(ancestor))
+
+export const columnSamples = (items: Item[], trailing: Element[]): Sample[] => {
+  const trailingSet = new Set(trailing)
+  const fromItems = items.flatMap((item) => {
+    if (item.kind === 'icon') return [iconSample(item)]
+
+    if (isInsideAny(item.el, trailingSet)) return []
+
+
+    const sample = textSample(item)
+
+    return sample === null ? [] : [sample]
+  })
+  const fromTrailing = trailing.map((el): Sample => ({ axis: 'trail-x', el, value: trailingEdge(el), region: regionOf(el) }))
+
+  return [...fromItems, ...fromTrailing]
+}
+
+export const sampleBox = (sample: Sample): Box => {
+  if (sample.axis === 'icon-x') return iconFrame(sample.el)
+
+
+  const ink = sample.axis === 'trail-x' ? null : textInk(sample.el)
+
+  return ink === null ? toBox(sample.el.getBoundingClientRect()) : { l: ink.l, t: ink.capTop, r: ink.r, b: ink.baseline }
+}
+
+// Signatures of an element and its first ancestors, nearest first.
+const REFERENCE_DEPTH = 4
+
+const lineage = (el: Element) => ancestorsOf(el, null).slice(0, REFERENCE_DEPTH).map(signature)
+
+// The aligned member most like the deviant: the most matching signatures, level by level, from the element up.
+const chooseReference = (deviant: Sample, members: Sample[]) => {
+  const target = lineage(deviant.el)
+
+  const score = (member: Sample) => {
+    const line = lineage(member.el)
+    const firstMismatch = target.findIndex((sig, index) => line[index] !== sig)
+
+    return firstMismatch === -1 ? target.length : firstMismatch
+  }
+
+  return [...members].sort((a, b) => score(b) - score(a))[0]
+}
+
+const addGuide = (group: Sample[], truth: number, output: CheckOutput) => {
+  const boxes = group.map(sampleBox)
+
+  output.guides.push({ x1: truth, y1: Math.min(...boxes.map((box) => box.t)), x2: truth, y2: Math.max(...boxes.map((box) => box.b)) })
+}
+
+const checkGroup = (group: Sample[], context: CheckContext, output: CheckOutput) => {
+  const { subpixel, miss } = context.options
+  const truth = pickTruth(group.map((sample) => sample.value), subpixel)
+
+  if (truth === null) {
+    output.ambiguous += 1
+
+    return
+  }
+
+  const members = group.filter((sample) => Math.abs(sample.value - truth) <= subpixel)
+
+  output.ok += members.length
+  members.forEach((sample) => output.marks.push({ box: sampleBox(sample), tone: 'ok', key: null }))
+  addGuide(group, truth, output)
+
+  for (const deviant of group.filter((sample) => !members.includes(sample))) {
+    const delta = deviant.value - truth
+    const sev = classify(delta, subpixel, miss)
+    const reference = chooseReference(deviant, members)
+
+    if (sev === null || reference === undefined) continue
+
+
+    const culprit = findCause(deviant.el, reference.el, { axis: deviant.axis, delta }, context.scale.base)
+
+    output.findings.push(makeFinding({ axis: deviant.axis, sev, delta, el: deviant.el, size: group.length, culprit, hint: null }, context))
+    output.marks.push({ box: sampleBox(deviant), tone: sev, key: context.keyOf(deviant.el) })
+  }
+}
+
+export const runColumnChecks = (samples: Sample[], context: CheckContext, output: CheckOutput) => {
+  const buckets = new Map<string, Sample[]>()
+
+  for (const sample of samples) {
+    const key = `${sample.axis}|${sample.region === null ? 0 : context.keyOf(sample.region)}`
+
+    buckets.set(key, [...(buckets.get(key) ?? []), sample])
+  }
+
+  for (const bucket of buckets.values()) {
+    for (const group of nearGroups(bucket, context.options.window)) {
+      if (group.length >= MIN_GROUP) checkGroup(group, context, output)
+    }
+  }
+}

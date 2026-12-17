@@ -1,0 +1,195 @@
+// The likely culprit of a deviation: the computed style that differs from an aligned peer by the same amount.
+
+import { readPx } from './geometry.ts'
+import { isOnScale } from './scale.ts'
+import { classesOf, describe, signature, stableClasses } from './selector.ts'
+import type { Axis, Cause, Fix } from './types.ts'
+import { ancestorsOf, commonAncestor } from './walk.ts'
+
+// own: the element itself; parent: the box it sits in; up: every ancestor above; side: the siblings before it.
+type Props = { own: string[]; parent: string[]; up: string[]; side: string[] }
+type Pair = { dev: Element; ref: Element; props: string[] }
+type Candidate = { el: Element; prop: string; is: string; peers: string; diff: number }
+
+const LEFT = ['padding-left', 'border-left-width', 'margin-left', 'left', 'column-gap']
+const RIGHT = ['padding-right', 'border-right-width', 'margin-right', 'right']
+const VERTICAL = ['padding-top', 'padding-bottom', 'margin-top', 'margin-bottom', 'height', 'line-height', 'top', 'align-items', 'align-self', 'vertical-align']
+
+// The element's own width never moves its left edge, only its center; an icon is centered in its parent's width.
+const AXIS_PROPS: Record<Axis, Props> = {
+  'icon-x': { own: ['width', 'margin-left', 'margin-right', 'left'], parent: [...LEFT, 'width', 'padding-right', 'justify-content'], up: LEFT, side: ['width', 'margin-left', 'margin-right'] },
+  'label-x': { own: ['margin-left', 'padding-left', 'border-left-width', 'text-indent', 'left'], parent: LEFT, up: LEFT, side: ['width', 'margin-left', 'margin-right'] },
+  'label-end': { own: ['margin-right', 'padding-right', 'border-right-width', 'right'], parent: RIGHT, up: RIGHT, side: [] },
+  'trail-x': { own: ['margin-right', 'right'], parent: RIGHT, up: RIGHT, side: [] },
+  'center-y': { own: VERTICAL, parent: VERTICAL, up: VERTICAL, side: [] },
+  'box-center': { own: VERTICAL, parent: VERTICAL, up: VERTICAL, side: [] },
+}
+
+const MATCH_TOLERANCE = 0.75
+
+const valueOf = (el: Element, prop: string) => getComputedStyle(el).getPropertyValue(prop)
+
+// The deviant chain and the reference chain, paired by signature first, then the leftovers in order.
+const pairChains = (dev: Element[], ref: Element[]) => {
+  const used = new Set<Element>()
+  const pairs: [Element, Element][] = []
+  const leftovers: Element[] = []
+
+  for (const el of dev) {
+    const match = ref.find((candidate) => !used.has(candidate) && signature(candidate) === signature(el))
+
+    if (match === undefined) {
+      leftovers.push(el)
+
+      continue
+    }
+
+    used.add(match)
+    pairs.push([el, match])
+  }
+
+  return { pairs, leftDev: leftovers, leftRef: ref.filter((el) => !used.has(el)) }
+}
+
+const siblingPairs = (pairs: [Element, Element][], props: string[]): Pair[] =>
+  pairs.flatMap(([dev, ref]) => {
+    const devSibling = dev.previousElementSibling
+    const refSibling = ref.previousElementSibling
+
+    if (devSibling === null || refSibling === null || signature(devSibling) !== signature(refSibling)) return []
+
+
+    return [{ dev: devSibling, ref: refSibling, props }]
+  })
+
+const compare = (pair: Pair): Candidate[] =>
+  pair.props.flatMap((prop) => {
+    const is = valueOf(pair.dev, prop)
+    const peers = valueOf(pair.ref, prop)
+
+    if (is === peers) return []
+
+
+    const a = readPx(is)
+    const b = readPx(peers)
+
+    return [{ el: pair.dev, prop, is, peers, diff: a === null || b === null ? Number.NaN : a - b }]
+  })
+
+const sumOf = (els: Element[], prop: string) => els.reduce((total, el) => total + (readPx(valueOf(el, prop)) ?? 0), 0)
+
+// Values both sides share cancel out; what is left on each side holds the difference.
+const unmatched = (leftDev: Element[], leftRef: Element[], prop: string) => {
+  const refValues = leftRef.map((el) => valueOf(el, prop))
+  const devOnly = leftDev.filter((el) => {
+    const index = refValues.indexOf(valueOf(el, prop))
+
+    if (index === -1) return true
+
+    refValues.splice(index, 1)
+
+    return false
+  })
+
+  const largest = (values: string[]) => [...values].sort((a, b) => (readPx(b) ?? 0) - (readPx(a) ?? 0))[0]
+
+  return { culprit: [...devOnly].sort((a, b) => sumOf([b], prop) - sumOf([a], prop))[0], peers: largest(refValues) ?? '0px' }
+}
+
+// Different wrappers on each side (a footer against a nav list): their offsets are compared as totals.
+const leftoverCandidates = (leftDev: Element[], leftRef: Element[], props: string[]): Candidate[] =>
+  props.flatMap((prop) => {
+    const diff = sumOf(leftDev, prop) - sumOf(leftRef, prop)
+    const { culprit, peers } = unmatched(leftDev, leftRef, prop)
+
+    if (Math.abs(diff) < 0.25 || culprit === undefined) return []
+
+
+    return [{ el: culprit, prop, is: valueOf(culprit, prop), peers, diff }]
+  })
+
+const explains = (candidate: Candidate, delta: number) => {
+  if (Number.isNaN(candidate.diff)) return false
+
+
+  const size = Math.abs(delta)
+  const diff = Math.abs(candidate.diff)
+
+  return Math.abs(diff - size) <= MATCH_TOLERANCE || Math.abs(diff / 2 - size) <= MATCH_TOLERANCE
+}
+
+const MIRRORED: Record<string, string> = { left: 'right', right: 'left' }
+
+const mirror = (props: string[]) => props.map((prop) => prop.replace(/left|right/, (side) => MIRRORED[side] ?? side))
+
+// Trailing items sit on the left in right-to-left layouts, so their side properties swap.
+const propsFor = (dev: Element, axis: Axis) => {
+  const props = AXIS_PROPS[axis]
+
+  if (axis !== 'trail-x' || getComputedStyle(dev).direction !== 'rtl') return props
+
+
+  return { own: mirror(props.own), parent: mirror(props.parent), up: mirror(props.up), side: props.side }
+}
+
+const candidatesFor = (dev: Element, ref: Element, axis: Axis) => {
+  const stop = commonAncestor(dev, ref)
+  const props = propsFor(dev, axis)
+  const { pairs, leftDev, leftRef } = pairChains(ancestorsOf(dev, stop), ancestorsOf(ref, stop))
+  const levels = [props.own, props.parent]
+  const chain = pairs.map(([a, b], index): Pair => ({ dev: a, ref: b, props: levels[index] ?? props.up }))
+  const paired = [...chain.slice(0, 1), ...siblingPairs(pairs, props.side), ...chain.slice(1)].flatMap(compare)
+
+  return [...paired, ...leftoverCandidates(leftDev, leftRef, props.up)]
+}
+
+export const toCause = (candidate: Candidate, base: number | null, partial: boolean): Cause => {
+  const cause: Cause = { el: describe(candidate.el), sig: signature(candidate.el), prop: candidate.prop, is: candidate.is, peers: candidate.peers }
+  const px = readPx(candidate.is)
+
+  if (partial) cause.partial = true
+
+  if (base !== null && px !== null && px !== 0 && !isOnScale(px, base)) cause.offScale = true
+
+
+  return cause
+}
+
+export type Culprit = { cause: Cause; el: Element }
+
+// The first difference that accounts for the delta, nearest the element first. Else the largest one, marked partial.
+export const findCause = (dev: Element, ref: Element, shift: { axis: Axis; delta: number }, base: number | null): Culprit | null => {
+  const { axis, delta } = shift
+  const candidates = candidatesFor(dev, ref, axis)
+  const exact = candidates.find((candidate) => explains(candidate, delta))
+
+  if (exact !== undefined) return { cause: toCause(exact, base, false), el: exact.el }
+
+
+  const keyword = candidates.find((candidate) => Number.isNaN(candidate.diff))
+  const fallback = keyword ?? [...candidates].sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0]
+
+  return fallback === undefined ? null : { cause: toCause(fallback, base, true), el: fallback.el }
+}
+
+const peersOf = (el: Element) => {
+  const root = el.getRootNode()
+  const selector = [el.localName, ...stableClasses(el).map((name) => `.${CSS.escape(name)}`)].join('')
+
+  return root instanceof Document || root instanceof ShadowRoot ? [...root.querySelectorAll(selector)] : [el]
+}
+
+// Token when the value comes from a variable (the CLI knows), container for a one-off wrapper,
+// component when the variant or every instance carries it, local for a single hand-tuned instance.
+export const fixLevel = (el: Element, prop: string): Fix => {
+  const peers = peersOf(el)
+
+  if (peers.length <= 1) return 'container'
+
+  if (classesOf(el).length > stableClasses(el).length || el.hasAttribute('aria-current')) return 'component'
+
+
+  const value = valueOf(el, prop)
+
+  return peers.every((peer) => valueOf(peer, prop) === value) ? 'component' : 'local'
+}

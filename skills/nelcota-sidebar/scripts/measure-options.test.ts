@@ -1,0 +1,85 @@
+import { expect, test } from 'bun:test'
+
+import { readOptions, readSelectorFile, readViewport, readWait, toUrl, type Files } from './measure-options.ts'
+
+const files: Files = { isFile: (path) => path.endsWith('.html'), absolute: (path) => `D:/app/${path}` }
+
+const read = (args: string[]) => readOptions(args, files)
+
+test('a page alone gets the defaults', () => {
+  const { options } = read(['http://localhost:5173'])
+
+  expect(options).toMatchObject({
+    url: 'http://localhost:5173',
+    toggle: null,
+    menu: null,
+    columns: ['.sidebar', '.rail', '.panel'],
+    hasOwnColumns: false,
+    viewport: { width: 1280, height: 800 },
+    wait: 0,
+    isRtl: false,
+    isMap: false,
+    shouldPersist: true,
+    hasMobile: true,
+  })
+})
+
+test('a mistyped flag stops the run instead of skipping its checks', () => {
+  expect(read(['page.html', '--togle', '#collapse']).error).toBe('unknown flag --togle')
+})
+
+test('a flag that takes a value refuses a missing one', () => {
+  expect(read(['page.html', '--toggle']).error).toBe('--toggle needs a value')
+  expect(read(['page.html', '--toggle', '--rtl']).error).toBe('--toggle needs a value')
+})
+
+test('switches take no value, so the next argument stays the page', () => {
+  const { options } = read(['--rtl', 'page.html', '--no-persist', '--no-mobile', '--map'])
+
+  expect(options).toMatchObject({ url: 'file:///D:/app/page.html', isRtl: true, isMap: true, shouldPersist: false, hasMobile: false })
+})
+
+test('repeated columns and selector overrides are all kept', () => {
+  const { options } = read(['page.html', '--column', '.rail', '--column', '.panel', '--set', 'icons=.item > svg', '--set', 'shell = .layout'])
+
+  expect(options?.columns).toEqual(['.rail', '.panel'])
+  expect(options?.hasOwnColumns).toBe(true)
+  expect(options?.selectors).toEqual({ columns: '.rail, .panel', icons: '.item > svg', shell: '.layout' })
+})
+
+test('the columns named with --column are the ones measured, unless set by hand', () => {
+  expect(read(['page.html', '--column', '.pane']).options?.selectors['columns']).toBe('.pane')
+  expect(read(['page.html', '--column', '.pane', '--set', 'columns=.pane, .rail']).options?.selectors['columns']).toBe('.pane, .rail')
+})
+
+test('a --set without "=" is refused instead of cutting the key short', () => {
+  expect(read(['page.html', '--set', 'icons']).error).toContain('--set takes <key>=<selector>')
+  expect(read(['page.html', '--set', '=.x']).error).toContain('--set takes <key>=<selector>')
+})
+
+test('a selectors file that cannot be read or is not an object stops the run', () => {
+  expect(readSelectorFile('nope.json', () => {
+    throw new Error('ENOENT')
+  }).error).toBe('--selectors: cannot read nope.json')
+  expect(readSelectorFile('bad.json', () => '{ icons').error).toBe('--selectors: bad.json is not a JSON object')
+  expect(readSelectorFile('list.json', () => '["x"]').error).toBe('--selectors: list.json is not a JSON object')
+  expect(readSelectorFile('ok.json', () => '{"icons": ".i", "n": 1}').selectors).toEqual({ icons: '.i' })
+})
+
+test('the page is required and only one is measured at a time', () => {
+  expect(read([]).error).toBe('no page given')
+  expect(read(['a.html', 'b.html']).error).toBe('one page at a time, got: a.html b.html')
+})
+
+test('a bad viewport or wait is refused', () => {
+  expect(read(['page.html', '--viewport', '1280']).error).toContain('--viewport')
+  expect(read(['page.html', '--wait', '-5']).error).toContain('--wait')
+  expect(readViewport('390x844')).toEqual({ width: 390, height: 844 })
+  expect(readWait('abc')).toBeNull()
+})
+
+test('a file becomes a file URL and a bare host gets http', () => {
+  expect(toUrl('page.html', files)).toBe('file:///D:/app/page.html')
+  expect(toUrl('localhost:5173/inbox', files)).toBe('http://localhost:5173/inbox')
+  expect(toUrl('https://example.com', files)).toBe('https://example.com')
+})
