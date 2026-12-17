@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.output/
+.tanstack/
+.nitro/
+.vite/
+coverage/
+test-results/
+public/downloads/
+.env*
+*.local
+*.log
+*.tsbuildinfo
+.DS_Store
+src/rules-tmp-*/

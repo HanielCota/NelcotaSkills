@@ -1,0 +1,60 @@
+{
+  "name": "nelcota-skills",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#shared/*": "./src/shared/*/index.ts"
+  },
+  "scripts": {
+    "dev": "bun --bun vite dev",
+    "build": "bun --bun vite build",
+    "preview": "bun --bun vite preview",
+    "lint": "oxlint --type-aware --deny-warnings",
+    "lint:fix": "bun run lint --fix",
+    "fmt": "oxfmt --write && bun run lint:fix && bun run check:tailwind --fix && oxfmt --write",
+    "fmt:check": "oxfmt --check",
+    "typecheck": "bun tools/quality/typecheck.ts",
+    "test": "bun test",
+    "test:rules": "bun tools/quality/check-rules.ts",
+    "check:structure": "bun tools/structure/check-structure.ts && knip --no-progress && knip --no-progress --production --include files",
+    "check:tailwind": "bun tools/tailwind/check-tailwind.ts",
+    "check:react": "react-doctor --yes --no-color",
+    "check": "bun run check:structure && bun run fmt:check && bun run lint && bun run check:react && bun run check:tailwind && bun run typecheck && bun run test && bun run test:rules"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-start": "1.170.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@oxlint/plugins": "1.98.0",
+    "@tailwindcss/language-server": "0.16.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/babel__core": "7.20.5",
+    "@types/bun": "1.4.5",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "knip": "6.56.2",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "react-doctor": "0.9.23",
+    "tailwindcss": "4.3.5",
+    "tsrs": "7.1.0-rc.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.4"
+  },
+  "engines": {
+    "bun": "1.4.5"
+  },
+  "packageManager": "bun@1.4.5",
+  "patchedDependencies": {
+    "@tanstack/start-plugin-core@1.173.1": "patches/@tanstack%2Fstart-plugin-core@1.173.1.patch"
+  },
+  "trustedDependencies": []
+}

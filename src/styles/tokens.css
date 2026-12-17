@@ -1,0 +1,74 @@
+/* The design system. Components use these tokens only: no loose colors, sizes or fonts. */
+@theme {
+  --color-*: initial;
+  --color-bg: #0e0e10;
+  --color-card: #141416;
+  --color-surface: #18181b;
+  --color-panel: #131315;
+  --color-border: #2a2a2f;
+  --color-border-strong: #35353b;
+  --color-text: #ededf2;
+  --color-text-muted: #9c9ca5;
+  --color-primary: #ffffff;
+  --color-on-primary: #0e0e10;
+  --color-error: #ff9bb5;
+  --color-success: #3fcf8e;
+  --color-mint: #7cf5c8;
+  --color-pink: #ffb3d1;
+  --color-warning: #ffc457;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-*: initial;
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+
+  --text-*: initial;
+  --text-title: clamp(2.5rem, 1.6rem + 4vw, 4rem);
+  --text-title--line-height: 1.05;
+  --text-title--letter-spacing: -0.035em;
+  --text-title--font-weight: 300;
+  --text-subtitle: 1.5rem;
+  --text-subtitle--line-height: 1.25;
+  --text-subtitle--letter-spacing: -0.015em;
+  --text-subtitle--font-weight: 400;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-body--font-weight: 300;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.4;
+  --text-label--font-weight: 400;
+  --text-button: 1rem;
+  --text-button--line-height: 1.2;
+  --text-button--font-weight: 500;
+  --text-note: 0.8125rem;
+  --text-note--line-height: 1.45;
+  --text-note--font-weight: 300;
+
+  --radius-*: initial;
+  --radius-field: 0.75rem;
+  --radius-card: 1rem;
+  --radius-window: 1.25rem;
+  --radius-pill: 999px;
+
+  --spacing-button: 3.125rem;
+  --container-page: 72rem;
+  --container-prose: 42rem;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 700ms var(--ease-out-soft) both;
+  --animate-caret: caret 1s steps(1) infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 1.25rem;
+    }
+  }
+
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+}

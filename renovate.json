@@ -1,0 +1,55 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "timezone": "America/Sao_Paulo",
+  "schedule": ["* 0-5 * * *"],
+  "automerge": false,
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "prCreation": "immediate",
+    "automerge": false,
+    "labels": ["security"]
+  },
+  "packageRules": [
+    {
+      "matchManagers": ["npm"],
+      "rangeStrategy": "pin"
+    },
+    {
+      "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"],
+      "groupName": "React"
+    },
+    {
+      "matchPackageNames": ["@tanstack/**"],
+      "groupName": "TanStack"
+    },
+    {
+      "matchPackageNames": ["oxlint", "tsrs", "@oxlint/plugins", "oxfmt"],
+      "groupName": "Oxc"
+    },
+    {
+      "matchPackageNames": ["tailwindcss", "@tailwindcss/vite"],
+      "groupName": "Tailwind CSS"
+    },
+    {
+      "matchPackageNames": ["bun", "oven/bun", "@types/bun"],
+      "groupName": "Bun"
+    },
+    {
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "pinDigests": true
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["@tanstack/**"],
+      "additionalBranchPrefix": "type-patches-",
+      "addLabels": ["type-patches"],
+      "prBodyNotes": ["Check whether patches/ still applies before merging."]
+    },
+    {
+      "matchPackageNames": ["tsrs"],
+      "ignoreUnstable": false
+    }
+  ]
+}

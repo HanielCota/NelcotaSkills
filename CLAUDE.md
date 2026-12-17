@@ -1,0 +1,430 @@
+# NelcotaSkills
+
+Site que exibe as skills do Claude deste repositório, com página própria para cada skill, download em `.zip` e demonstração animada de **antes e depois** de usar a skill.
+
+O site é gerado de forma **estática** (prerender de todas as rotas no build) e roda num container nginx numa VPS via Dokploy.
+
+---
+
+## Stack
+
+- **TanStack Start** (React) com **TanStack Router**, file-based routing e prerender estático
+- **React 19.3+**, incluindo o `<ViewTransition>` estável
+- **Vite 8** (Rolldown + Oxc) como build
+- **Tailwind CSS** (versão mais recente), com os tokens do design system em `@theme`
+- **TypeScript 7** (compilador nativo) em modo estrito, e **somente TypeScript** (veja abaixo)
+- **Bun** como runtime e gerenciador de pacotes
+- **Toolchain Oxc** para tudo que ela cobre:
+  - **Oxlint** para lint, com regras type-aware e plugins de React (`oxlint.config.ts`)
+  - **Oxfmt** para formatação, ordenação de imports e de classes Tailwind (`oxfmt.config.ts`)
+- **Vitest** + Testing Library para testes
+- **nginx** servindo o build em produção
+
+Use sempre `bun` / `bunx`. Nunca use npm, pnpm ou yarn, nem crie outro lockfile além do `bun.lock`.
+
+Não adicione ESLint, Prettier, Biome, Babel, esbuild, Next.js, Redux, styled-components nem bibliotecas de UI prontas. Se algo da stack não cobrir um caso, pergunte antes de trazer outra ferramenta.
+
+---
+
+## Versões: sempre a mais recente
+
+Este projeto usa **a versão mais recente de tudo**, não LTS.
+
+- Ao instalar ou atualizar, use sempre a última versão estável publicada (`bun add <pacote>@latest`). Nunca escolha uma versão mais antiga por "segurança".
+- Antes de adicionar uma dependência ou escrever config, **confira a versão atual e a documentação atual** dela. Não confie em memória: APIs e nomes de opções mudam.
+- Node: versão **Current** mais recente (não LTS), também na máquina e no CI.
+- Imagens Docker: tags da versão mais recente (`oven/bun:latest`, `nginx:mainline-alpine`).
+- `bun.lock` versionado, para o build ser reproduzível entre atualizações.
+- Para atualizar tudo: `bun update --latest`, depois `bun run check` e `bun run build`.
+- Se uma versão nova quebrar algo, corrija o código para a versão nova. Só faça downgrade se for impossível, e explique o motivo.
+- Nunca use `@ts-ignore`, flags legadas ou APIs marcadas como deprecated para contornar uma atualização.
+
+---
+
+## Somente TypeScript
+
+- **Nenhum arquivo `.js`, `.jsx`, `.mjs` ou `.cjs`** no repositório. Código é `.ts` ou `.tsx`.
+- Configs em TS: `vite.config.ts`, `oxlint.config.ts`, `oxfmt.config.ts`.
+- JSON só onde a ferramenta exige: `package.json` e `tsconfig.json`.
+- `tsconfig` com `allowJs: false`.
+- Scripts rodam direto com `bun`, sem etapa de compilação.
+
+---
+
+## Estrutura
+
+Projeto único (sem monorepo). Só existe um app, então `apps/` e `packages/` seriam peso sem benefício.
+
+```
+skills/                       ← só conteúdo, nenhum código
+  <nome-da-skill>/
+    SKILL.md
+    showcase/                 ← opcional, nunca entra no .zip
+      <exemplo>/
+        showcase.md           ← frontmatter: title, prompt
+        antes.md | antes.png
+        depois.md | depois.png
+
+src/
+  core/                       ← domínio puro: ler, validar, empacotar skills
+    parse/
+    validate/
+    bundle/
+    __fixtures__/             ← skills de teste (nunca em skills/)
+    index.ts
+  modules/                    ← funcionalidades do site
+    catalog/                  ← listagem, cards, busca
+    skill/                    ← página da skill
+    showcase/                 ← antes/depois, slider, toggle, digitação
+    download/                 ← geração e link dos .zip
+  shared/
+    ui/                       ← componentes base (button, badge, card)
+    motion/                   ← utilitários de animação + reduced motion
+    lib/                      ← helpers puros
+  routes/                     ← rotas do TanStack Router, finas
+    __root.tsx
+    index.tsx
+    skills.$name.tsx
+  styles/
+    tokens.css                ← design system (@theme)
+    global.css
+  router.tsx
+
+scripts/
+  validate-skills.ts          ← usado no CI, importa de #core
+  build-bundles.ts            ← gera os .zip antes do build
+
+public/
+infra/
+  Dockerfile
+  nginx.conf
+
+vite.config.ts                ← inclui a config do Vitest
+oxlint.config.ts
+oxfmt.config.ts
+tsconfig.json
+package.json
+bun.lock
+```
+
+### Responsabilidades
+
+- `skills/` é só conteúdo. Adicionar uma skill nunca deve exigir mudar código.
+- `src/core` **não conhece React, TanStack nem UI**. É TypeScript puro, testável isolado, usado pelo site e pelo `scripts/`.
+- `src/modules` é organizado **por funcionalidade**, não por tipo de arquivo.
+- `src/routes` não tem lógica. A rota declara o `loader`, chama o módulo e renderiza componentes do módulo.
+
+### Dados
+
+- Leitura de arquivos acontece **só no servidor/build**, em server functions (`createServerFn`) dentro de `<modulo>.server.ts`, que chamam o `core`.
+- Como o site é estático, prefira as **static server functions** do TanStack Start, para que os dados sejam resolvidos no build.
+- Rotas carregam dados pelo `loader` e leem com `Route.useLoaderData()`. Nada de `useEffect` para buscar dados.
+- Todas as rotas são prerenderizadas, incluindo `/skills/<name>` para cada skill encontrada.
+
+### Direção das dependências
+
+```
+routes → modules → core
+           ↓
+         shared
+```
+
+- `core` não importa nada de `modules`, `shared`, `routes`, `react` nem `@tanstack/*`.
+- `shared` não importa de `modules`.
+- Um módulo só importa outro pelo `index.ts`.
+- Código `.server.ts` nunca é importado por componente diretamente, só via server function.
+
+Essas regras são garantidas no `oxlint.config.ts` com `no-restricted-imports`.
+
+### Imports
+
+Use **subpath imports** nativos (campo `imports` do `package.json`), nunca caminhos relativos longos (`../../..`):
+
+```json
+"imports": {
+  "#core": "./src/core/index.ts",
+  "#modules/*": "./src/modules/*/index.ts",
+  "#shared/*": "./src/shared/*"
+}
+```
+
+```ts
+import { parseSkill } from '#core'
+import { SkillShowcase } from '#modules/showcase'
+```
+
+Import relativo só dentro do próprio módulo.
+
+---
+
+## Nomenclatura
+
+| O quê | Padrão | Exemplo |
+|---|---|---|
+| Pastas | kebab-case, substantivo no singular | `showcase/`, `skill/` |
+| Arquivos `.ts` | kebab-case + sufixo de papel | `showcase.service.ts` |
+| Componentes | arquivo kebab-case `.tsx`, componente PascalCase | `compare-slider.tsx` → `CompareSlider` |
+| Hooks | arquivo e nome com `use` | `use-reduced-motion.ts` → `useReducedMotion` |
+| Rotas | convenção do TanStack Router | `skills.$name.tsx` |
+| Testes | ao lado do arquivo, `.test.ts(x)` | `showcase.service.test.ts` |
+| Funções | camelCase, verbo primeiro | `findShowcase`, `parseSkill` |
+| Tipos | PascalCase, sem prefixo `I` | `Skill`, `Showcase` |
+| Props | `<Componente>Props` | `CompareSliderProps` |
+| Constantes globais | SCREAMING_SNAKE_CASE | `MAX_EXAMPLES` |
+| Booleanos | `is`, `has`, `should` | `hasShowcase` |
+
+Sufixos de papel: `.service.ts` (lógica pura), `.server.ts` (server functions), `.schema.ts` (validação), `.types.ts` (tipos), `.test.ts` (teste).
+
+---
+
+## Módulos
+
+Cada módulo segue a mesma anatomia:
+
+```
+modules/<modulo>/
+  components/
+    <componente>.tsx
+    <componente>.test.tsx
+  hooks/
+  <modulo>.schema.ts
+  <modulo>.service.ts
+  <modulo>.service.test.ts
+  <modulo>.server.ts
+  <modulo>.types.ts
+  index.ts                  ← API pública do módulo
+```
+
+- `index.ts` exporta só o que outros precisam. O resto é interno.
+- Lógica em `*.service.ts`, como funções puras. Componentes só apresentam.
+- Antes de criar um módulo novo, veja se a funcionalidade cabe num existente.
+
+---
+
+## Estilo de código
+
+### Obrigatório
+
+- **Nunca use `else`.** Use guard clauses e early return.
+- **Null checks explícitos** antes de usar qualquer valor opcional.
+- **Early return** para todo caso inválido ou vazio, no topo da função ou do componente.
+- **Linha em branco** separando guardas, lógica e retorno.
+- Funções de serviço **não lançam erro em caso esperado**: retornam `null` ou um `Result`. `throw` só para erro realmente inesperado.
+- **Named exports** sempre. `default export` só onde a ferramenta exige (configs).
+- Funções pequenas, com nomes que dizem o que fazem. Prefira `const fn = () => {}`.
+- Sem `any`. Use `unknown` e estreite o tipo.
+- Sem ternário aninhado.
+- `import type` para importar apenas tipos.
+
+### Exemplo
+
+```ts
+export const findShowcase = (skill: Skill): Showcase | null => {
+
+  const entry = skill.showcase?.[0]
+
+  if (!entry) return null
+
+  if (!entry.before || !entry.after) return null
+
+
+  const kind = detectKind(entry.before)
+
+  if (kind === 'unknown') return null
+
+
+  return {
+    prompt: entry.prompt,
+    before: entry.before,
+    after: entry.after,
+    kind,
+  }
+}
+```
+
+### Errado
+
+```ts
+// ❌ else, aninhamento, sem null check
+export const findShowcase = (skill: Skill) => {
+  if (skill.showcase) {
+    const entry = skill.showcase[0]
+    if (entry.before && entry.after) {
+      return { ...entry }
+    } else {
+      return null
+    }
+  } else {
+    return null
+  }
+}
+```
+
+### React
+
+- Só componentes de função, tipados com `type <Componente>Props`.
+- Early return também em componente: sem dado, retorne `null` ou o estado vazio no topo.
+- Nada de `useEffect` para derivar estado ou buscar dados. Derive no render; busque no `loader`.
+- Lógica de interação reutilizável vira hook em `hooks/`.
+- Acessibilidade não é opcional: HTML semântico, `aria-*` onde preciso, tudo operável por teclado.
+
+```tsx
+type SkillCardProps = {
+  skill: Skill | null
+}
+
+export const SkillCard = ({ skill }: SkillCardProps) => {
+
+  if (!skill) return null
+
+
+  const hasShowcase = skill.showcase.length > 0
+
+
+  return (
+    <article className="rounded-2xl border border-border bg-card p-6">
+      <h2 className="text-subtitle text-text">{skill.name}</h2>
+      <p className="text-body text-text-muted">{skill.description}</p>
+
+      {hasShowcase && <ShowcaseBadge />}
+    </article>
+  )
+}
+```
+
+### TypeScript
+
+`tsconfig.json` com, no mínimo:
+
+- `strict: true`
+- `noUncheckedIndexedAccess: true`
+- `exactOptionalPropertyTypes: true`
+- `noImplicitOverride: true`
+- `verbatimModuleSyntax: true`
+- `allowJs: false`
+
+### Oxlint
+
+Manter ligadas, no mínimo:
+
+- `no-else-return`, `curly`, `eqeqeq`, `no-nested-ternary`
+- `typescript/no-explicit-any`, `typescript/consistent-type-imports`
+- plugins `react`, `react-hooks` e `jsx-a11y`
+- `no-restricted-imports` garantindo a direção das dependências
+- as regras type-aware
+
+Não desligue regra com comentário sem explicar o motivo na mesma linha.
+
+---
+
+## Design
+
+**Tema escuro apenas.** Os tokens ficam em `src/styles/tokens.css`, no `@theme` do Tailwind. Use somente eles: nada de cor, tamanho ou fonte solta no código.
+
+### Tipografia: Geist
+
+Geist para a interface e Geist Mono para códigos, hex, nomes de arquivo e trechos técnicos.
+
+| Token | Tamanho | Peso | Uso |
+|---|---|---|---|
+| `title` | 64px | 300 | títulos de página (fluido com `clamp` no mobile) |
+| `subtitle` | 24px | 400 | subtítulos e títulos de seção |
+| `body` | 15–16px | 300 | texto corrido, line-height 1.5 |
+| `label` | 14px | 400 | rótulos, metadados, selos |
+| `button` | 16px | 500 | botões |
+| `note` | 13px | 300 | notas; nada no site fica abaixo de 13px |
+
+### Cores
+
+| Token | Hex | Uso |
+|---|---|---|
+| `bg` | `#0E0E10` | fundo da página |
+| `card` | `#141416` | cards e formulários |
+| `surface` | `#18181B` | janelas, avisos, blocos de código |
+| `panel` | `#131315` | fundo do painel e do menu |
+| `border` | `#2A2A2F` | divisões |
+| `border-strong` | `#35353B` | campos, botões secundários |
+| `text` | `#EDEDF2` | títulos e corpo |
+| `text-muted` | `#9C9CA5` | texto de apoio |
+| `primary` | `#FFFFFF` | botão principal (texto em `#0E0E10`) |
+| `error` | `#FF9BB5` | mensagens de erro |
+| `success` | `#3FCF8E` | confirmações |
+| `mint` | `#7CF5C8` | destaque principal: foco, links, lado "com a skill" |
+| `pink` | `#FFB3D1` | destaque secundário |
+| `warning` | `#FFC457` | avisos e atenção |
+
+### Regras de cor
+
+- Contraste mínimo AA para todo texto.
+- No antes e depois: o lado "sem a skill" usa tons neutros (`text-muted`, `border`); o lado "com a skill" ganha o destaque em `mint`.
+- O anel de foco usa `mint` e é sempre visível.
+
+---
+
+## Skills e showcase
+
+- Todo `SKILL.md` precisa de frontmatter com `name` e `description`. O build **falha com mensagem clara** se faltar.
+- O `name` da skill define a URL: `/skills/<name>`.
+- O `.zip` de download contém a pasta da skill **sem** `showcase/`, com o `SKILL.md` no topo. Gerado por `scripts/build-bundles.ts` antes do build.
+- Showcase é opcional. Skill sem showcase funciona normalmente, só sem a seção de antes e depois.
+- `antes` e `depois` podem ser markdown ou imagem (`.png`, `.jpg`, `.webp`).
+- Markdown é renderizado **no build**, nunca no navegador.
+- Os exemplos de antes e depois devem ser **reais**: o mesmo prompt rodado sem e com a skill. Nunca invente um resultado.
+- Sem skills, o site mostra um estado vazio bem desenhado.
+
+---
+
+## Animações
+
+- Ordem de preferência: **CSS** → **`<ViewTransition>` do React** → hook próprio em TypeScript. Biblioteca de animação só se os três não resolverem, e perguntando antes.
+- Transição card → página da skill com `<ViewTransition>` e nome compartilhado entre o card e o cabeçalho da página.
+- Animações de seção disparam ao entrar na tela.
+- **Sempre** respeite `prefers-reduced-motion`: mostre o estado final, sem efeito.
+- Interações (slider, toggle) funcionam com mouse, toque e teclado.
+- Utilitários de animação ficam em `src/shared/motion/`.
+
+---
+
+## Comandos
+
+```sh
+bun install                # instala dependências
+bun run dev                # servidor de desenvolvimento
+bun run build              # bundles + build com prerender
+bun run preview            # serve o build localmente
+
+bun run lint               # oxlint
+bun run lint:fix           # oxlint com auto-fix
+bun run fmt                # oxfmt
+bun run fmt:check          # oxfmt --check
+bun run typecheck          # checagem de tipos (TypeScript 7)
+bun run test               # vitest
+bun run validate:skills    # valida a pasta skills/
+
+bun run check              # fmt:check + lint + typecheck + test + validate:skills
+```
+
+Use `bun run test` (Vitest), e não `bun test`, que é o test runner nativo do Bun.
+
+Os configs `oxlint.config.ts` e `oxfmt.config.ts` precisam de um Node que execute TypeScript instalado na máquina e no CI (use o Node Current mais recente).
+
+Antes de dar uma tarefa como concluída, rode `bun run check` e `bun run build`. Os dois precisam passar.
+
+---
+
+## Deploy
+
+- Imagem definida em `infra/Dockerfile`, multi-stage: build com `oven/bun:latest` (`bun install --frozen-lockfile` + `bun run build`), depois `nginx:mainline-alpine` servindo a saída estática do prerender na porta 80.
+- O contexto do build é a raiz do repositório (`.`).
+- No Dokploy: Build Type `Dockerfile`, Docker File `infra/Dockerfile`, contexto `.`, porta `80`.
+- `infra/nginx.conf` com cache longo para assets com hash, sem cache para HTML e página 404 personalizada.
+- Se um dia o site precisar de algo dinâmico (login, contador), troque a etapa final para rodar o servidor do TanStack Start com Bun. O resto do setup continua igual.
+
+---
+
+## Ao trabalhar neste repositório
+
+- Siga o estilo acima mesmo em arquivos pequenos e scripts.
+- Código novo de lógica vem com teste; componente com interação vem com teste de interação.
+- Não mude a estrutura de pastas nem adicione dependências sem necessidade clara; se precisar, explique o motivo.
+- Mensagens de commit em português, curtas, no imperativo (`adiciona slider de comparação`).

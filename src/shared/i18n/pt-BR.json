@@ -1,0 +1,22 @@
+{
+  "app": {
+    "language": "pt-BR",
+    "name": "NelcotaSkills",
+    "title": "NelcotaSkills · Skills do Claude",
+    "description": "Skills do Claude prontas para baixar, com exemplos reais de antes e depois.",
+    "skipToContent": "Pular para o conteúdo",
+    "home": "Início",
+    "primaryNavigation": "Principal",
+    "catalogLink": "Skills",
+    "howToLink": "Como usar",
+    "footerNote": "Feito com TanStack Start, Bun e Tailwind. Conteúdo gerado no build."
+  },
+  "errors": {
+    "unexpected": "Algo deu errado. Tente novamente.",
+    "notFoundTitle": "Página não encontrada · NelcotaSkills",
+    "notFoundCode": "Erro 404",
+    "notFound": "Esta página não existe.",
+    "notFoundHint": "O endereço pode ter mudado ou a skill foi removida.",
+    "backHome": "Voltar ao catálogo"
+  }
+}
