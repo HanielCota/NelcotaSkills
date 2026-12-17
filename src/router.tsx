@@ -1,13 +1,20 @@
-import { createRouter } from '@tanstack/react-router'
+import { composeRewrites, createRouter } from '@tanstack/react-router'
 
-import { createErrorPageRewrite, NotFound, RouteError } from '#shared/ui'
+import { createErrorPageRewrite, INDEX_FILE_REWRITE, NotFound, RouteError } from '#shared/ui'
 
 import { routeTree } from './routeTree.gen'
 
+/** The served error page first: an index.html that failed still shows the error the server sent. */
+const buildRewrite = () => {
+  const errorPage = createErrorPageRewrite()
+
+  if (errorPage === undefined) return INDEX_FILE_REWRITE
+
+  return composeRewrites([errorPage, INDEX_FILE_REWRITE])
+}
+
 /** @public Loaded by TanStack Start to build the router for every request and the browser. */
 export const getRouter = () => {
-  const rewrite = createErrorPageRewrite()
-
   return createRouter({
     routeTree,
     scrollRestoration: true,
@@ -19,7 +26,7 @@ export const getRouter = () => {
     defaultPreloadStaleTime: Number.POSITIVE_INFINITY,
     defaultNotFoundComponent: NotFound,
     defaultErrorComponent: RouteError,
-    ...(rewrite === undefined ? {} : { rewrite }),
+    rewrite: buildRewrite(),
   })
 }
 
