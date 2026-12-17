@@ -5,6 +5,7 @@ import { ChatRoundLineIcon } from '@solar-icons/react/linear/chat-round-line'
 import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle'
 import { CodeIcon } from '@solar-icons/react/linear/code'
 import { CodeSquareIcon } from '@solar-icons/react/linear/code-square'
+import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
 import { FileTextIcon } from '@solar-icons/react/linear/file-text'
 import { FileZipIcon } from '@solar-icons/react/linear/file-zip'
@@ -31,6 +32,7 @@ const ICONS = {
   terminal: CodeSquareIcon,
   chat: ChatRoundLineIcon,
   code: CodeIcon,
+  copy: CopyIcon,
 } as const
 
 type IconName = keyof typeof ICONS

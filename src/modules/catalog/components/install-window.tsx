@@ -1,144 +1,127 @@
-import { t, type TranslationKey } from '#shared/i18n'
+import { t } from '#shared/i18n'
+import { Icon } from '#shared/ui'
 
 import { useTabs } from '../hooks/use-tabs'
+import { AGENTS, type Agent } from './install-agents'
+import { ChatScene, DownloadScene, FolderScene } from './install-scenes'
 
-type Agent = {
-  id: string
-  label: TranslationKey
-  /** The agent's skills folder, or null when skills are uploaded in an app. */
-  folder: TranslationKey | null
-  /** The official logo, from public/brands. */
-  logo: string
+export const STEP_COUNT = 3
+
+const agentTabId = (agent: Agent) => `install-tab-${agent.id}`
+
+type AgentTabsProps = {
+  selected: number
+  onSelect: (index: number) => void
+  tabs: ReturnType<typeof useTabs>
 }
 
-const AGENTS: readonly Agent[] = [
-  {
-    id: 'claude-code',
-    label: 'howTo.agentClaudeCode',
-    folder: 'howTo.folderClaudeCode',
-    logo: '/brands/claude.svg',
-  },
-  {
-    id: 'codex',
-    label: 'howTo.agentCodex',
-    folder: 'howTo.folderCodex',
-    logo: '/brands/codex.svg',
-  },
-  {
-    id: 'gemini',
-    label: 'howTo.agentGemini',
-    folder: 'howTo.folderGemini',
-    logo: '/brands/gemini.svg',
-  },
-  { id: 'claude-app', label: 'howTo.agentClaudeApp', folder: null, logo: '/brands/claude.svg' },
-]
-
-type FolderSetupProps = {
-  folder: TranslationKey
-}
-
-/** The unzip command and the tree it leaves behind. */
-const FolderSetup = ({ folder }: FolderSetupProps) => {
+const AgentTabs = ({ selected, onSelect, tabs }: AgentTabsProps) => {
   return (
-    <div className="font-mono text-note leading-7">
-      <p className="text-text">
-        <span className="text-text-muted">{t('howTo.shellPrompt')}</span>
+    <div
+      role="tablist"
+      aria-label={t('howTo.agentsLabel')}
+      className="flex gap-1 overflow-x-auto border-b border-primary/8 p-1.5"
+    >
+      {AGENTS.map((item, index) => (
+        <button
+          key={item.id}
+          ref={tabs.register(index)}
+          id={agentTabId(item)}
+          type="button"
+          role="tab"
+          aria-selected={index === selected}
+          aria-controls="install-panel"
+          tabIndex={index === selected ? 0 : -1}
+          onClick={() => onSelect(index)}
+          onKeyDown={tabs.onKeyDown}
+          className="group inline-flex h-8 shrink-0 items-center gap-2 rounded-field px-3 text-note whitespace-nowrap text-text-muted transition-colors hover:text-text aria-selected:bg-primary/8 aria-selected:text-text"
+        >
+          <img
+            src={item.logo}
+            alt=""
+            width={16}
+            height={16}
+            className="size-4 shrink-0 opacity-60 grayscale transition group-hover:opacity-100 group-hover:grayscale-0 group-aria-selected:opacity-100 group-aria-selected:grayscale-0"
+          />
 
-        {t('howTo.unzipLine', { folder: t(folder) })}
-      </p>
-
-      <p className="mt-4 text-text-muted">{t(folder)}</p>
-
-      <p className="pl-4 text-mint">{t('howTo.treeFolder')}</p>
-
-      <p className="pl-8 text-text">{t('howTo.treeFile')}</p>
+          {t(item.label)}
+        </button>
+      ))}
     </div>
   )
 }
 
-/** Apps take the archive itself, from their settings. */
-const AppSetup = () => {
-  return (
-    <div className="text-note leading-7">
-      <p className="font-mono text-text">{t('howTo.appPath')}</p>
-
-      <p className="mt-1 text-text-muted">{t('howTo.appUpload')}</p>
-    </div>
-  )
+type SceneProps = {
+  step: number
+  agent: Agent
 }
 
-/** An ordinary request, and the agent picking the skill on its own. */
-const AgentReply = () => {
-  return (
-    <div className="mt-6 flex flex-col items-start gap-3 border-t border-primary/8 pt-6">
-      <p className="max-w-72 rounded-field rounded-br-none bg-primary/8 px-3 py-2 text-note text-text">
-        {t('howTo.prompt')}
-      </p>
+const Scene = ({ step, agent }: SceneProps) => {
+  if (step === 0) return <DownloadScene />
 
-      <p className="inline-flex items-center gap-2 rounded-pill border border-mint/30 px-3 py-1 font-mono text-note text-mint">
-        <span className="size-1.5 rounded-full bg-mint" />
+  if (step === 1) return <FolderScene agent={agent} />
 
-        {t('howTo.usingSkill')}
-      </p>
-    </div>
-  )
+  return <ChatScene agent={agent} />
 }
 
-const tabId = (agent: Agent) => `install-tab-${agent.id}`
+type InstallWindowProps = {
+  /** The step on show, from 0. */
+  step: number
+  onStepChange: (step: number) => void
+}
 
-/** One window for the whole install, with a tab for each agent's folder. */
-export const InstallWindow = () => {
-  const { selected, setSelected, onKeyDown, register } = useTabs(AGENTS.length)
+/** The install as it happens on screen, one scene per step, for the chosen agent. */
+export const InstallWindow = ({ step, onStepChange }: InstallWindowProps) => {
+  const tabs = useTabs(AGENTS.length)
 
-  const agent = AGENTS[selected]
+  const agent = AGENTS[tabs.selected]
 
   if (agent === undefined) return null
 
-  return (
-    <div className="overflow-hidden rounded-window border border-border-strong bg-surface shadow-[0_24px_80px_-32px_var(--color-bg)] backdrop-blur-md">
-      <div
-        role="tablist"
-        aria-label={t('howTo.agentsLabel')}
-        className="flex gap-1 overflow-x-auto border-b border-primary/8 p-1.5"
-      >
-        {AGENTS.map((item, index) => (
-          <button
-            key={item.id}
-            ref={register(index)}
-            id={tabId(item)}
-            type="button"
-            role="tab"
-            aria-selected={index === selected}
-            aria-controls="install-panel"
-            tabIndex={index === selected ? 0 : -1}
-            onClick={() => setSelected(index)}
-            onKeyDown={onKeyDown}
-            className="group inline-flex h-8 shrink-0 items-center gap-2 rounded-field px-3 text-note whitespace-nowrap text-text-muted transition-colors hover:text-text aria-selected:bg-primary/8 aria-selected:text-text"
-          >
-            <img
-              src={item.logo}
-              alt=""
-              width={16}
-              height={16}
-              className="size-4 shrink-0 opacity-60 grayscale transition group-hover:opacity-100 group-hover:grayscale-0 group-aria-selected:opacity-100 group-aria-selected:grayscale-0"
-            />
+  const isLast = step === STEP_COUNT - 1
 
-            {t(item.label)}
-          </button>
-        ))}
-      </div>
+  return (
+    <div className="flex h-full flex-col overflow-hidden rounded-window border border-border-strong bg-surface">
+      <AgentTabs
+        selected={tabs.selected}
+        onSelect={tabs.setSelected}
+        tabs={tabs}
+      />
 
       <div
         id="install-panel"
         role="tabpanel"
-        aria-labelledby={tabId(agent)}
-        className="px-6 py-6 sm:px-7"
+        aria-labelledby={agentTabId(agent)}
+        className="grow px-5 py-6 sm:px-8 sm:py-7"
       >
-        {agent.folder === null && <AppSetup />}
+        <div
+          key={step}
+          className="animate-rise [animation-duration:420ms]"
+        >
+          <Scene
+            step={step}
+            agent={agent}
+          />
+        </div>
+      </div>
 
-        {agent.folder !== null && <FolderSetup folder={agent.folder} />}
+      <div className="flex items-center justify-between gap-3 border-t border-primary/8 px-4 py-3">
+        <p className="font-mono text-note text-text-muted">
+          {t('howTo.stepCount', { current: step + 1, total: STEP_COUNT })}
+        </p>
 
-        <AgentReply />
+        <button
+          type="button"
+          onClick={() => onStepChange(isLast ? 0 : step + 1)}
+          className="inline-flex h-8 items-center gap-1.5 rounded-button px-2.5 text-note text-text transition-colors hover:bg-primary/6"
+        >
+          {t(isLast ? 'howTo.restart' : 'howTo.next')}
+
+          <Icon
+            name={isLast ? 'replay' : 'arrow'}
+            className="size-4"
+          />
+        </button>
       </div>
     </div>
   )

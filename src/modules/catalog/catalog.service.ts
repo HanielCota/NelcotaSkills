@@ -44,7 +44,12 @@ export const filterSkills = (
   })
 }
 
-const TAB_STEPS: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowLeft: -1 }
+const TAB_STEPS: Readonly<Record<string, number>> = {
+  ArrowRight: 1,
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowUp: -1,
+}
 
 /** Where the arrow, Home and End keys move the focus in a row of tabs, or null for other keys. */
 export const nextTabIndex = (current: number, key: string, count: number): number | null => {
