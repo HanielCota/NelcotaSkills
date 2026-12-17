@@ -29,16 +29,16 @@ const SideContent = ({ side, isAfter }: SidePanelProps) => {
   )
 }
 
-/** One text result, no frame. The side without the skill stays neutral; the side with it gets mint. */
+/** One half of the panel: a labelled text result. The side without the skill stays neutral; the side with it gets mint. */
 export const SidePanel = ({ side, isAfter }: SidePanelProps) => {
-  const label = isAfter ? 'text-mint' : 'text-text-muted'
+  const label = isAfter ? 'bg-mint/12 text-mint' : 'bg-primary/6 text-text-muted'
 
   return (
     <section
       aria-label={t(isAfter ? 'showcase.with' : 'showcase.without')}
-      className="flex min-w-0 flex-col gap-4"
+      className="flex min-w-0 flex-col gap-4 p-4 sm:p-6"
     >
-      <h4 className={`text-label ${label}`}>
+      <h4 className={`w-fit rounded-pill px-2.5 py-1 text-note ${label}`}>
         {t(isAfter ? 'showcase.with' : 'showcase.without')}
       </h4>
 

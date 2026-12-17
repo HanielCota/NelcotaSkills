@@ -8,16 +8,16 @@ type ImageTileProps = {
   onOpen: () => void
 }
 
-/** One screenshot, labelled above. A click opens it large on this page. */
+/** One half of the panel: a labelled screenshot. A click opens it large on this page. */
 export const ImageTile = ({ src, alt, isAfter, onOpen }: ImageTileProps) => {
-  const label = isAfter ? 'text-mint' : 'text-text-muted'
+  const label = isAfter ? 'bg-mint/12 text-mint' : 'bg-primary/6 text-text-muted'
 
   return (
     <figure
       aria-label={t(isAfter ? 'showcase.with' : 'showcase.without')}
-      className="flex min-w-0 flex-col gap-2.5"
+      className="flex min-w-0 flex-col gap-4 p-4 sm:p-6"
     >
-      <figcaption className={`text-label ${label}`}>
+      <figcaption className={`w-fit rounded-pill px-2.5 py-1 text-note ${label}`}>
         {t(isAfter ? 'showcase.with' : 'showcase.without')}
       </figcaption>
 

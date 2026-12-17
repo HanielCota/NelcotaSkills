@@ -13,15 +13,10 @@ type SideBySideProps = {
 
 const TextPair = ({ showcase }: SideBySideProps) => {
   return (
-    <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] lg:gap-8">
+    <div className="grid animate-swap divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
       <SidePanel
         side={showcase.before}
         isAfter={false}
-      />
-
-      <div
-        aria-hidden="true"
-        className="self-stretch bg-line max-lg:hidden"
       />
 
       <SidePanel
@@ -32,7 +27,7 @@ const TextPair = ({ showcase }: SideBySideProps) => {
   )
 }
 
-/** Both results at once: side by side on wide screens, one above the other on narrow ones. */
+/** Both results in one panel: halves side by side on wide screens, stacked on narrow ones. */
 export const SideBySide = ({ showcase }: SideBySideProps) => {
   const [open, setOpen] = useState<ViewerSide | null>(null)
 
@@ -46,23 +41,20 @@ export const SideBySide = ({ showcase }: SideBySideProps) => {
   }
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)]">
-      <ImageTile
-        {...images.before}
-        isAfter={false}
-        onOpen={() => setOpen('before')}
-      />
+    <>
+      <div className="grid animate-swap divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+        <ImageTile
+          {...images.before}
+          isAfter={false}
+          onOpen={() => setOpen('before')}
+        />
 
-      <div
-        aria-hidden="true"
-        className="self-stretch bg-line max-lg:hidden"
-      />
-
-      <ImageTile
-        {...images.after}
-        isAfter
-        onOpen={() => setOpen('after')}
-      />
+        <ImageTile
+          {...images.after}
+          isAfter
+          onOpen={() => setOpen('after')}
+        />
+      </div>
 
       {open !== null && (
         <ImageViewer
@@ -74,6 +66,6 @@ export const SideBySide = ({ showcase }: SideBySideProps) => {
           onClose={() => setOpen(null)}
         />
       )}
-    </div>
+    </>
   )
 }

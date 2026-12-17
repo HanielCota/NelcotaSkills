@@ -2,8 +2,10 @@ import { useState } from 'react'
 
 import { t } from '#shared/i18n'
 
+import { useOnScreen } from '../hooks/use-on-screen'
 import type { ShowcaseView } from '../showcase.types'
 import { ExamplePicker } from './example-picker'
+import { PanelBar } from './panel-bar'
 import { SideBySide } from './side-by-side'
 
 type ShowcaseSectionProps = {
@@ -18,42 +20,81 @@ const Prompt = ({ text }: { text: string }) => {
   )
 }
 
-export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
-  // Only the visitor's choice is state; the first example is the default derived below.
-  const [slug, setSlug] = useState<string | null>(null)
+const Heading = () => {
+  return (
+    <div className="flex flex-col gap-2">
+      <h2
+        id="showcase-title"
+        className="text-heading text-text"
+      >
+        {t('showcase.title')}
+      </h2>
 
-  const current = showcases.find((showcase) => showcase.slug === slug) ?? showcases[0]
+      <p className="text-body text-text-muted">{t('showcase.hint')}</p>
+    </div>
+  )
+}
+
+/**
+ * Before and after in one panel split down the middle. With more than one example they take
+ * turns on their own while the panel is on screen, the current tab filling up as a timer,
+ * until the visitor pauses.
+ */
+export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
+  // Only the visitor's choices are state; the first example is the default derived below.
+  const [slug, setSlug] = useState<string | null>(null)
+  const [isPlaying, setIsPlaying] = useState(true)
+  const panel = useOnScreen<HTMLDivElement>()
+
+  const index = Math.max(
+    0,
+    showcases.findIndex((showcase) => showcase.slug === slug),
+  )
+  const current = showcases[index]
 
   if (current === undefined) return null
+
+  const showNext = () => {
+    const following = showcases[(index + 1) % showcases.length]
+
+    if (following !== undefined) setSlug(following.slug)
+  }
 
   return (
     <section
       aria-labelledby="showcase-title"
-      className="flex reveal flex-col gap-6"
+      className="group/showcase flex reveal flex-col gap-6"
     >
-      <div className="flex flex-col gap-2">
-        <h2
-          id="showcase-title"
-          className="text-heading text-text"
-        >
-          {t('showcase.title')}
-        </h2>
-
-        <p className="text-body text-text-muted">{t('showcase.hint')}</p>
-      </div>
+      <Heading />
 
       <div className="border-b border-line">
         <ExamplePicker
           showcases={showcases}
           value={current.slug}
           onChange={setSlug}
+          isPlaying={isPlaying && panel.isOnScreen}
+          onDone={showNext}
         />
       </div>
 
-      <SideBySide
-        key={current.slug}
-        showcase={current}
-      />
+      <div
+        ref={panel.ref}
+        className="overflow-hidden rounded-window border border-line bg-card"
+      >
+        <SideBySide
+          key={current.slug}
+          showcase={current}
+        />
+
+        {showcases.length > 1 && (
+          <PanelBar
+            isPlaying={isPlaying}
+            onToggle={() => setIsPlaying(!isPlaying)}
+            current={index + 1}
+            total={showcases.length}
+          />
+        )}
+      </div>
 
       <Prompt text={current.prompt} />
     </section>

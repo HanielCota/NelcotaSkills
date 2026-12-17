@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 
 import type { ShowcaseView } from '../showcase.types'
@@ -79,4 +79,52 @@ test('without showcases the section renders nothing', () => {
   const { container } = render(<ShowcaseSection showcases={[]} />)
 
   expect(container.innerHTML).toBe('')
+})
+
+const progressOf = (title: string) => {
+  const bar = screen.getByRole('button', { name: title }).querySelector('span[aria-hidden]')
+
+  if (bar === null) throw new Error(`no progress on ${title}`)
+
+  return bar
+}
+
+test('examples take turns on their own and loop back to the first', () => {
+  render(<ShowcaseSection showcases={[TEXT, IMAGES]} />)
+
+  expect(screen.getByText('Exemplo 1 de 2')).toBeDefined()
+
+  fireEvent.animationEnd(progressOf('E-mail de cobrança'))
+
+  expect(
+    screen.getByRole('button', { name: 'Tela de login' }).getAttribute('aria-pressed'),
+  ).toBe('true')
+  expect(screen.getByText('Exemplo 2 de 2')).toBeDefined()
+
+  fireEvent.animationEnd(progressOf('Tela de login'))
+
+  expect(screen.getByText('Exemplo 1 de 2')).toBeDefined()
+})
+
+test('pausing holds the timer until the visitor resumes', async () => {
+  render(<ShowcaseSection showcases={[TEXT, IMAGES]} />)
+
+  await userEvent.click(screen.getByRole('button', { name: 'Pausar' }))
+
+  expect(
+    progressOf('E-mail de cobrança').classList.contains('[animation-play-state:paused]'),
+  ).toBe(true)
+
+  await userEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+
+  expect(
+    progressOf('E-mail de cobrança').classList.contains('[animation-play-state:paused]'),
+  ).toBe(false)
+})
+
+test('a single example has no timer and no controls', () => {
+  render(<ShowcaseSection showcases={[IMAGES]} />)
+
+  expect(screen.queryByRole('button', { name: 'Pausar' })).toBeNull()
+  expect(screen.queryByText(/Exemplo 1 de/)).toBeNull()
 })

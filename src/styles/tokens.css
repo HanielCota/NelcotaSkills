@@ -71,11 +71,28 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-rise: rise 700ms var(--ease-out-soft) both;
   --animate-caret: caret 1s steps(1) infinite;
+  /* One before and after example stays on screen this long before the next one comes in. */
+  --animate-progress: progress 7s linear both;
+  --animate-swap: swap 450ms var(--ease-out-soft) both;
 
   @keyframes rise {
     from {
       opacity: 0;
       translate: 0 1.25rem;
+    }
+  }
+
+  @keyframes progress {
+    from {
+      scale: 0 1;
+    }
+  }
+
+  @keyframes swap {
+    from {
+      opacity: 0;
+      filter: blur(6px);
+      translate: 0 0.5rem;
     }
   }
 

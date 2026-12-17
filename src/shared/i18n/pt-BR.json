@@ -127,7 +127,7 @@
     "instructionsLess": "Recolher o SKILL.md"
   },
   "showcase": {
-    "hint": "O mesmo pedido, feito sem e com a skill. Nada editado. Clique numa imagem para ampliar.",
+    "hint": "O mesmo pedido, feito sem e com a skill. Nada editado. Os exemplos passam sozinhos; clique numa imagem para ampliar.",
     "examples": "Exemplos",
     "prompt": "O pedido:",
     "without": "Sem a skill",
@@ -140,7 +140,10 @@
     "close": "Fechar",
     "viewerSides": "Alternar entre os resultados",
     "viewerHint": "Use ← e → para alternar",
-    "quoted": "“{text}”"
+    "quoted": "“{text}”",
+    "pause": "Pausar",
+    "play": "Continuar",
+    "position": "Exemplo {current} de {total}"
   },
   "preview": {
     "label": "Exemplo de SKILL.md",
