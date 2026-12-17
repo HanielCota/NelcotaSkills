@@ -81,7 +81,7 @@ export const SkillCard = ({ skill, isWide = false }: SkillCardProps) => {
       </h3>
 
       <p className="mt-2 line-clamp-3 grow text-body text-text-muted md:grow-0">
-        {skill.description}
+        {skill.headline ?? skill.description}
       </p>
 
       <Meta skill={skill} />

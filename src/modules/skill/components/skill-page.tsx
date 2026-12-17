@@ -4,7 +4,7 @@ import { useInView } from 'react-intersection-observer'
 import { formatSize } from '#modules/install'
 import { HeroBackdrop } from '#shared/ui'
 
-import { skillTotals } from '../skill.service'
+import { hasReached, skillTotals } from '../skill.service'
 import type { SkillDetail } from '../skill.types'
 import { InstallBar } from './install-bar'
 import { InstallSteps } from './install-steps'
@@ -28,8 +28,11 @@ export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
   const top = useInView({ initialInView: true })
   const install = useInView({ initialInView: true })
   const invite = useInView({ initialInView: true })
+  // The end of the content: past it the footer shows, and the bar would cover its text.
+  const end = useInView()
 
   const totals = skillTotals(skill)
+  const isBarVisible = !top.inView && !install.inView && !invite.inView && !hasReached(end)
 
   return (
     <article className="flex flex-col px-6">
@@ -66,10 +69,15 @@ export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
         />
       </div>
 
+      <div
+        ref={end.ref}
+        aria-hidden="true"
+      />
+
       <InstallBar
         name={skill.name}
         totals={totals}
-        isVisible={!top.inView && !install.inView && !invite.inView}
+        isVisible={isBarVisible}
       />
     </article>
   )

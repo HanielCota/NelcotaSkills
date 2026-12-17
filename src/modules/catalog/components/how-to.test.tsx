@@ -43,9 +43,11 @@ test('picking a step and an agent shows the command for that agent and its folde
   await user.click(stepTab('Rode o comando'))
   await user.click(screen.getByRole('tab', { name: 'Codex' }))
 
-  expect(
-    screen.getByText('npx skills add HanielCota/NelcotaSkills --skill nome-da-skill -a codex'),
-  ).toBeDefined()
+  const line = screen.getByText((_, element) => element?.tagName === 'CODE')
+
+  expect(line.textContent).toBe(
+    '$ npx skills add HanielCota/NelcotaSkills --skill nome-da-skill -a codex',
+  )
   expect(screen.getByText('.agents/skills/')).toBeDefined()
   expect(screen.getByText('Passo 2 de 3')).toBeDefined()
 })

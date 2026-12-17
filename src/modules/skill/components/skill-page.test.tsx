@@ -27,6 +27,10 @@ const SKILL: SkillDetail = {
 
 const COMMAND = 'npx skills add HanielCota/NelcotaSkills --skill email-writer'
 
+/** A terminal line that shows the install command, whose words sit in their own spans. */
+const isCommandLine = (_: string, element: Element | null) =>
+  element?.tagName === 'CODE' && element.textContent === `$ ${COMMAND}`
+
 afterEach(cleanup)
 
 test('the page shows the instructions, the files and the command that installs the skill', async () => {
@@ -38,7 +42,7 @@ test('the page shows the instructions, the files and the command that installs t
 
   render(<RouterProvider router={router} />)
 
-  const [command] = await screen.findAllByText(COMMAND)
+  const [command] = await screen.findAllByText(isCommandLine)
 
   expect(
     screen.getByRole('heading', { level: 1, name: 'Veja o que muda com esta skill' }),
@@ -57,7 +61,7 @@ const renderPage = async (skill: SkillDetail) => {
   })
 
   render(<RouterProvider router={router} />)
-  await screen.findAllByText(COMMAND)
+  await screen.findAllByText(isCommandLine)
 }
 
 test('a short description shows whole, with nothing to unfold', async () => {

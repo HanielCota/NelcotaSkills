@@ -37,8 +37,17 @@ const normalize = (text: string) => {
     .toLowerCase()
 }
 
+/** The name, the description and the plain words of showcase/pagina.md, so pt-BR words find it too. */
 const searchableText = (skill: SkillSummary) => {
-  return normalize(`${skill.name.replaceAll('-', ' ')} ${skill.name} ${skill.description}`)
+  const words = [
+    skill.name.replaceAll('-', ' '),
+    skill.name,
+    skill.description,
+    skill.headline ?? '',
+    skill.summary ?? '',
+  ]
+
+  return normalize(words.join(' '))
 }
 
 /** Keeps the skills that contain every word of the query, in their original order. */

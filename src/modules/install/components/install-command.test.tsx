@@ -15,12 +15,21 @@ test('the command shows in full and copies without the prompt sign', async () =>
 
   render(<InstallCommand command={COMMAND} />)
 
-  expect(screen.getByText(COMMAND)).toBeDefined()
+  const line = screen.getByText((_, element) => element?.tagName === 'CODE')
+
+  expect(line.textContent).toBe(`$ ${COMMAND}`)
 
   await user.click(screen.getByRole('button', { name: 'Copiar comando' }))
 
   expect(await navigator.clipboard.readText()).toBe(COMMAND)
   expect(await screen.findByRole('button', { name: 'Copiado' })).toBeDefined()
+})
+
+test('each word of the command wraps whole, so --skill never splits at its hyphens', () => {
+  render(<InstallCommand command={COMMAND} />)
+
+  expect(screen.getByText('--skill').className).toContain('inline-block')
+  expect(screen.getByText('email-writer').className).toContain('inline-block')
 })
 
 test('the short button copies the same command and says so', async () => {

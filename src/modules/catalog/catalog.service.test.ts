@@ -62,6 +62,11 @@ test('search ignores case and accents and matches name words or description', ()
   expect(filterSkills([writer, designer], 'telas login')).toEqual([designer])
 })
 
+test('search also matches the headline and summary of the page', () => {
+  expect(filterSkills([writer, designer], 'rodeio')).toEqual([writer])
+  expect(filterSkills([writer, designer], 'tres linhas')).toEqual([writer])
+})
+
 test('every word must match', () => {
   expect(filterSkills([writer, designer], 'email telas')).toEqual([])
 })

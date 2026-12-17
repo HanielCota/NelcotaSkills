@@ -68,6 +68,23 @@ test('typing filters the cards and announces the count', async () => {
   expect(screen.getByRole('link', { name: 'Abrir ui-designer' })).toBeDefined()
 })
 
+test('a card shows the plain headline of the page, and search finds its words', async () => {
+  const user = userEvent.setup()
+  const plain = SKILLS.map((skill) =>
+    skill.name === 'email-writer' ? { ...skill, headline: 'Cobranças sem rodeio.' } : skill,
+  )
+
+  await renderBrowser(plain)
+
+  expect(screen.getByText('Cobranças sem rodeio.')).toBeDefined()
+  expect(screen.queryByText('Escreve cobranças.')).toBeNull()
+
+  await user.type(screen.getByRole('searchbox'), 'rodeio')
+
+  expect(await screen.findByText('1 resultado')).toBeDefined()
+  expect(screen.getByRole('link', { name: 'Abrir email-writer' })).toBeDefined()
+})
+
 test('a search without matches can be cleared from the keyboard', async () => {
   const user = userEvent.setup()
 

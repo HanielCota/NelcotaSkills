@@ -1,7 +1,10 @@
+import { Fragment } from 'react'
+
 import { t } from '#shared/i18n'
 import { Icon } from '#shared/ui'
 
 import { useCopy } from '../hooks/use-copy'
+import { commandWords } from '../install.service'
 
 type InstallCommandProps = {
   command: string
@@ -23,7 +26,13 @@ export const InstallCommand = ({ command }: InstallCommandProps) => {
           {t('install.shellPrompt')}
         </span>
 
-        {command}
+        {commandWords(command).map(({ key, word }, position) => (
+          <Fragment key={key}>
+            {position > 0 && ' '}
+
+            <span className="inline-block max-w-full wrap-anywhere">{word}</span>
+          </Fragment>
+        ))}
       </code>
 
       <button

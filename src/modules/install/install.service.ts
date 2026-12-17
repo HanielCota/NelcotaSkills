@@ -15,6 +15,17 @@ export const installCommand = (name: string, agent?: string) => {
   return `${command} -a ${agent}`
 }
 
+/**
+ * The words of a command line, so each one wraps whole: a browser would otherwise break the line
+ * after the first hyphen of `--skill`. The key stays unique when a word repeats.
+ */
+export const commandWords = (command: string) => {
+  return command
+    .split(' ')
+    .filter((word) => word.length > 0)
+    .map((word, position) => ({ key: `${position}:${word}`, word }))
+}
+
 const KILOBYTE = 1024
 const MEGABYTE = KILOBYTE * 1024
 

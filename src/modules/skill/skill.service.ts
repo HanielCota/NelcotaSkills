@@ -40,3 +40,18 @@ export const skillTotals = (skill: SkillDetail) => {
 
   return t('skill.total', { count: skill.files.length, size })
 }
+
+/** What a visibility watcher reports about a marker on the page. */
+type MarkerView = {
+  inView: boolean
+  entry?: { boundingClientRect: { top: number } } | undefined
+}
+
+/** True once a marker is on screen or scrolled past it, above the top of the screen. */
+export const hasReached = (marker: MarkerView) => {
+  if (marker.inView) return true
+
+  if (marker.entry === undefined) return false
+
+  return marker.entry.boundingClientRect.top < 0
+}

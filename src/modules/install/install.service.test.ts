@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { formatSize, installCommand, measureSize } from './install.service'
+import { commandWords, formatSize, installCommand, measureSize } from './install.service'
 
 test('sizes pick the largest unit below 1024 with one decimal', () => {
   expect(measureSize(0)).toEqual({ value: 0, unit: 'bytes' })
@@ -26,6 +26,17 @@ test('an agent makes the command skip the question of where to install', () => {
   expect(installCommand('email-writer', 'codex')).toBe(
     'npx skills add HanielCota/NelcotaSkills --skill email-writer -a codex',
   )
+})
+
+test('a command splits into whole words, with unique keys even when a word repeats', () => {
+  expect(commandWords('npx skills add  x --skill skills')).toEqual([
+    { key: '0:npx', word: 'npx' },
+    { key: '1:skills', word: 'skills' },
+    { key: '2:add', word: 'add' },
+    { key: '3:x', word: 'x' },
+    { key: '4:--skill', word: '--skill' },
+    { key: '5:skills', word: 'skills' },
+  ])
 })
 
 test('formatted sizes use Brazilian decimals', () => {

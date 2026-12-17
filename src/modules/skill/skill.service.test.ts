@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { orderFiles, skillTotals, toDetail } from './skill.service'
+import { hasReached, orderFiles, skillTotals, toDetail } from './skill.service'
 
 const files = [
   { path: 'templates/b.md', size: 3 },
@@ -63,4 +63,11 @@ test('totals count the files and add up their size', () => {
       ],
     }),
   ).toBe('2 arquivos · 1,5 kB')
+})
+
+test('a marker counts as reached while on screen and once scrolled past it', () => {
+  expect(hasReached({ inView: true })).toBe(true)
+  expect(hasReached({ inView: false, entry: { boundingClientRect: { top: -40 } } })).toBe(true)
+  expect(hasReached({ inView: false, entry: { boundingClientRect: { top: 900 } } })).toBe(false)
+  expect(hasReached({ inView: false })).toBe(false)
 })
