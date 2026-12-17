@@ -6,7 +6,7 @@ import { userEvent } from '@testing-library/user-event'
 import { CopyButton } from './copy-button'
 import { InstallCommand } from './install-command'
 
-const COMMAND = 'npx skills add HanielCota/NelcotaSkills --skill email-writer'
+const COMMAND = 'npx skills add Nelcota/NelcotaSkills --skill email-writer'
 
 afterEach(cleanup)
 

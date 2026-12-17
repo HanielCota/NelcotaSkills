@@ -1,7 +1,7 @@
 import { t } from '#shared/i18n'
 
 /** The public repository the skills CLI clones; it finds each skill in skills/<name>/. */
-const SKILLS_REPOSITORY = 'HanielCota/NelcotaSkills'
+const SKILLS_REPOSITORY = 'Nelcota/NelcotaSkills'
 
 /**
  * The skills CLI line that installs one skill in the current project. Without an agent, the CLI
