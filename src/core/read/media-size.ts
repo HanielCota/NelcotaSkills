@@ -122,7 +122,10 @@ const tryImageSize = (bytes: Uint8Array) => {
 
 /** EXIF orientations 5 to 8 turn the picture a quarter, so the browser shows it sideways. */
 const isQuarterTurn = (orientation: number | undefined) => {
-  return orientation !== undefined && orientation >= 5
+  if (orientation === undefined) return false
+
+  // Values past 8 are not EXIF orientations: browsers ignore them and keep the picture upright.
+  return orientation >= 5 && orientation <= 8
 }
 
 /** A picture's size with image-size, as the browser shows it, when it is the type it claims. */

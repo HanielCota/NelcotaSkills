@@ -49,7 +49,9 @@ Do not put credentials in the config. Start Chrome with
 `--remote-debugging-port=9222 --user-data-dir=<a folder of its own>` (Chrome
 136+ refuses remote debugging on the default profile), sign in in that
 window, then `audit --cdp http://127.0.0.1:9222`. With no URL, `--tab
-<text>` audits the URL of the open tab that contains the text. The audit
+<text>` audits the URL of the open tab that contains the text; without
+`--tab` it audits the first open http(s) or file tab, and stops when there
+is none instead of auditing a blank page. The audit
 runs in a new tab that shares the window's cookies and closes it at the end.
 
 ## CI

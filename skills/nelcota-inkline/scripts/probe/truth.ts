@@ -68,7 +68,11 @@ export const pickTruth = (values: number[], tolerance: number): number | null =>
   return median(best)
 }
 
+// A delta that is not a finite number was not measured: no verdict, rather than a warn.
 export const classify = (delta: number, subpixel: number, miss: number): Severity | null => {
+  if (!Number.isFinite(delta)) return null
+
+
   const size = Math.abs(delta)
 
   if (size <= subpixel) return null

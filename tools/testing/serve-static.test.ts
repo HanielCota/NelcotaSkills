@@ -1,9 +1,18 @@
 import { expect, test } from 'bun:test'
 import { resolve } from 'node:path'
 
-import { resolveStaticPath } from './serve-static'
+import { readPort, resolveStaticPath } from './serve-static'
 
 const ROOT = resolve('dist', 'client')
+
+test('PORT is used only when it is a real port', () => {
+  expect(readPort('5000')).toBe(5000)
+  expect(readPort(undefined)).toBe(4173)
+  expect(readPort('')).toBe(4173)
+  expect(readPort('abc')).toBe(4173)
+  expect(readPort('0')).toBe(4173)
+  expect(readPort('70000')).toBe(4173)
+})
 
 test('resolves normal paths inside the static root', () => {
   expect(resolveStaticPath(ROOT, '/')).toBe(ROOT)

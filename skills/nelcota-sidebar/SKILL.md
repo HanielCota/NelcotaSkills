@@ -13,6 +13,7 @@ description: >-
   misaligned, cramped or jumpy, flickers on reload, or breaks on mobile or in
   RTL, even if they never mention alignment. Not for top navigation bars, tabs,
   footers or a table of contents. Ends with before and after screenshots.
+license: MIT
 ---
 
 # Nelcota Sidebar

@@ -3,6 +3,7 @@
 // sticky and fixed bars, decorative layers and anything in the top layer.
 
 import { escapeCause, layoutCause, spillCause, type CauseRef } from './cause.ts'
+import { clips, isRoot } from './clip.ts'
 import { elementBox, heightOf, intersectionOf, paddingBox, textBox, TOLERANCE, unionOf, widthOf } from './geometry.ts'
 import type { Finding } from './group.ts'
 import type { Box } from './types.ts'
@@ -19,14 +20,14 @@ const MAX_FINDINGS = 40
 
 const UNCLIPPED: Box = { l: -Infinity, t: -Infinity, r: Infinity, b: Infinity }
 
-const hidesOverflow = (style: CSSStyleDeclaration) => style.overflowX !== 'visible' || style.overflowY !== 'visible'
-
 // What the overflow clips of the element and its ancestors leave visible; null when they hide it all.
+// The walk stops at body, like the clipping check: overflow there clips the viewport, and html's client box is
+// only the first screen, so it would drop everything below the fold.
 const visibleArea = (model: PageModel, el: Element): Box | null => {
   let area: Box | null = UNCLIPPED
 
-  for (let current: Element | null = el; current !== null && area !== null; current = composedParent(current)) {
-    if (hidesOverflow(styleOf(model, current))) area = intersectionOf(area, paddingBox(current))
+  for (let current: Element | null = el; current !== null && area !== null && !isRoot(current); current = composedParent(current)) {
+    if (clips(styleOf(model, current))) area = intersectionOf(area, paddingBox(current))
   }
 
   return area

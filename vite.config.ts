@@ -11,6 +11,8 @@ const isPage = (path: string) => !path.includes('#') && !/\.[a-z0-9]+$/i.test(pa
 // /skills/<name> page, so a new skill folder needs no route list.
 export default defineConfig({
   server: { port: 3000 },
+  // The footer's year comes from the build, so the prerendered page and the browser agree on it.
+  define: { 'import.meta.env.BUILD_YEAR': JSON.stringify(String(new Date().getFullYear())) },
   plugins: [
     // First, as its docs ask. It serves the devtools in dev and strips them from the build.
     devtools(),

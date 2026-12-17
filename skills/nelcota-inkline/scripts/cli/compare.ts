@@ -7,9 +7,9 @@ import { pathToFileURL } from 'node:url'
 import type { Cluster, Summary } from '../probe/types.ts'
 import { findBrowser, launchBrowser, listTargets, pickTarget } from './browser.ts'
 import { connectCdp } from './cdp.ts'
-import { openPage } from './page.ts'
+import { openPage, type Page } from './page.ts'
 import { fromJson, type Report } from './report.ts'
-import { fail, ok, type Result } from './result.ts'
+import { fail, firstLine, ok, type Result } from './result.ts'
 
 export type Diff = { run: string; before: Summary | null; after: Summary; added: Cluster[]; beforeShot: string | null; afterShot: string | null; error: string | null }
 
@@ -109,7 +109,28 @@ Promise.all([...document.images].map((image) => image.decode()))`
 
 const label = (name: string, summary: Summary | null) => (summary === null ? name : `${name} · ${String(summary.miss)} miss · ${String(summary.warn)} warn`)
 
+// One side-by-side image. A missing or unreadable PNG is reported for its run and the others still compose.
+const composeOne = async (page: Page, diff: Diff, outDir: string): Promise<string> => {
+  const before = diff.beforeShot ?? ''
+  const after = diff.afterShot ?? ''
+  const file = join(outDir, `compare-${diff.run.replace(/[^\w@.-]+/g, '-')}.png`)
+
+  try {
+    const size = pngSize(after)
+
+    await page.setViewport(size.width + GAP * 3, Math.ceil(size.height / 2) + GAP * 3 + 40)
+    await page.navigate(pathToFileURL(join(outDir, 'report.json')).href)
+    await page.evaluate(sideBySide(before, after, [label('before', diff.before), label('after', diff.after)]))
+    await page.screenshot(file, size.height)
+
+    return `shot: ${file}`
+  } catch (error) {
+    return `shot ${diff.run}: not composed, ${firstLine(error)}`
+  }
+}
+
 // Both shots load from disk as file URLs, so the page itself must be a file URL.
+// Returns one line per screenshot pair: the image written, or why it was not.
 export const composeShots = async (diffs: Diff[], outDir: string, browserPath: string | null): Promise<string[]> => {
   const pairs = diffs.filter((diff) => diff.beforeShot !== null && diff.afterShot !== null)
   const executable = findBrowser(browserPath)
@@ -118,33 +139,23 @@ export const composeShots = async (diffs: Diff[], outDir: string, browserPath: s
 
 
   const browser = await launchBrowser(executable)
-  const target = pickTarget(await listTargets(browser.http), null, null)
-  const written: string[] = []
+  const lines: string[] = []
 
   try {
-    if (target === null) return []
+    const target = pickTarget(await listTargets(browser.http), null, null)
+
+    if (target === null) return ['shots: the browser opened no tab']
 
 
     const cdp = await connectCdp(target.webSocketDebuggerUrl)
     const page = await openPage(cdp)
 
-    for (const diff of pairs) {
-      const before = diff.beforeShot ?? ''
-      const after = diff.afterShot ?? ''
-      const size = pngSize(after)
-      const file = join(outDir, `compare-${diff.run.replace(/[^\w@.-]+/g, '-')}.png`)
-
-      await page.setViewport(size.width + GAP * 3, size.height / 2 + GAP * 3 + 40)
-      await page.navigate(pathToFileURL(join(outDir, 'report.json')).href)
-      await page.evaluate(sideBySide(before, after, [label('before', diff.before), label('after', diff.after)]))
-      await page.screenshot(file, size.height)
-      written.push(file)
-    }
+    for (const diff of pairs) lines.push(await composeOne(page, diff, outDir))
 
     cdp.close()
   } finally {
     browser.close()
   }
 
-  return written
+  return lines
 }

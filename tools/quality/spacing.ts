@@ -79,11 +79,8 @@ const valueKind = (value: ESTree.Expression | null | undefined) => {
 
   const name = callName(value)
 
-  if (
-    name.startsWith('use') &&
-    name.length > 3 &&
-    name.charAt(3) === name.charAt(3).toUpperCase()
-  ) {
+  // The same test React's rules of hooks use: use_total or useless are plain functions.
+  if (/^use[A-Z0-9]/.test(name)) {
     return 'hook'
   }
 

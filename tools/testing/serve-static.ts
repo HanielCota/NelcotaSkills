@@ -5,7 +5,19 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 const DIST = resolve(import.meta.dir, '..', '..', 'dist')
 const ROOT = join(DIST, 'client')
 const HOST = '127.0.0.1'
-const PORT = Number(process.env['PORT'] ?? 4173)
+const DEFAULT_PORT = 4173
+const MAX_PORT = 65_535
+
+/** PORT from the environment when it is a usable port; an empty or bad value keeps the default. */
+export const readPort = (value: string | undefined) => {
+  const port = Number.parseInt(value?.trim() ?? '', 10)
+
+  if (!Number.isInteger(port) || port <= 0 || port > MAX_PORT) return DEFAULT_PORT
+
+  return port
+}
+
+const PORT = readPort(process.env['PORT'])
 
 const FALLBACK_CSP =
   "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
@@ -90,7 +102,7 @@ const findFile = async (pathname: string) => {
 }
 
 if (import.meta.main) {
-  Bun.serve({
+  const server = Bun.serve({
     hostname: HOST,
     port: PORT,
     // A malformed address such as /%E0 makes decodeURIComponent throw, which shows the 500 page.
@@ -117,5 +129,5 @@ if (import.meta.main) {
     },
   })
 
-  console.info(`Static build at http://${HOST}:${PORT}`)
+  console.info(`Static build at http://${HOST}:${server.port}`)
 }

@@ -20,6 +20,7 @@ the same request sent to the assistant without and with the skill.
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-14151a?style=flat-square&logo=typescript&logoColor=3178C6)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-14151a?style=flat-square&logo=tailwindcss&logoColor=06B6D4)
 ![Oxc](https://img.shields.io/badge/Oxlint_+_Oxfmt-14151a?style=flat-square&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-14151a?style=flat-square)](LICENSE)
 
 </div>
 
@@ -112,6 +113,7 @@ No code changes. Content only.
 ```
 skills/<name>/          ← everything here is installed
 ├─ SKILL.md            ← required
+├─ LICENSE             ← a copy of the root LICENSE
 └─ references/ …       ← whatever the skill uses
 
 showcase/<name>/        ← optional, only the site reads it
@@ -130,8 +132,11 @@ The examples live outside the skill folder because the install copies that folde
 ---
 name: nelcota-example
 description: What the skill does and when the agent should use it.
+license: MIT
 ---
 ```
+
+Copy the root [`LICENSE`](LICENSE) into the skill folder too: the install takes only that folder, and the MIT license asks for its notice to travel with every copy.
 
 **2. (Optional) Give the page a plain-language title** with `showcase/<name>/pagina.md`:
 
@@ -228,6 +233,10 @@ bun update --latest
 bun run check
 bun run build
 ```
+
+## ✦ License
+
+[MIT](LICENSE): the skills and the site's code can be used, changed and shared, as long as the license notice goes along.
 
 <br />
 

@@ -3,7 +3,7 @@
 // events between openTrigger() and checkPopup(); findings wait here until the next measure.
 
 import { popupClip } from '../probe/clip.ts'
-import { elementBox } from '../probe/geometry.ts'
+import { elementBox, toPage } from '../probe/geometry.ts'
 import { keyOf, type Finding } from '../probe/group.ts'
 import type { Point } from '../probe/types.ts'
 import { composedParent, ignoreSelector } from '../probe/walk.ts'
@@ -94,17 +94,19 @@ const afterScroll = (trigger: Element, popup: Element) => {
   target.scrollTop = before + SCROLL_STEP
 
   const found = popupClip(popup)
+  const kept = found === null ? null : { ...found, page: toPage(found.box) }
 
   target.scrollTop = before
 
-  return found
+  return kept
 }
 
 const addFinding = (finding: Finding | null) => {
   if (finding === null || popupState.findings.some((known) => keyOf(known.cause) === keyOf(finding.cause))) return 0
 
 
-  popupState.findings.push(finding)
+  // Measured now, drawn after the CLI has scrolled to other triggers: the box is kept in page coordinates.
+  popupState.findings.push({ ...finding, page: finding.page ?? toPage(finding.box) })
 
   return 1
 }

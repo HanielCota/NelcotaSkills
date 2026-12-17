@@ -4,6 +4,7 @@ const registeredFiles = new Set([
   '.gitattributes',
   '.gitignore',
   'CLAUDE.md',
+  'LICENSE',
   'README.md',
   'bun.lock',
   'bunfig.toml',
