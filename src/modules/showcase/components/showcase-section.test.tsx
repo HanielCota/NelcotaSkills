@@ -72,7 +72,7 @@ test('a picture opens large on the page and flips between both results', async (
 
   await user.click(within(viewer).getByRole('button', { name: 'Fechar' }))
 
-  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(viewer.hasAttribute('open')).toBe(false)
 })
 
 test('without showcases the section renders nothing', () => {

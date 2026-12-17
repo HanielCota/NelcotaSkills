@@ -30,7 +30,7 @@ export const DownloadScene = () => {
         to="/"
         hash="skills"
         activeOptions={{ includeHash: true }}
-        className="inline-flex h-button w-fit items-center rounded-button button-primary px-3.5 text-button transition-opacity hover:opacity-90"
+        className="inline-flex h-button w-fit press items-center rounded-button button-primary px-3.5 text-button hover:opacity-90"
       >
         {t('howTo.pickSkill')}
       </Link>
@@ -61,11 +61,12 @@ const Command = ({ folder }: CommandProps) => {
         aria-label={t(isCopied ? 'howTo.copied' : 'howTo.copy')}
         title={t(isCopied ? 'howTo.copied' : 'howTo.copy')}
         onClick={() => void copy(command)}
-        className="flex size-9 shrink-0 items-center justify-center rounded-button border border-border-strong text-text transition-colors hover:bg-tint"
+        className="flex size-9 shrink-0 press items-center justify-center rounded-button border border-border-strong text-text hover:bg-tint"
       >
         <Icon
+          key={isCopied ? 'check' : 'copy'}
           name={isCopied ? 'check' : 'copy'}
-          className={isCopied ? 'size-4 text-mint' : 'size-4'}
+          className={isCopied ? 'size-4 animate-pop text-mint' : 'size-4'}
         />
       </button>
 

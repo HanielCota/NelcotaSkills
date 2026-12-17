@@ -65,7 +65,7 @@ export const InstallSteps = ({ name, size }: InstallStepsProps) => {
       aria-labelledby="install-title"
       className="flex scroll-mt-24 flex-col gap-8"
     >
-      <div className="flex flex-col gap-2">
+      <div className="flex reveal flex-col gap-2">
         <h2
           id="install-title"
           className="text-heading text-text"
@@ -76,7 +76,7 @@ export const InstallSteps = ({ name, size }: InstallStepsProps) => {
         <p className="text-body text-text-muted">{t('skill.installSectionHint')}</p>
       </div>
 
-      <ol className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <ol className="grid reveal-children grid-cols-1 gap-4 lg:grid-cols-3">
         <Step
           number={1}
           title={t('skill.step1Title')}

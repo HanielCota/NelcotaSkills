@@ -34,9 +34,15 @@ const TextPair = ({ showcase }: TextPairProps) => {
   )
 }
 
+type ViewerState = {
+  side: ViewerSide
+  isOpen: boolean
+}
+
 /** Both answers to the same request: side by side on wide screens, stacked on narrow ones. */
 export const SideBySide = ({ showcase, isPlaying }: SideBySideProps) => {
-  const [open, setOpen] = useState<ViewerSide | null>(null)
+  // Null until the first open; then the viewer stays mounted so closing can play out.
+  const [viewer, setViewer] = useState<ViewerState | null>(null)
 
   const { before, after, title } = showcase
 
@@ -64,24 +70,25 @@ export const SideBySide = ({ showcase, isPlaying }: SideBySideProps) => {
         <ImageTile
           {...images.before}
           isAfter={false}
-          onOpen={() => setOpen('before')}
+          onOpen={() => setViewer({ side: 'before', isOpen: true })}
         />
 
         <ImageTile
           {...images.after}
           isAfter
-          onOpen={() => setOpen('after')}
+          onOpen={() => setViewer({ side: 'after', isOpen: true })}
         />
       </div>
 
-      {open !== null && (
+      {viewer !== null && (
         <ImageViewer
           title={title}
-          side={open}
+          side={viewer.side}
+          isOpen={viewer.isOpen}
           before={images.before}
           after={images.after}
-          onSide={setOpen}
-          onClose={() => setOpen(null)}
+          onSide={(side) => setViewer({ side, isOpen: true })}
+          onClose={() => setViewer({ ...viewer, isOpen: false })}
         />
       )}
     </>

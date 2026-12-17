@@ -39,7 +39,7 @@ export const EmptyCatalog = () => {
           to="/"
           hash="como-usar"
           activeOptions={{ includeHash: true }}
-          className="mt-8 inline-flex w-fit items-center gap-2 text-label font-medium text-text transition-colors hover:text-mint"
+          className="mt-8 inline-flex w-fit press items-center gap-2 text-label font-medium text-text hover:text-mint"
         >
           {t('catalog.emptyAction')}
 

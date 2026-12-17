@@ -46,7 +46,7 @@ export const ExamplePicker = ({
   }
 
   return (
-    <fieldset className="flex min-w-0 scrollbar-none gap-1.5 max-sm:w-full max-sm:overflow-x-auto sm:flex-wrap sm:justify-center">
+    <fieldset className="flex min-w-0 scrollbar-none gap-1.5 max-sm:-m-1.5 max-sm:w-[calc(100%+0.75rem)] max-sm:overflow-x-auto max-sm:p-1.5 sm:flex-wrap sm:justify-center">
       <legend className="sr-only">{t('showcase.examples')}</legend>
 
       {showcases.map((showcase) => (
@@ -55,7 +55,7 @@ export const ExamplePicker = ({
           type="button"
           aria-pressed={showcase.slug === value}
           onClick={() => onChange(showcase.slug)}
-          className="relative h-9 shrink-0 overflow-hidden rounded-pill border border-edge bg-scrim px-3.5 text-label whitespace-nowrap text-text-muted transition-colors hover:text-text aria-pressed:border-mint-edge aria-pressed:bg-mint-tint aria-pressed:text-text"
+          className="relative h-9 shrink-0 press overflow-hidden rounded-pill border border-edge bg-scrim px-3.5 text-label whitespace-nowrap text-text-muted hover:text-text aria-pressed:border-mint-edge aria-pressed:bg-mint-tint aria-pressed:text-text"
         >
           {showcase.title}
 

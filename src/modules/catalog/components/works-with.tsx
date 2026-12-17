@@ -41,7 +41,9 @@ const BrandLogo = ({ brand }: { brand: Brand }) => {
 export const WorksWith = () => {
   return (
     <div className="mt-12 flex animate-rise flex-col items-center gap-4 [animation-delay:320ms]">
-      <p className="text-note text-text-muted">{t('catalog.worksWith')}</p>
+      <p className="flex items-center gap-3 text-note text-text-soft before:h-px before:w-8 before:bg-line after:h-px after:w-8 after:bg-line">
+        {t('catalog.worksWith')}
+      </p>
 
       <ul className="flex flex-wrap justify-center gap-x-7 gap-y-3">
         {BRANDS.map((brand) => (

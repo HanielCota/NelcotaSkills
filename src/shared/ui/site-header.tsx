@@ -48,7 +48,7 @@ const NavLinks = () => {
           <a
             href={`/#${section.id}`}
             aria-current={active === section.id ? 'location' : undefined}
-            className="relative flex h-full items-center px-3 text-label text-text-muted transition-colors after:absolute after:inset-x-3 after:-bottom-px after:h-px after:bg-transparent hover:text-text aria-[current=location]:text-text aria-[current=location]:after:bg-text"
+            className="relative flex h-full items-center px-3 text-label text-text-muted transition-colors after:absolute after:inset-x-3 after:-bottom-px after:h-px after:bg-transparent after:transition-colors hover:text-text aria-[current=location]:text-text aria-[current=location]:after:bg-text"
           >
             {t(section.label)}
           </a>
@@ -94,7 +94,7 @@ const PhoneMenu = () => {
       id={MENU_ID}
       popover="auto"
       aria-label={t('app.primaryNavigation')}
-      className="fixed inset-0 m-0 size-full max-h-none max-w-none border-0 bg-panel p-0 text-text"
+      className="fixed inset-0 m-0 size-full max-h-none max-w-none popover-drop border-0 bg-panel p-0 text-text"
     >
       <div className="flex h-full flex-col px-4 pb-6">
         <div className={`flex h-14 items-stretch border-b ${DIVIDER}`}>
@@ -119,7 +119,7 @@ const PhoneMenu = () => {
           hash="skills"
           activeOptions={{ includeHash: true }}
           onClick={closeMenu}
-          className="mt-auto flex h-11 items-center justify-center rounded-button button-primary text-button"
+          className="mt-auto flex h-11 press items-center justify-center rounded-button button-primary text-button"
         >
           {t('app.navAction')}
         </Link>
@@ -152,7 +152,7 @@ export const SiteHeader = () => {
             to="/"
             hash="skills"
             activeOptions={{ includeHash: true }}
-            className="inline-flex h-button items-center rounded-button button-primary px-4 text-button transition-opacity hover:opacity-90"
+            className="inline-flex h-button press items-center rounded-button button-primary px-4 text-button hover:opacity-90"
           >
             {t('app.navAction')}
           </Link>

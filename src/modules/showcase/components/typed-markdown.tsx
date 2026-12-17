@@ -40,7 +40,7 @@ export const TypedMarkdown = ({ html, text }: TypedMarkdownProps) => {
         <button
           type="button"
           onClick={replay}
-          className="mt-6 inline-flex w-fit items-center gap-2 rounded-button border border-border-strong px-3 py-1.5 text-note text-text-muted transition-colors hover:text-text"
+          className="mt-6 inline-flex w-fit press items-center gap-2 rounded-button border border-border-strong px-3 py-1.5 text-note text-text-muted hover:text-text"
         >
           <Icon
             name="replay"

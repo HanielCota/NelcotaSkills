@@ -12,6 +12,8 @@ type ViewerImage = {
 type ImageViewerProps = {
   title: string
   side: ViewerSide
+  /** Stays mounted once opened, so closing can play its way out. */
+  isOpen: boolean
   before: ViewerImage
   after: ViewerImage
   onSide: (side: ViewerSide) => void
@@ -31,7 +33,7 @@ const SideSwitch = ({ side, onSide }: Pick<ImageViewerProps, 'side' | 'onSide'>)
           type="button"
           aria-pressed={option === side}
           onClick={() => onSide(option)}
-          className="h-8 rounded-pill px-3.5 text-note text-text-muted transition-colors hover:text-text aria-pressed:bg-tint aria-pressed:text-text data-[after=true]:aria-pressed:text-mint"
+          className="h-8 press rounded-pill px-3.5 text-note text-text-muted hover:text-text aria-pressed:bg-tint aria-pressed:text-text data-[after=true]:aria-pressed:text-mint"
           data-after={option === 'after'}
         >
           {t(option === 'after' ? 'showcase.with' : 'showcase.without')}
@@ -47,7 +49,7 @@ const CloseButton = ({ onClose }: Pick<ImageViewerProps, 'onClose'>) => {
       type="button"
       onClick={onClose}
       aria-label={t('showcase.close')}
-      className="grid size-10 place-items-center rounded-full border border-border bg-card text-text transition-colors hover:border-border-strong"
+      className="grid size-10 press place-items-center rounded-full border border-border bg-card text-text hover:border-border-strong"
     >
       <Icon
         name="close"
@@ -64,6 +66,7 @@ const CloseButton = ({ onClose }: Pick<ImageViewerProps, 'onClose'>) => {
 export const ImageViewer = ({
   title,
   side,
+  isOpen,
   before,
   after,
   onSide,
@@ -71,14 +74,14 @@ export const ImageViewer = ({
 }: ImageViewerProps) => {
   const image = side === 'after' ? after : before
 
-  const ref = useModal(onSide)
+  const ref = useModal(isOpen, onSide)
 
   return (
     <dialog
       ref={ref}
       aria-label={title}
       onClose={onClose}
-      className="m-auto max-h-none max-w-none bg-transparent p-0 text-text backdrop:bg-bg/85 backdrop:backdrop-blur-sm"
+      className="m-auto max-h-none max-w-none dialog-pop bg-transparent p-0 text-text backdrop:bg-bg/85 backdrop:backdrop-blur-sm"
     >
       <div className="flex w-[min(94vw,80rem)] flex-col gap-3 p-1">
         <div className="flex flex-wrap items-center justify-between gap-3">

@@ -87,11 +87,15 @@
   --container-prose: 42rem;
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Snappier, for presses and things that open on a click. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --animate-rise: rise 700ms var(--ease-out-soft) both;
   --animate-caret: caret 1s steps(1) infinite;
   /* One before and after example stays on screen this long before the next one comes in. */
   --animate-progress: progress 7s linear both;
   --animate-swap: swap 450ms var(--ease-out-soft) both;
+  /* A confirmation icon arriving, such as the check after a copy. */
+  --animate-pop: pop 160ms var(--ease-out) both;
 
   @keyframes rise {
     from {
@@ -111,6 +115,14 @@
       opacity: 0;
       filter: blur(6px);
       translate: 0 0.5rem;
+    }
+  }
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.8;
+      filter: blur(2px);
     }
   }
 

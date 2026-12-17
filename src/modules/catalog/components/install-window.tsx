@@ -34,7 +34,7 @@ const AgentTabs = ({ selected, onSelect, tabs }: AgentTabsProps) => {
           tabIndex={index === selected ? 0 : -1}
           onClick={() => onSelect(index)}
           onKeyDown={tabs.onKeyDown}
-          className="group inline-flex h-8 shrink-0 items-center gap-2 rounded-field px-3 text-note whitespace-nowrap text-text-muted transition-colors hover:text-text aria-selected:bg-tint aria-selected:text-text"
+          className="group inline-flex h-8 shrink-0 press items-center gap-2 rounded-field px-3 text-note whitespace-nowrap text-text-muted hover:text-text aria-selected:bg-tint aria-selected:text-text"
         >
           <img
             src={item.logo}
@@ -113,7 +113,7 @@ export const InstallWindow = ({ step, onStepChange }: InstallWindowProps) => {
         <button
           type="button"
           onClick={() => onStepChange(isLast ? 0 : step + 1)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-button px-2.5 text-note text-text transition-colors hover:bg-tint"
+          className="inline-flex h-8 press items-center gap-1.5 rounded-button px-2.5 text-note text-text hover:bg-tint"
         >
           {t(isLast ? 'howTo.restart' : 'howTo.next')}
 

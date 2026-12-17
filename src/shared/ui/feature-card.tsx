@@ -22,7 +22,7 @@ export const FeatureCard = ({
 
   return (
     <article
-      className={`group relative flex h-full flex-col rounded-window border border-border bg-surface p-2 transition-colors hover:border-border-strong ${layout} ${className}`}
+      className={`group relative flex h-full flex-col rounded-window border border-border bg-surface p-2 transition-[border-color,scale] duration-160 ease-out hover:border-border-strong has-[a:active]:scale-99 ${layout} ${className}`}
     >
       <div
         aria-hidden="true"
