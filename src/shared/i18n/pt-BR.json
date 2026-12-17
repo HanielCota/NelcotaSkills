@@ -109,22 +109,18 @@
     "title": "Antes e depois"
   },
   "preview": {
-    "label": "Exemplo de pasta de skill",
-    "path": "~/.claude/skills/minha-skill",
-    "folder": "minha-skill",
-    "skillFile": "SKILL.md",
-    "templateFile": "template.md",
-    "scriptsFolder": "scripts",
-    "showcaseFolder": "showcase",
-    "showcaseNote": "fora do .zip",
+    "label": "Exemplo de SKILL.md",
     "fence": "---",
-    "nameLine": "name: minha-skill",
-    "descriptionLine": "description: Escreve e-mails de cobrança curtos e educados.",
     "heading": "# Minha skill",
     "line1": "Use um tom direto e cordial.",
     "line2": "Comece pelo valor e pela data de vencimento.",
     "line3": "Termine com uma pergunta simples.",
     "nameField": "name: {value}",
-    "descriptionField": "description: {value}"
+    "descriptionField": "description: {value}",
+    "nameKey": "name:",
+    "descriptionKey": "description:",
+    "description": "Escreve e-mails de cobrança curtos e educados.",
+    "path": "minha-skill/SKILL.md",
+    "skillName": "minha-skill"
   }
 }
