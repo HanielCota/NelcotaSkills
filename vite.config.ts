@@ -1,4 +1,5 @@
 import tailwindcss from '@tailwindcss/vite'
+import { devtools } from '@tanstack/devtools-vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
@@ -11,6 +12,8 @@ const isPage = (path: string) => !path.includes('#') && !/\.[a-z0-9]+$/i.test(pa
 export default defineConfig({
   server: { port: 3000 },
   plugins: [
+    // First, as its docs ask. It serves the devtools in dev and strips them from the build.
+    devtools(),
     tailwindcss(),
     tanstackStart({
       prerender: {

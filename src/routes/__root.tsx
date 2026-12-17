@@ -1,4 +1,6 @@
+import { TanStackDevtools } from '@tanstack/react-devtools'
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
+import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import type { ReactNode } from 'react'
 
 import { getCatalog, SkillsMenu } from '#modules/catalog'
@@ -8,6 +10,9 @@ import { SiteFooter, SiteHeader } from '#shared/ui'
 
 // Start finds this stylesheet in its build manifest, and HeadContent links it.
 import '../styles/global.css'
+
+// Dev only: the devtools Vite plugin removes them, and this list, from the build.
+const DEVTOOLS_PLUGINS = [{ name: 'TanStack Router', render: <TanStackRouterDevtoolsPanel /> }]
 
 type DocumentProps = {
   children: ReactNode
@@ -22,6 +27,8 @@ const Document = ({ children }: DocumentProps) => {
 
       <body>
         {children}
+
+        <TanStackDevtools plugins={DEVTOOLS_PLUGINS} />
 
         <Scripts />
       </body>

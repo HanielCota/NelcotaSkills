@@ -29,11 +29,18 @@ const browserRestrictions = [
   { group: ['**/server/**', '**/*.server', '**/*.server.*'], importNamePattern: '.*' },
 ]
 
+// The core is plain TypeScript: no React, router or Start. TanStack Markdown and Highlight are
+// framework-free, so it may render with them.
 const coreRestrictions = [
   'react',
   'react-dom',
   'react/**',
-  '@tanstack/*',
+  '@tanstack/react-*',
+  '@tanstack/react-*/**',
+  '@tanstack/router-*',
+  '@tanstack/router-*/**',
+  '@tanstack/start-*',
+  '@tanstack/start-*/**',
   '#modules/*',
   '#shared/*',
 ]

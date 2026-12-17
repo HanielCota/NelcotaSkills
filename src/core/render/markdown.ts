@@ -1,13 +1,24 @@
-import { bunParsers } from '../runtime/bun-parsers'
+import { autolinksExtension } from '@tanstack/markdown/extensions/autolinks'
+import { renderHtml } from '@tanstack/markdown/html'
+
+import { highlightCode } from './highlight'
 
 /**
- * GitHub-flavored, like the skills are written: tables, strikethrough and task lists are on by
- * default, and bare addresses become links. Skills come from this repository, so their Markdown
- * is trusted and raw HTML in it is kept.
+ * Like the skills are written: tables, strikethrough, footnotes and task lists, and bare
+ * addresses become links. The frontmatter is read before this, so a leading `---` is a rule.
+ * Headings get no ids: the page has its own (#skills, #instalar), and the before and after
+ * examples repeat the same headings.
+ * Skills come from this repository, so their Markdown is trusted and raw HTML in it is kept.
  */
-const OPTIONS = { autolinks: true }
+const OPTIONS = {
+  frontmatter: false,
+  headingIds: false,
+  allowHtml: true,
+  extensions: [autolinksExtension()],
+  highlighter: highlightCode,
+}
 
-/** Renders Markdown to HTML with Bun's own parser. Runs at build time only, never in the browser. */
+/** Renders Markdown to HTML with TanStack Markdown. Runs at build time only, never in the browser. */
 export const renderMarkdown = (text: string): string => {
-  return bunParsers().markdown.html(text, OPTIONS)
+  return renderHtml(text, OPTIONS)
 }

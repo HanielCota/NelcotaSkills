@@ -116,7 +116,7 @@ bun.lock
 ### Responsabilidades
 
 - `skills/` é só conteúdo. Adicionar uma skill nunca deve exigir mudar código.
-- `src/core` **não conhece React, TanStack nem UI**. É TypeScript puro, testável isolado, usado pelo site e por `tools/skills/`.
+- `src/core` **não conhece React, TanStack Router/Start nem UI**. É TypeScript puro, testável isolado, usado pelo site e por `tools/skills/`.
 - `src/modules` é organizado **por funcionalidade**, não por tipo de arquivo.
 - `src/routes` não tem lógica. A rota declara o `loader`, chama o módulo e renderiza componentes do módulo.
 
@@ -136,12 +136,12 @@ routes → modules → core
          shared
 ```
 
-- `core` não importa nada de `modules`, `shared`, `routes`, `react` nem `@tanstack/*`.
+- `core` não importa nada de `modules`, `shared`, `routes`, `react` nem do React, Router ou Start do TanStack (`@tanstack/react-*`, `router-*`, `start-*`). O TanStack Markdown e o Highlight não têm framework e podem ser usados.
 - `shared` não importa de `modules`.
 - Um módulo só importa outro pelo `index.ts`.
 - Código `.server.ts` nunca é importado por componente diretamente, só via server function.
 - Código do navegador não importa `node:*`, `bun`, `fflate` nem valores de `#core` (só tipos).
-- Markdown e frontmatter usam os parsers do próprio Bun (`Bun.markdown` e `Bun.YAML`), lidos do runtime em `src/core/runtime/bun-parsers.ts`: importar de `'bun'` dentro de `src/` traz tipos que brigam com os do Vite.
+- Markdown vira HTML no build com o **TanStack Markdown** (`src/core/render/markdown.ts`), e os blocos de código ganham cor com o **TanStack Highlight** (`src/core/render/highlight.ts`): classes `th-*`, coloridas com os tokens em `global.css`. O frontmatter usa o `Bun.YAML`, lido do runtime em `src/core/runtime/bun-parsers.ts`: importar de `'bun'` dentro de `src/` traz tipos que brigam com os do Vite.
 
 Essas regras são garantidas no `oxlint.config.ts` com `no-restricted-imports` (só o `.operations.ts` importa um módulo de `server/`) e, no build, pela proteção de imports do Start (`importProtection` no `vite.config.ts`), que falha se um `*.server.*` ou `server/` chegar ao navegador. O `bun run check:structure` confere onde cada arquivo pode ficar.
 
@@ -398,6 +398,7 @@ Larguras: `page` (72rem) é a coluna do site; `wide` (90rem) é a da página da 
 ## Skills e showcase
 
 - Todo `SKILL.md` precisa de frontmatter com `name` e `description`. O build **falha com mensagem clara** se faltar.
+- O `validate:skills` roda também o `intent maintainer validate` do **TanStack Intent**: `SKILL.md` com até 500 linhas, links relativos que existem e arquivos de `references/` linkados direto do `SKILL.md`.
 - O `name` da skill define a URL: `/skills/<name>`.
 - O `.zip` de download contém a pasta da skill **sem** `showcase/`, com o `SKILL.md` no topo. Gerado por `tools/skills/build-bundles.ts` antes do build, junto com as imagens do showcase em `public/showcase/`.
 - O `name` precisa ser igual ao nome da pasta, com letras minúsculas, números e hífens.
@@ -439,7 +440,7 @@ bun run test:rules         # confere que cada regra do lint dispara
 bun run check:structure    # localização dos arquivos + Knip
 bun run check:tailwind     # classes canônicas do Tailwind
 bun run check:react        # React Doctor
-bun run validate:skills    # valida a pasta skills/
+bun run validate:skills    # valida a pasta skills/ (nosso validador + TanStack Intent)
 
 bun run check              # tudo acima, na ordem do CI
 ```

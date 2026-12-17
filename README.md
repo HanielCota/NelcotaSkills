@@ -93,7 +93,7 @@ SKILLS_DIR=src/core/__fixtures__/valid bun run dev
 | Classes canônicas do Tailwind                  | `check:tailwind`           |
 | Tipos nos três perfis                          | tsrs + tsc                 |
 | Testes e testes das regras do lint             | Bun Test + Testing Library |
-| Conteúdo das skills                            | `validate:skills`          |
+| Conteúdo das skills                            | `validate:skills` + Intent |
 
 </details>
 
@@ -170,7 +170,7 @@ flowchart LR
     F --> G["nginx"]
 ```
 
-- **`src/core`** é TypeScript puro: não conhece React nem TanStack, e é usado tanto pelo site quanto pelos scripts de build.
+- **`src/core`** é TypeScript puro: não conhece React nem o roteador, e é usado tanto pelo site quanto pelos scripts de build.
 - **`src/modules`** é organizado por funcionalidade: `catalog`, `skill`, `showcase` e `download`.
 - **`src/routes`** só declara o `loader` e renderiza. Os dados são resolvidos no build, e o markdown é renderizado no build, nunca no navegador.
 

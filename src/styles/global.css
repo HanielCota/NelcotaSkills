@@ -378,6 +378,30 @@
       }
     }
 
+    /*
+     * Code colored at build time by TanStack Highlight: each token is a th-* class. Names and
+     * plain text keep the code's own color; the accents come from the design tokens.
+     */
+    & :is(.th-comment, .th-deleted) {
+      color: var(--color-text-muted);
+    }
+
+    & :is(.th-keyword, .th-tag, .th-command, .th-meta, .th-operator) {
+      color: var(--color-pink);
+    }
+
+    & :is(.th-selector, .th-function, .th-heading, .th-link, .th-type) {
+      color: var(--color-mint);
+    }
+
+    & :is(.th-string, .th-inserted, .th-code-inline) {
+      color: var(--color-success);
+    }
+
+    & :is(.th-number, .th-literal, .th-variable, .th-attr) {
+      color: var(--color-warning);
+    }
+
     & blockquote {
       border-left: 2px solid var(--color-border-strong);
       padding-left: 1em;

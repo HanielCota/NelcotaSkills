@@ -22,12 +22,14 @@
     "check:tailwind": "bun tools/tailwind/check-tailwind.ts",
     "check:react": "react-doctor --yes --no-color",
     "check": "bun run check:structure && bun run fmt:check && bun run lint && bun run check:react && bun run check:tailwind && bun run typecheck && bun run test && bun run test:rules && bun run validate:skills",
-    "validate:skills": "bun tools/skills/validate-skills.ts"
+    "validate:skills": "bun tools/skills/validate-skills.ts && intent maintainer validate skills --check"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",
     "@solar-icons/react": "^2.8.0",
+    "@tanstack/highlight": "1.2.12",
+    "@tanstack/markdown": "1.2.2",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
     "@tanstack/start-static-server-functions": "1.167.45",
@@ -41,6 +43,10 @@
     "@oxlint/plugins": "1.98.0",
     "@tailwindcss/language-server": "0.16.0",
     "@tailwindcss/vite": "4.3.5",
+    "@tanstack/devtools-vite": "0.8.8",
+    "@tanstack/intent": "0.5.7",
+    "@tanstack/react-devtools": "0.10.17",
+    "@tanstack/react-router-devtools": "1.167.5",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.15",
