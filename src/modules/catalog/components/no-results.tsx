@@ -15,7 +15,7 @@ export const NoResults = ({ query, onClear }: NoResultsProps) => {
       <button
         type="button"
         onClick={onClear}
-        className="mt-8 inline-flex h-button items-center rounded-pill border border-border-strong px-6 text-button text-text transition-colors hover:bg-surface"
+        className="mt-8 inline-flex h-button items-center rounded-button border border-border-strong px-3.5 text-button text-text transition-colors hover:bg-surface"
       >
         {t('catalog.clearSearch')}
       </button>

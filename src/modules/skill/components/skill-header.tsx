@@ -26,7 +26,7 @@ export const SkillHeader = ({ skill }: SkillHeaderProps) => {
         <Link
           to="/"
           hash="skills"
-          className="inline-flex w-fit items-center gap-2 rounded-pill text-label text-text/80 transition-colors hover:text-text"
+          className="inline-flex w-fit items-center gap-2 rounded-button text-label text-text/80 transition-colors hover:text-text"
         >
           <Icon
             name="back"

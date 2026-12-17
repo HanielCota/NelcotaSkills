@@ -24,7 +24,7 @@ export const ExamplePicker = ({ showcases, value, onChange }: ExamplePickerProps
           type="button"
           aria-pressed={showcase.slug === value}
           onClick={() => onChange(showcase.slug)}
-          className="rounded-pill border border-border-strong px-4 py-2 text-label text-text-muted transition-colors hover:text-text aria-pressed:border-mint/50 aria-pressed:bg-mint/10 aria-pressed:text-mint"
+          className="rounded-button border border-border-strong px-3 py-1.5 text-label text-text-muted transition-colors hover:text-text aria-pressed:border-mint/50 aria-pressed:bg-mint/10 aria-pressed:text-mint"
         >
           {showcase.title}
         </button>

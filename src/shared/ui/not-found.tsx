@@ -23,7 +23,7 @@ export const NotFound = () => {
 
       <Link
         to="/"
-        className="mt-10 inline-flex h-button items-center rounded-pill bg-primary px-6 text-button text-on-primary"
+        className="mt-10 inline-flex h-button items-center rounded-button button-primary px-3.5 text-button"
       >
         {t('errors.backHome')}
       </Link>

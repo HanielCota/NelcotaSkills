@@ -46,7 +46,7 @@
   --text-label: 0.875rem;
   --text-label--line-height: 1.4;
   --text-label--font-weight: 400;
-  --text-button: 1rem;
+  --text-button: 0.84375rem;
   --text-button--line-height: 1.2;
   --text-button--font-weight: 500;
   --text-note: 0.8125rem;
@@ -57,10 +57,11 @@
   --radius-field: 0.75rem;
   --radius-card: 1rem;
   --radius-window: 1.25rem;
+  --radius-button: 0.4375rem;
   --radius-nav: 0.875rem;
   --radius-pill: 999px;
 
-  --spacing-button: 3.125rem;
+  --spacing-button: 2.5rem;
   --container-page: 72rem;
   --container-prose: 42rem;
 

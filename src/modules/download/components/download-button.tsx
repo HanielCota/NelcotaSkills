@@ -13,7 +13,7 @@ export const DownloadButton = ({ name }: DownloadButtonProps) => {
     <a
       href={downloadHref(name)}
       download={`${name}.zip`}
-      className="inline-flex h-button items-center justify-center gap-2 rounded-pill bg-primary px-6 text-button text-on-primary transition-opacity hover:opacity-90"
+      className="inline-flex h-button items-center justify-center gap-2 rounded-button button-primary px-3.5 text-button transition-opacity hover:opacity-90"
     >
       <Icon
         name="download"

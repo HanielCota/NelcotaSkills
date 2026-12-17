@@ -14,7 +14,7 @@ export const DownloadArt = () => {
         {t('howTo.zipName')}
       </span>
 
-      <span className="inline-flex w-fit items-center gap-2 rounded-pill bg-primary px-4 py-2 text-label font-medium text-on-primary">
+      <span className="inline-flex h-button w-fit items-center gap-2 rounded-button button-primary px-3.5 text-button">
         <Icon
           name="download"
           className="size-4"

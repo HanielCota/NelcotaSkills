@@ -345,7 +345,7 @@ Geist para a interface e Geist Mono para códigos, hex, nomes de arquivo e trech
 | `subtitle` | 24px | 400 | subtítulos |
 | `body` | 15–16px | 300 | texto corrido, line-height 1.5 |
 | `label` | 14px | 400 | rótulos, metadados, selos |
-| `button` | 16px | 500 | botões |
+| `button` | 13,5px | 500 | botões: 40px de altura, canto de 7px (`rounded-button`), principal com `button-primary` |
 | `note` | 13px | 300 | notas; nada no site fica abaixo de 13px |
 
 ### Cores

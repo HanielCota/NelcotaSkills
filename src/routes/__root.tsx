@@ -31,7 +31,7 @@ const Layout = () => {
     <>
       <a
         href="#content"
-        className="sr-only rounded-pill bg-primary px-4 py-2 text-button text-on-primary focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50"
+        className="sr-only rounded-button button-primary px-3.5 py-2.5 text-button focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50"
       >
         {t('app.skipToContent')}
       </a>

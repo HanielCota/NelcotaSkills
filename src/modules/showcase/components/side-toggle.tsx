@@ -15,7 +15,7 @@ const OPTIONS = [
 /** Picks the visible result on small screens. Desktop shows both side by side. */
 export const SideToggle = ({ value, onChange }: SideToggleProps) => {
   return (
-    <fieldset className="inline-flex w-fit rounded-pill border border-border-strong bg-surface p-1 lg:hidden">
+    <fieldset className="inline-flex w-fit rounded-field border border-border-strong bg-surface p-1 lg:hidden">
       <legend className="sr-only">{t('showcase.sideChoice')}</legend>
 
       {OPTIONS.map((option) => {
@@ -29,7 +29,7 @@ export const SideToggle = ({ value, onChange }: SideToggleProps) => {
             type="button"
             aria-pressed={isActive}
             onClick={() => onChange(option.side)}
-            className={`rounded-pill px-4 py-1.5 text-label transition-colors ${isActive ? activeTone : 'text-text-muted hover:text-text'}`}
+            className={`rounded-button px-3 py-1.5 text-label transition-colors ${isActive ? activeTone : 'text-text-muted hover:text-text'}`}
           >
             {t(option.label)}
           </button>

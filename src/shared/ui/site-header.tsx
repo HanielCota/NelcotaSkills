@@ -25,7 +25,7 @@ export const SiteHeader = () => {
           <Link
             to="/"
             hash="como-usar"
-            className="hidden rounded-field px-3 py-2 text-label text-text-muted transition-colors hover:text-text sm:block"
+            className="hidden rounded-button px-3 py-2 text-label text-text-muted transition-colors hover:text-text sm:block"
           >
             {t('app.howToLink')}
           </Link>
@@ -33,7 +33,7 @@ export const SiteHeader = () => {
           <Link
             to="/"
             hash="skills"
-            className="rounded-pill bg-primary px-4 py-2 text-label font-medium text-on-primary transition-opacity hover:opacity-90"
+            className="inline-flex h-9 items-center rounded-button button-primary px-3.5 text-button transition-opacity hover:opacity-90"
           >
             {t('app.catalogLink')}
           </Link>
