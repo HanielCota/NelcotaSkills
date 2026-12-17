@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as R404RouteImport } from './routes/404'
+import { Route as R500RouteImport } from './routes/500'
 import { Route as SkillsNameRouteImport } from './routes/skills.$name'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const R404Route = R404RouteImport.update({
   path: '/404',
   getParentRoute: () => rootRouteImport,
 } as any)
+const R500Route = R500RouteImport.update({
+  id: '/500',
+  path: '/500',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SkillsNameRoute = SkillsNameRouteImport.update({
   id: '/skills/$name',
   path: '/skills/$name',
@@ -32,30 +38,34 @@ const SkillsNameRoute = SkillsNameRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/404': typeof R404Route
+  '/500': typeof R500Route
   '/skills/$name': typeof SkillsNameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/404': typeof R404Route
+  '/500': typeof R500Route
   '/skills/$name': typeof SkillsNameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/404': typeof R404Route
+  '/500': typeof R500Route
   '/skills/$name': typeof SkillsNameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/404' | '/skills/$name'
+  fullPaths: '/' | '/404' | '/500' | '/skills/$name'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/404' | '/skills/$name'
-  id: '__root__' | '/' | '/404' | '/skills/$name'
+  to: '/' | '/404' | '/500' | '/skills/$name'
+  id: '__root__' | '/' | '/404' | '/500' | '/skills/$name'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   R404Route: typeof R404Route
+  R500Route: typeof R500Route
   SkillsNameRoute: typeof SkillsNameRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof R404RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/500': {
+      id: '/500'
+      path: '/500'
+      fullPath: '/500'
+      preLoaderRoute: typeof R500RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/skills/$name': {
       id: '/skills/$name'
       path: '/skills/$name'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   R404Route: R404Route,
+  R500Route: R500Route,
   SkillsNameRoute: SkillsNameRoute,
 }
 export const routeTree = rootRouteImport

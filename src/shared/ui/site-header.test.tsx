@@ -125,3 +125,110 @@ test('on a phone, Menu opens a panel with every section, and picking one closes 
     'hide',
   )
 })
+
+const MENU_LINK = 'email-writer'
+
+const OUTSIDE = 'outside'
+
+const renderWithMenu = async () => {
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => (
+        <>
+          <SiteHeader menu={<a href="/skills/email-writer">{MENU_LINK}</a>} />
+
+          <button type="button">{OUTSIDE}</button>
+        </>
+      ),
+    }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  render(<RouterProvider router={router} />)
+
+  const trigger = await screen.findByRole('button', { name: 'Skills' })
+  const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '')
+
+  if (panel === null) throw new Error('missing panel')
+
+  return { trigger, panel }
+}
+
+const expectOpen = (trigger: HTMLElement, panel: HTMLElement, isOpen: boolean) => {
+  expect(trigger.getAttribute('aria-expanded')).toBe(String(isOpen))
+  expect(panel.hasAttribute('inert')).toBe(!isOpen)
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+test('with a menu, Skills opens it when the mouse rests on it and closes it once the mouse leaves', async () => {
+  const { trigger, panel } = await renderWithMenu()
+
+  expectOpen(trigger, panel, false)
+
+  fireEvent.pointerEnter(trigger, { pointerType: 'mouse' })
+
+  expectOpen(trigger, panel, true)
+
+  fireEvent.pointerLeave(trigger, { pointerType: 'mouse' })
+
+  expectOpen(trigger, panel, true)
+
+  await act(() => wait(200))
+
+  expectOpen(trigger, panel, false)
+})
+
+test('a touch does not open the menu by hover, only the tap does', async () => {
+  const { trigger, panel } = await renderWithMenu()
+
+  fireEvent.pointerEnter(trigger, { pointerType: 'touch' })
+
+  expectOpen(trigger, panel, false)
+
+  fireEvent.click(trigger)
+
+  expectOpen(trigger, panel, true)
+
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'outside' }))
+
+  expectOpen(trigger, panel, false)
+})
+
+test('a click right after the hover keeps the menu open, a second click closes it', async () => {
+  const { trigger, panel } = await renderWithMenu()
+
+  fireEvent.pointerEnter(trigger, { pointerType: 'mouse' })
+  fireEvent.click(trigger)
+
+  expectOpen(trigger, panel, true)
+
+  fireEvent.click(trigger)
+
+  expectOpen(trigger, panel, false)
+})
+
+test('Escape closes the menu and gives the focus back to Skills', async () => {
+  const { trigger, panel } = await renderWithMenu()
+
+  fireEvent.click(trigger)
+  within(panel).getByRole('link', { name: 'email-writer' }).focus()
+  fireEvent.keyDown(panel, { key: 'Escape' })
+
+  expectOpen(trigger, panel, false)
+  expect(document.activeElement).toBe(trigger)
+})
+
+test('picking a link or moving the focus out of the menu closes it', async () => {
+  const { trigger, panel } = await renderWithMenu()
+
+  fireEvent.click(trigger)
+  fireEvent.click(within(panel).getByRole('link', { name: 'email-writer' }))
+
+  expectOpen(trigger, panel, false)
+
+  fireEvent.click(trigger)
+  fireEvent.blur(trigger, { relatedTarget: screen.getByRole('button', { name: 'outside' }) })
+
+  expectOpen(trigger, panel, false)
+})

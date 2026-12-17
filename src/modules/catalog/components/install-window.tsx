@@ -41,7 +41,7 @@ const AgentTabs = ({ selected, onSelect, tabs }: AgentTabsProps) => {
             alt=""
             width={16}
             height={16}
-            className="size-4 shrink-0 opacity-60 grayscale transition group-hover:opacity-100 group-hover:grayscale-0 group-aria-selected:opacity-100 group-aria-selected:grayscale-0"
+            className="size-4 shrink-0 opacity-60 grayscale transition-[opacity,filter] group-hover:opacity-100 group-hover:grayscale-0 group-aria-selected:opacity-100 group-aria-selected:grayscale-0"
           />
 
           {t(item.label)}
@@ -94,15 +94,10 @@ export const InstallWindow = ({ step, onStepChange }: InstallWindowProps) => {
         aria-labelledby={agentTabId(agent)}
         className="grow px-5 py-6 sm:px-8 sm:py-7"
       >
-        <div
-          key={step}
-          className="animate-rise [animation-duration:420ms]"
-        >
-          <Scene
-            step={step}
-            agent={agent}
-          />
-        </div>
+        <Scene
+          step={step}
+          agent={agent}
+        />
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-edge px-4 py-3">

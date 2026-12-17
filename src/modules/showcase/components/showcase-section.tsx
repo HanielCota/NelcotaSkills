@@ -105,7 +105,7 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
   return (
     <section
       aria-labelledby="showcase-title"
-      className="group/showcase mx-auto flex w-full max-w-[120rem] reveal flex-col gap-5"
+      className="group/showcase mx-auto flex w-full max-w-[120rem] flex-col gap-5"
     >
       <PickerRow
         showcases={showcases}

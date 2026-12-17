@@ -55,7 +55,7 @@ export const SkillDetails = ({ skill, hasShowcase }: SkillDetailsProps) => {
       aria-labelledby="details-title"
       className="flex flex-col gap-10"
     >
-      <div className="grid reveal gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-20">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-20">
         <Intro
           hasShowcase={hasShowcase}
           isReading={isReading}

@@ -16,12 +16,12 @@ export const SkillFaq = () => {
     >
       <h2
         id="faq-title"
-        className="reveal text-center text-heading text-text"
+        className="text-center text-heading text-text"
       >
         {t('skill.faqTitle')}
       </h2>
 
-      <div className="grid reveal-children gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {QUESTIONS.map(([question, answer]) => (
           <article
             key={question}

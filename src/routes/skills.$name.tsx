@@ -3,6 +3,7 @@ import { createFileRoute, notFound } from '@tanstack/react-router'
 import { getShowcases, ShowcaseSection } from '#modules/showcase'
 import { getSkill, SkillPage } from '#modules/skill'
 import { t } from '#shared/i18n'
+import { buildPageHead, skillPath } from '#shared/seo'
 
 const SkillRoute = () => {
   const { skill, showcases } = Route.useLoaderData()
@@ -26,11 +27,16 @@ export const Route = createFileRoute('/skills/$name')({
 
     return { skill, showcases }
   },
-  head: ({ loaderData }) => ({
-    meta: [
-      { title: t('skill.pageTitle', { name: loaderData?.skill.name ?? '' }) },
-      { name: 'description', content: loaderData?.skill.description ?? '' },
-    ],
-  }),
+  head: ({ loaderData }) => {
+    if (loaderData === undefined) return {}
+
+    const { skill } = loaderData
+
+    return buildPageHead({
+      path: skillPath(skill.name),
+      title: t('skill.pageTitle', { name: skill.name }),
+      description: skill.description,
+    })
+  },
   component: SkillRoute,
 })

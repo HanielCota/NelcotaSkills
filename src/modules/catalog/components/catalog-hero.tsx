@@ -36,7 +36,7 @@ const Badge = ({ count, hasShowcase }: CatalogHeroProps) => {
 
 const HeroActions = () => {
   return (
-    <div className="mt-9 flex animate-rise flex-wrap items-center justify-center gap-2 [animation-delay:240ms]">
+    <div className="mt-9 flex animate-rise flex-wrap items-center justify-center gap-2 [animation-delay:90ms]">
       <Link
         to="/"
         hash="skills"
@@ -79,12 +79,12 @@ export const CatalogHero = ({ count, hasShowcase }: CatalogHeroProps) => {
 
         <h1
           id="hero-title"
-          className="mx-auto mt-7 max-w-3xl animate-rise text-title text-balance text-text [animation-delay:80ms]"
+          className="mx-auto mt-7 max-w-3xl animate-rise text-title text-balance text-text [animation-delay:30ms]"
         >
           {t('catalog.title')}
         </h1>
 
-        <p className="mx-auto mt-6 max-w-xl animate-rise text-body text-text-soft [animation-delay:160ms]">
+        <p className="mx-auto mt-6 max-w-xl animate-rise text-body text-text-soft [animation-delay:60ms]">
           {t('catalog.subtitle')}
         </p>
 

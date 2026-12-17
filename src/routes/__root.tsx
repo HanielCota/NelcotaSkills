@@ -1,7 +1,9 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { getCatalog, SkillsMenu } from '#modules/catalog'
 import { t } from '#shared/i18n'
+import { buildSiteMeta } from '#shared/seo'
 import { SiteFooter, SiteHeader } from '#shared/ui'
 
 import stylesheet from '../styles/global.css?url'
@@ -27,6 +29,8 @@ const Document = ({ children }: DocumentProps) => {
 }
 
 const Layout = () => {
+  const skills = Route.useLoaderData()
+
   return (
     <>
       <a
@@ -36,7 +40,7 @@ const Layout = () => {
         {t('app.skipToContent')}
       </a>
 
-      <SiteHeader />
+      <SiteHeader menu={<SkillsMenu skills={skills} />} />
 
       <main
         id="content"
@@ -51,6 +55,7 @@ const Layout = () => {
 }
 
 export const Route = createRootRoute({
+  loader: () => getCatalog(),
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
@@ -59,6 +64,7 @@ export const Route = createRootRoute({
       { name: 'color-scheme', content: 'dark' },
       { title: t('app.title') },
       { name: 'description', content: t('app.description') },
+      ...buildSiteMeta(),
     ],
     links: [
       { rel: 'stylesheet', href: stylesheet },

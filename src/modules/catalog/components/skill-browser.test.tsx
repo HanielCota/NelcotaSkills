@@ -14,8 +14,22 @@ import type { SkillSummary } from '../catalog.types'
 import { SkillBrowser } from './skill-browser'
 
 const SKILLS: SkillSummary[] = [
-  { name: 'email-writer', description: 'Escreve cobranças.', fileCount: 3, showcaseCount: 1 },
-  { name: 'ui-designer', description: 'Refina telas.', fileCount: 1, showcaseCount: 0 },
+  {
+    name: 'email-writer',
+    description: 'Escreve cobranças.',
+    headline: null,
+    summary: null,
+    fileCount: 3,
+    showcaseCount: 1,
+  },
+  {
+    name: 'ui-designer',
+    description: 'Refina telas.',
+    headline: null,
+    summary: null,
+    fileCount: 1,
+    showcaseCount: 0,
+  },
 ]
 
 const renderBrowser = async (skills: SkillSummary[]) => {

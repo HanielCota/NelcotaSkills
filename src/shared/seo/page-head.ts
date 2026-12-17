@@ -1,0 +1,44 @@
+import { t } from '#shared/i18n'
+
+import { SHARE_IMAGE, toAbsoluteUrl } from './site'
+
+type PageHeadInput = {
+  path: string
+  title: string
+  description: string
+}
+
+/** Link preview tags every page shares. Pages add their own title, description and address. */
+export const buildSiteMeta = () => {
+  return [
+    { property: 'og:site_name', content: t('app.name') },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:locale', content: t('app.language').replace('-', '_') },
+    { property: 'og:image', content: toAbsoluteUrl(SHARE_IMAGE.path) },
+    { property: 'og:image:width', content: String(SHARE_IMAGE.width) },
+    { property: 'og:image:height', content: String(SHARE_IMAGE.height) },
+    { property: 'og:image:alt', content: t('app.shareImageAlt') },
+    { name: 'twitter:card', content: 'summary_large_image' },
+  ]
+}
+
+/** The title, description, preview and canonical address of one indexable page. */
+export const buildPageHead = ({ path, title, description }: PageHeadInput) => {
+  const url = toAbsoluteUrl(path)
+
+  return {
+    meta: [
+      { title },
+      { name: 'description', content: description },
+      { property: 'og:title', content: title },
+      { property: 'og:description', content: description },
+      { property: 'og:url', content: url },
+    ],
+    links: [{ rel: 'canonical', href: url }],
+  }
+}
+
+/** Error pages answer at any address, so search engines should not keep them. */
+export const NO_INDEX_HEAD = {
+  meta: [{ name: 'robots', content: 'noindex' }],
+}

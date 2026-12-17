@@ -4,6 +4,7 @@
     "name": "NelcotaSkills",
     "title": "NelcotaSkills · Skills para assistentes de IA",
     "description": "Skills prontas para baixar e usar no Claude, no Codex, no Gemini e em outros assistentes de IA, com exemplos reais de antes e depois.",
+    "shareImageAlt": "Jardim com uma estátua grega sob o céu, com o título Skills para o seu assistente de IA",
     "skipToContent": "Pular para o conteúdo",
     "primaryNavigation": "Principal",
     "catalogLink": "Skills",
@@ -23,6 +24,11 @@
     "notFoundCode": "404",
     "notFound": "Esta página não existe.",
     "notFoundHint": "O endereço pode ter mudado ou a skill pode ter saído do catálogo. As que estão publicadas continuam a um clique.",
+    "serverErrorTitle": "Algo deu errado · NelcotaSkills",
+    "serverErrorCode": "500",
+    "serverError": "Algo deu errado do nosso lado.",
+    "serverErrorHint": "A página não carregou como deveria. Tente de novo em alguns instantes; se o erro continuar, volte ao catálogo e abra a skill por lá.",
+    "retry": "Tentar de novo",
     "backHome": "Ver as skills",
     "howTo": "Como instalar"
   },
@@ -62,7 +68,9 @@
     "skillFile": "SKILL.md",
     "moreFilesOne": "+ 1 arquivo",
     "moreFilesOther": "+ {count} arquivos",
-    "viewSkill": "Ver skill"
+    "viewSkill": "Ver skill",
+    "menuAll": "Ver todas as skills",
+    "menuAgents": "Instale no seu assistente"
   },
   "howTo": {
     "hint": "O assistente lê a descrição de cada skill e só abre o resto quando o pedido combina com ela.",

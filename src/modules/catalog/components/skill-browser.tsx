@@ -27,10 +27,7 @@ const SkillGrid = ({ skills }: SkillBrowserProps) => {
   return (
     <ul className={isSingle ? 'grid' : 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
       {skills.map((skill) => (
-        <li
-          key={skill.name}
-          className="reveal"
-        >
+        <li key={skill.name}>
           <SkillCard
             skill={skill}
             isWide={isSingle}

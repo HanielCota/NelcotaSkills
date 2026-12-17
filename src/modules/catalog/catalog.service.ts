@@ -5,14 +5,29 @@ type SkillLike = {
   description: string
   files: readonly unknown[]
   showcases: readonly unknown[]
+  page: { headline: string; summary: string } | null
 }
 
 export const toSummary = (skill: SkillLike): SkillSummary => ({
   name: skill.name,
   description: skill.description,
+  headline: skill.page?.headline ?? null,
+  summary: skill.page?.summary ?? null,
   fileCount: skill.files.length,
   showcaseCount: skill.showcases.length,
 })
+
+/** The skill the navbar menu shows off: the one with the most before and after examples. */
+export const pickFeatured = (skills: readonly SkillSummary[]): SkillSummary | null => {
+  const [first, ...rest] = skills
+
+  if (first === undefined) return null
+
+  return rest.reduce(
+    (best, skill) => (skill.showcaseCount > best.showcaseCount ? skill : best),
+    first,
+  )
+}
 
 /** Lowercases and strips accents, so "cobranca" finds "Cobrança". */
 const normalize = (text: string) => {

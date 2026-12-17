@@ -16,7 +16,7 @@ export const SkillInvite = ({ name, totals, bandRef }: SkillInviteProps) => {
     <section
       ref={bandRef}
       aria-labelledby="invite-title"
-      className="relative isolate reveal overflow-hidden rounded-frame bg-[url(/hero/garden.webp)] bg-cover bg-center"
+      className="relative isolate overflow-hidden rounded-frame bg-[url(/hero/garden.webp)] bg-cover bg-center"
     >
       <div
         aria-hidden="true"

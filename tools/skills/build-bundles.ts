@@ -9,6 +9,7 @@ import {
   resolveSkillsRoot,
   type Skill,
 } from '#core'
+import { buildRobots, buildSitemap, skillPath } from '#shared/seo'
 
 import { reportIssues } from './report-issues'
 
@@ -31,6 +32,14 @@ const publish = async (skill: Skill) => {
   }
 }
 
+// The error pages stay out: they answer for addresses that failed.
+const writeCrawlerFiles = async (skills: readonly Skill[]) => {
+  const paths = ['/', ...skills.map((skill) => skillPath(skill.name))]
+
+  await writeFile(join(PUBLIC, 'sitemap.xml'), buildSitemap(paths))
+  await writeFile(join(PUBLIC, 'robots.txt'), buildRobots())
+}
+
 const result = await readSkills(resolveSkillsRoot(process.env))
 
 if (!result.ok) reportIssues(result.issues)
@@ -42,5 +51,9 @@ if (result.ok) {
 
   for (const skill of result.value) await publish(skill)
 
-  console.info(`public/downloads: ${result.value.length} archive(s) built`)
+  await writeCrawlerFiles(result.value)
+
+  console.info(
+    `public/downloads: ${result.value.length} archive(s) built, sitemap.xml and robots.txt written`,
+  )
 }

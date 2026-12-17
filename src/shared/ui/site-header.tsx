@@ -1,9 +1,10 @@
 import { Link, useLocation } from '@tanstack/react-router'
-import type { MouseEvent } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 
 import { t, type TranslationKey } from '#shared/i18n'
 
 import { Logo } from './logo'
+import { NavMenu } from './nav-menu'
 import { useActiveSection } from './use-active-section'
 import { usePageWidth } from './use-page-width'
 
@@ -36,23 +37,57 @@ const Brand = () => {
   )
 }
 
-/** One link per section. The current one is underlined at the foot of the bar. */
-const NavLinks = () => {
+type MenuSlotProps = {
+  /** What the Skills item drops under the bar. Without it, Skills is a plain link. */
+  menu?: ReactNode
+}
+
+type NavItemProps = MenuSlotProps & {
+  section: Section
+  active: string | null
+}
+
+const NavItem = ({ section, active, menu }: NavItemProps) => {
+  const isActive = active === section.id
+
+  if (section.id === 'skills' && menu !== undefined) {
+    return (
+      <NavMenu
+        label={t(section.label)}
+        isActive={isActive}
+      >
+        {menu}
+      </NavMenu>
+    )
+  }
+
+  return (
+    <li>
+      <a
+        href={`/#${section.id}`}
+        aria-current={isActive ? 'location' : undefined}
+        className="relative flex h-full items-center px-3 text-label text-text-muted transition-colors after:absolute after:inset-x-3 after:-bottom-px after:h-px after:bg-transparent after:transition-colors hover:text-text aria-[current=location]:text-text aria-[current=location]:after:bg-text"
+      >
+        {t(section.label)}
+      </a>
+    </li>
+  )
+}
+
+/** One item per section. The current one is underlined at the foot of the bar. */
+const NavLinks = ({ menu }: MenuSlotProps) => {
   const { pathname } = useLocation()
   const active = useActiveSection(SECTION_IDS, pathname)
 
   return (
     <ul className="flex h-full max-sm:hidden">
       {SECTIONS.map((section) => (
-        <li key={section.id}>
-          <a
-            href={`/#${section.id}`}
-            aria-current={active === section.id ? 'location' : undefined}
-            className="relative flex h-full items-center px-3 text-label text-text-muted transition-colors after:absolute after:inset-x-3 after:-bottom-px after:h-px after:bg-transparent after:transition-colors hover:text-text aria-[current=location]:text-text aria-[current=location]:after:bg-text"
-          >
-            {t(section.label)}
-          </a>
-        </li>
+        <NavItem
+          key={section.id}
+          section={section}
+          active={active}
+          menu={menu}
+        />
       ))}
     </ul>
   )
@@ -132,20 +167,20 @@ const PhoneMenu = () => {
  * A full-width bar lined up with the content column. Clear over the photo, filled once the
  * page scrolls. The current section is underlined.
  */
-export const SiteHeader = () => {
+export const SiteHeader = ({ menu }: MenuSlotProps) => {
   const width = usePageWidth()
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 nav-surface">
       <nav
         aria-label={t('app.primaryNavigation')}
-        className={`mx-auto flex h-14 items-stretch gap-3 px-6 ${width}`}
+        className={`relative mx-auto flex h-14 items-stretch gap-3 px-6 ${width}`}
       >
         <div className="flex items-center pr-3 max-sm:grow">
           <Brand />
         </div>
 
-        <NavLinks />
+        <NavLinks menu={menu} />
 
         <div className="ml-auto flex items-center max-sm:hidden">
           <Link
