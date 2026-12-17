@@ -1,0 +1,156 @@
+// Flags, config and an earlier report (--against) resolved into one plan. Flags win over the config, the config
+// over the earlier report; --against fills in only what the other two leave open, so a re-audit repeats the plan.
+
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import type { FailOn, Flags } from './args.ts'
+import type { Config } from './config.ts'
+import type { Step } from './page.ts'
+import { allOk, fail, ok, type Result } from './result.ts'
+import { expandScenarios } from './scenarios.ts'
+
+export type Viewport = { width: number; height: number }
+
+export type Plan = {
+  target: string | null
+  local: string | null
+  routes: string[]
+  viewports: Viewport[]
+  scenarios: string[]
+  seed: number
+  cdp: string | null
+  tab: string | null
+  browser: string | null
+  out: string
+  shots: boolean
+  shotRuns: string[]
+  failOn: FailOn
+  format: 'json' | 'text'
+  ignore: string[]
+  steps: Step[]
+  overlays: string[]
+  clicks: string[]
+  allowWrites: boolean
+  against: string | null
+}
+
+// What a report keeps of its plan, so --against can run the same audit again.
+export type PlanRecord = { target: string | null; routes: string[]; viewports: string[]; scenarios: string[]; seed: number; ignore: string[] }
+
+export type Previous = { plan: PlanRecord; shotRuns: string[] }
+
+export const DEFAULT_VIEWPORTS = ['1280', '768', '375', '320']
+const DEFAULT_SEED = 1
+
+const HEIGHTS: [number, number][] = [
+  [1024, 800],
+  [600, 1024],
+  [0, 740],
+]
+
+export const heightFor = (width: number) => HEIGHTS.find(([min]) => width >= min)?.[1] ?? 740
+
+export const parseViewport = (value: string): Result<Viewport> => {
+  const match = /^(\d+)(?:\s*[x×]\s*(\d+))?$/.exec(value.trim())
+  const width = Number(match?.[1])
+
+  if (match === null || !Number.isInteger(width) || width < 200) return fail(`viewport "${value}" must be a width of 200 or more, or WxH`)
+
+
+  return ok({ width, height: match[2] === undefined ? heightFor(width) : Number(match[2]) })
+}
+
+export const viewportName = (viewport: Viewport) => (viewport.height === heightFor(viewport.width) ? String(viewport.width) : `${String(viewport.width)}x${String(viewport.height)}`)
+
+const isUrl = (value: string) => /^https?:\/\//i.test(value)
+
+// A URL stays a URL; a file:// URL or a path that exists is served locally.
+const resolveTarget = (value: string | null, base: string): Result<{ target: string | null; local: string | null }> => {
+  if (value === null) return ok({ target: null, local: null })
+
+  if (isUrl(value)) return ok({ target: value, local: null })
+
+
+  const path = value.startsWith('file:') ? fileURLToPath(value) : resolve(base, value)
+
+  return existsSync(path) ? ok({ target: null, local: path }) : fail(`"${value}" is neither a URL nor an existing file`)
+}
+
+const firstOf = <T>(...lists: readonly (readonly T[] | undefined)[]): T[] => [...(lists.find((list) => list !== undefined && list.length > 0) ?? [])]
+
+const targetValue = (positional: readonly string[], config: Config, previous: Previous | null) => {
+  if (positional[0] !== undefined) return { value: positional[0], base: process.cwd() }
+
+  if (config.url !== null) return { value: config.url, base: config.dir }
+
+
+  return { value: previous?.plan.target ?? null, base: process.cwd() }
+}
+
+type Sources = { flags: Flags; config: Config; previous: Previous | null }
+
+const ignoreOf = ({ flags, config, previous }: Sources) => {
+  const given = [...config.ignore, ...flags.ignore]
+
+  return given.length === 0 ? (previous?.plan.ignore ?? []) : given
+}
+
+const seedOf = ({ flags, config, previous }: Sources) => flags.seed ?? config.seed ?? previous?.plan.seed ?? DEFAULT_SEED
+
+// The settings that the flags, the config and an earlier report can each give.
+const layered = (sources: Sources) => {
+  const { flags, config, previous } = sources
+
+  return {
+    routes: firstOf(flags.routes, config.routes, previous?.plan.routes, ['']),
+    seed: seedOf(sources),
+    shotRuns: previous?.shotRuns ?? [],
+    failOn: flags.failOn ?? config.failOn ?? 'none',
+    ignore: ignoreOf(sources),
+    steps: config.steps,
+    overlays: config.overlays,
+    clicks: config.clicks,
+  }
+}
+
+const fromFlags = (flags: Flags) => ({
+  cdp: flags.cdp,
+  tab: flags.tab,
+  browser: flags.browser,
+  out: resolve(flags.out),
+  shots: flags.shots,
+  format: flags.format,
+  allowWrites: flags.allowWrites,
+  against: flags.against,
+})
+
+const hasTarget = (target: { target: string | null; local: string | null }, flags: Flags) => target.target !== null || target.local !== null || flags.cdp !== null
+
+export const resolvePlan = (positional: readonly string[], flags: Flags, config: Config, previous: Previous | null): Result<Plan> => {
+  const wanted = targetValue(positional, config, previous)
+  const target = resolveTarget(wanted.value, wanted.base)
+  const viewports = allOk(firstOf(flags.viewports, config.viewports, previous?.plan.viewports, DEFAULT_VIEWPORTS).map(parseViewport))
+  const scenarios = expandScenarios(firstOf(flags.scenarios, config.scenarios, previous?.plan.scenarios), config.clicks.length > 0)
+
+  if (!target.ok) return fail(target.error)
+
+  if (!viewports.ok) return fail(viewports.error)
+
+  if (!scenarios.ok) return fail(scenarios.error)
+
+  if (!hasTarget(target.value, flags)) return fail('give a URL or a file to audit, set "url" in .chaosrc.json, or use --cdp with --tab')
+
+
+  return ok({ ...target.value, ...layered({ flags, config, previous }), ...fromFlags(flags), viewports: viewports.value, scenarios: scenarios.value })
+}
+
+export const recordOf = (plan: Plan, target: string): PlanRecord => ({
+  target: plan.local ?? target,
+  routes: plan.routes,
+  viewports: plan.viewports.map(viewportName),
+  scenarios: plan.scenarios,
+  seed: plan.seed,
+  ignore: plan.ignore,
+})

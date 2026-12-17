@@ -1,0 +1,6 @@
+[
+  { "id": "p1", "customer": "Acme Inc.", "date": "Dec 12", "status": "Paid", "amount": 1240 },
+  { "id": "p2", "customer": "Globex", "date": "Dec 10", "status": "Paid", "amount": 860.5 },
+  { "id": "p3", "customer": "Initech", "date": "Dec 8", "status": "Pending", "amount": 2310 },
+  { "id": "p4", "customer": "Umbrella", "date": "Dec 3", "status": "Paid", "amount": 99 }
+]

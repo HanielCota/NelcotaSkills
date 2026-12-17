@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ledgerly · Billing</title>
+    <!--
+      A small billing dashboard with bugs planted on purpose, each marked BUG below. It looks fine with the demo
+      data at 1280px; nelcota-chaos finds the bugs by changing the data, the network and the viewport.
+      fixed.html is the same page with each bug fixed at its cause.
+    -->
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1c1c22; background: #f4f4f6; }
+      h1, h2, h3, p { margin: 0; }
+      button { font: inherit; cursor: pointer; }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+      .topbar { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: #fff; border-bottom: 1px solid #e4e4e9; }
+      .logo { font-weight: 700; font-size: 18px; }
+      /* BUG nowrap-toolbar: five tabs on one line that cannot wrap or scroll widen the page on a phone. */
+      .tabs { display: flex; gap: 20px; white-space: nowrap; margin-right: auto; }
+      .tabs a { color: #1c1c22; text-decoration: none; padding: 8px 4px; }
+      .tabs a[aria-current="page"] { font-weight: 600; border-bottom: 2px solid #5b5bd6; }
+      .actions { display: flex; gap: 2px; }
+      /* BUG small-targets: 18px icon buttons, 2px apart, are hard to hit on a touch screen. */
+      .icon-btn { position: relative; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 4px; background: #ececf1; }
+      .icon-btn svg { width: 14px; height: 14px; }
+      /* Control: a badge placed over its button on purpose is not a collision. */
+      .badge { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; border-radius: 8px; background: #e5484d; color: #fff; font-size: 11px; line-height: 16px; text-align: center; }
+
+      main { max-width: 1120px; margin: 0 auto; padding: 24px; display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .notice { grid-column: 1 / -1; display: grid; gap: 4px; padding: 20px 24px; border-radius: 12px; background: #eef0ff; color: #2f2f8f; }
+      .notice h2 { font-size: 18px; }
+      .notice:empty { display: none; }
+      .card { position: relative; background: #fff; border: 1px solid #e4e4e9; border-radius: 12px; padding: 20px; }
+      .wide { grid-column: span 2; }
+      .card h2 { font-size: 16px; margin-bottom: 12px; }
+      /* BUG low-contrast: #a3a3ad on white is 2.5:1, below the 4.5:1 that body text needs. */
+      .hint { color: #a3a3ad; font-size: 13px; }
+
+      .account { display: flex; align-items: center; gap: 12px; }
+      .avatar { width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; background: #dcdcf7; }
+      /* BUG flex-min-width: the text column keeps min-width: auto, so a long email pushes the card wider than the screen. */
+      .user-email { color: #55555f; }
+
+      /* BUG fixed-height: the plan description gets a fixed height and hides what does not fit. */
+      .plan-desc { height: 46px; overflow: hidden; margin: 8px 0 16px; }
+      .price { font-size: 28px; font-weight: 600; }
+
+      .pay { margin-top: 16px; height: 40px; padding: 0 18px; border: 0; border-radius: 8px; background: #5b5bd6; color: #fff; font-weight: 600; }
+
+      /* Control: a minmax(0, 1fr) track, so a long name ends in an ellipsis instead of widening the card. */
+      .team { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .member { display: flex; align-items: center; gap: 10px; }
+      .member img, .initials { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; }
+      .initials { display: grid; place-items: center; background: #ececf1; font-size: 12px; font-weight: 600; }
+      /* Control: min-width: 0 plus an ellipsis, with the full name in title. */
+      .member-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+      .activity { list-style: none; margin: 0; padding: 0; min-height: 120px; }
+      .activity li { display: flex; gap: 12px; padding: 8px 0; border-top: 1px solid #f0f0f3; }
+      /* BUG clip-without-ellipsis: the title is cut at the edge with no ellipsis and no way to read the rest. */
+      .activity-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+      .activity time { color: #55555f; font-size: 13px; }
+
+      /* Control: the table scrolls inside its own wrapper on a narrow screen. */
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; min-width: 560px; border-collapse: collapse; }
+      th, td { text-align: left; padding: 10px 8px; border-top: 1px solid #f0f0f3; }
+      th { font-size: 13px; color: #55555f; font-weight: 500; }
+      .amount { text-align: right; font-variant-numeric: tabular-nums; }
+      .spinner { padding: 24px; color: #55555f; }
+
+      /* BUG clipped-overlay: the card hides overflow for its corners, and that cuts the export menu that opens below it. */
+      .invoices { overflow: hidden; }
+      .menu-wrap { position: relative; display: inline-block; margin-top: 12px; }
+      .menu-btn { height: 36px; padding: 0 14px; border: 1px solid #d4d4dc; border-radius: 8px; background: #fff; }
+      .menu { position: absolute; top: 100%; left: 0; margin: 6px 0 0; padding: 6px; list-style: none; width: 200px; background: #fff; border: 1px solid #d4d4dc; border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 12%); }
+      .menu[hidden] { display: none; }
+      .menu button { display: block; width: 100%; padding: 8px 10px; border: 0; background: none; text-align: left; border-radius: 6px; }
+
+      @media (max-width: 960px) { main { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 640px) {
+        main { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+        .wide { grid-column: auto; }
+        .topbar { padding: 12px 16px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <span class="logo">Ledgerly</span>
+      <nav class="tabs" aria-label="Main">
+        <a href="#" aria-current="page">Overview</a>
+        <a href="#">Invoices</a>
+        <a href="#">Customers</a>
+        <a href="#">Reports</a>
+        <a href="#">Settings</a>
+      </nav>
+      <div class="actions">
+        <button class="icon-btn" type="button">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+          <span class="sr-only">Search</span>
+        </button>
+        <button class="icon-btn" type="button">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 12h10L11 9V6a3 3 0 0 0-6 0v3z" fill="currentColor" /></svg>
+          <span class="sr-only">Notifications</span>
+          <span class="badge" aria-hidden="true">3</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <!-- BUG layout-shift: the notice arrives after the data and pushes the whole page down. -->
+      <div class="notice" id="notice"></div>
+
+      <section class="card" aria-labelledby="account-title">
+        <h2 id="account-title">Account</h2>
+        <div class="account">
+          <!-- BUG broken-image: no fallback when the avatar fails to load. -->
+          <img class="avatar" id="avatar" src="img/avatar-marina.svg" alt="" />
+          <div>
+            <p class="user-name" id="user-name">Marina Costa</p>
+            <p class="user-email" id="user-email">marina@ledgerly.io</p>
+          </div>
+        </div>
+        <p class="hint">Signed in with single sign-on</p>
+      </section>
+
+      <section class="card" aria-labelledby="plan-title">
+        <h2 id="plan-title">Plan</h2>
+        <p class="price" id="plan-price">$49.00</p>
+        <p class="plan-desc" id="plan-desc">Up to 5 seats and 1,000 invoices a month.</p>
+        <p class="hint">Renews on the 1st of each month</p>
+        <!-- BUG double-submit: the button is not disabled while the payment is pending. -->
+        <button class="pay" id="pay-now" type="button">Pay now</button>
+      </section>
+
+      <section class="card" aria-labelledby="team-title">
+        <h2 id="team-title">Team</h2>
+        <ul class="team" id="team"></ul>
+      </section>
+
+      <section class="card wide invoices" aria-labelledby="payments-title">
+        <h2 id="payments-title">Payments</h2>
+        <!-- BUG silent-error + stuck-loading + blank-empty: no empty state, the error is swallowed and the spinner stays. -->
+        <p class="spinner" id="payments-loading" aria-busy="true">Loading payments…</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Customer</th><th>Date</th><th>Status</th><th class="amount">Amount</th></tr></thead>
+            <tbody id="payments"></tbody>
+          </table>
+        </div>
+        <div class="menu-wrap">
+          <button class="menu-btn" id="export-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu">Export</button>
+          <ul class="menu" id="export-menu" role="menu" hidden>
+            <li role="none"><button role="menuitem" type="button">Download CSV</button></li>
+            <li role="none"><button role="menuitem" type="button">Download PDF</button></li>
+            <li role="none"><button role="menuitem" type="button">Send to accounting</button></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="activity-title">
+        <h2 id="activity-title">Recent activity</h2>
+        <ul class="activity" id="activity"></ul>
+      </section>
+    </main>
+
+    <script type="module">
+      const $ = (id) => document.getElementById(id)
+      const api = (path) => fetch(path).then((response) => {
+        if (!response.ok) throw new Error(`${path} answered ${response.status}`)
+        return response.json()
+      })
+      const escape = (text) => String(text).replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`)
+      const initialsOf = (name) => String(name ?? '?').split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase()
+
+      const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+
+      // BUG raw-value: blank fields from the API are printed as they come, "null" included.
+      api('api/account.json').then((account) => {
+        $('user-name').textContent = account.name
+        $('user-email').textContent = account.email
+        $('plan-price').textContent = money.format(account.plan.price)
+        $('plan-desc').textContent = account.plan.description
+      }).catch(() => {})
+
+      api('api/team.json').then((team) => {
+        $('team').innerHTML = team.map((member) => `
+          <li class="member">
+            <img src="${escape(member.avatar)}" alt="" data-initials="${escape(initialsOf(member.name))}" />
+            <span class="member-name" title="${escape(member.name)}">${escape(member.name)}</span>
+          </li>`).join('')
+        // Control: an avatar that fails falls back to initials.
+        for (const image of $('team').querySelectorAll('img')) {
+          image.addEventListener('error', () => {
+            const initials = Object.assign(document.createElement('span'), { className: 'initials', textContent: image.dataset.initials })
+            image.replaceWith(initials)
+          }, { once: true })
+          if (image.complete && image.naturalWidth === 0) image.dispatchEvent(new Event('error'))
+        }
+      }).catch(() => {})
+
+      api('api/activity.json').then((items) => {
+        $('activity').innerHTML = items.map((item) => `<li><span class="activity-title">${escape(item.title)}</span><time>${escape(item.when)}</time></li>`).join('')
+      }).catch(() => {})
+
+      api('api/payments.json').then((payments) => {
+        $('payments').innerHTML = payments.map((payment) => `
+          <tr>
+            <td>${payment.customer}</td>
+            <td>${payment.date}</td>
+            <td>${payment.status}</td>
+            <td class="amount">${money.format(payment.amount)}</td>
+          </tr>`).join('')
+        $('payments-loading').remove()
+        return api('api/notice.json')
+      }).then((notice) => {
+        $('notice').innerHTML = `<h2>${escape(notice.title)}</h2><p>${escape(notice.message)}</p>`
+      }).catch(() => {})
+
+      $('pay-now').addEventListener('click', async () => {
+        $('pay-now').textContent = 'Processing…'
+        await fetch('api/pay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ amount: 49 }) }).catch(() => null)
+        $('pay-now').textContent = 'Pay now'
+      })
+
+      const exportBtn = $('export-btn')
+      const exportMenu = $('export-menu')
+      const setMenu = (open) => {
+        exportMenu.hidden = !open
+        exportBtn.setAttribute('aria-expanded', String(open))
+      }
+      exportBtn.addEventListener('click', () => setMenu(exportMenu.hidden))
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') setMenu(false)
+      })
+    </script>
+  </body>
+</html>

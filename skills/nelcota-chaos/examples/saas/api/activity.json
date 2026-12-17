@@ -1,0 +1,5 @@
+[
+  { "id": "a1", "title": "Invoice #1042 paid by Acme", "when": "2h ago" },
+  { "id": "a2", "title": "Tomás added a customer", "when": "5h ago" },
+  { "id": "a3", "title": "Monthly report is ready", "when": "1d ago" }
+]

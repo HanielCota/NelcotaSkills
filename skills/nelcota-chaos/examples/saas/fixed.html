@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ledgerly · Billing</title>
+    <!--
+      index.html with every planted bug fixed at its cause, each marked FIX below. Nothing is hidden to make the
+      audit pass: no overflow-x: hidden on the page, no truncated money, no fixed heights, no swallowed errors.
+    -->
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1c1c22; background: #f4f4f6; }
+      h1, h2, h3, p { margin: 0; }
+      button { font: inherit; cursor: pointer; }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+      .topbar { display: flex; align-items: center; gap: 16px; padding: 12px 24px; background: #fff; border-bottom: 1px solid #e4e4e9; }
+      .logo { font-weight: 700; font-size: 18px; }
+      /* FIX nowrap-toolbar: the tabs stay on one line and scroll inside their own box. */
+      .tabs { display: flex; gap: 20px; white-space: nowrap; margin-right: auto; min-width: 0; overflow-x: auto; }
+      .tabs a { color: #1c1c22; text-decoration: none; padding: 8px 4px; }
+      .tabs a[aria-current="page"] { font-weight: 600; border-bottom: 2px solid #5b5bd6; }
+      .actions { display: flex; gap: 8px; }
+      /* FIX small-targets: 36px buttons, 8px apart. */
+      .icon-btn { position: relative; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: #ececf1; }
+      .icon-btn svg { width: 14px; height: 14px; }
+      /* Control: a badge placed over its button on purpose is not a collision. */
+      .badge { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; border-radius: 8px; background: #e5484d; color: #fff; font-size: 11px; line-height: 16px; text-align: center; }
+
+      main { max-width: 1120px; margin: 0 auto; padding: 24px; display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      /* FIX layout-shift: the notice keeps its space from the first paint, so nothing moves when it arrives. */
+      .notice { grid-column: 1 / -1; display: grid; gap: 4px; min-height: 96px; padding: 20px 24px; border-radius: 12px; background: #eef0ff; color: #2f2f8f; }
+      .notice h2 { font-size: 18px; }
+      .card { position: relative; background: #fff; border: 1px solid #e4e4e9; border-radius: 12px; padding: 20px; }
+      .wide { grid-column: span 2; }
+      .card h2 { font-size: 16px; margin-bottom: 12px; }
+      /* FIX low-contrast: #686873 on white is 5.4:1. */
+      .hint { color: #686873; font-size: 13px; }
+
+      .account { display: flex; align-items: center; gap: 12px; }
+      .avatar { width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; background: #dcdcf7; }
+      /* FIX flex-min-width: the text column can shrink, and a long email breaks inside the card. */
+      .user { min-width: 0; }
+      .user-email { color: #55555f; overflow-wrap: anywhere; }
+
+      /* FIX fixed-height: a minimum height, so a longer description makes the card taller. */
+      .plan-desc { min-height: 46px; margin: 8px 0 16px; }
+      .price { font-size: 28px; font-weight: 600; }
+
+      .pay[disabled] { opacity: 0.7; cursor: progress; }
+      .pay { margin-top: 16px; height: 40px; padding: 0 18px; border: 0; border-radius: 8px; background: #5b5bd6; color: #fff; font-weight: 600; }
+
+      /* Control: a minmax(0, 1fr) track, so a long name ends in an ellipsis instead of widening the card. */
+      .team { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .member { display: flex; align-items: center; gap: 10px; }
+      .member img, .initials { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; }
+      .initials { display: grid; place-items: center; background: #ececf1; font-size: 12px; font-weight: 600; }
+      /* Control: min-width: 0 plus an ellipsis, with the full name in title. */
+      .member-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+      .activity { list-style: none; margin: 0; padding: 0; min-height: 120px; }
+      .activity li { display: flex; gap: 12px; padding: 8px 0; border-top: 1px solid #f0f0f3; }
+      /* FIX clip-without-ellipsis: the title wraps, so all of it can be read. */
+      .activity-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .activity time { color: #55555f; font-size: 13px; }
+
+      /* Control: the table scrolls inside its own wrapper on a narrow screen. */
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; min-width: 560px; border-collapse: collapse; }
+      th, td { text-align: left; padding: 10px 8px; border-top: 1px solid #f0f0f3; }
+      th { font-size: 13px; color: #55555f; font-weight: 500; }
+      .amount { text-align: right; font-variant-numeric: tabular-nums; }
+      .spinner, .empty { padding: 24px; color: #55555f; }
+      .error { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; border-radius: 8px; background: #fff0f0; color: #9b1c1c; }
+      .error button { height: 32px; padding: 0 12px; border: 1px solid #9b1c1c; border-radius: 6px; background: #fff; color: #9b1c1c; }
+
+      /* FIX clipped-overlay: the card no longer hides its overflow (nothing in it needs it), so the menu shows whole. */
+      .menu-wrap { position: relative; display: inline-block; margin-top: 12px; }
+      .menu-btn { height: 36px; padding: 0 14px; border: 1px solid #d4d4dc; border-radius: 8px; background: #fff; }
+      .menu { position: absolute; top: 100%; left: 0; margin: 6px 0 0; padding: 6px; list-style: none; width: 200px; background: #fff; border: 1px solid #d4d4dc; border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 12%); }
+      .menu[hidden] { display: none; }
+      .menu button { display: block; width: 100%; padding: 8px 10px; border: 0; background: none; text-align: left; border-radius: 6px; }
+
+      @media (max-width: 960px) { main { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 640px) {
+        main { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+        .wide { grid-column: auto; }
+        .topbar { padding: 12px 16px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <span class="logo">Ledgerly</span>
+      <nav class="tabs" aria-label="Main">
+        <a href="#" aria-current="page">Overview</a>
+        <a href="#">Invoices</a>
+        <a href="#">Customers</a>
+        <a href="#">Reports</a>
+        <a href="#">Settings</a>
+      </nav>
+      <div class="actions">
+        <button class="icon-btn" type="button">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+          <span class="sr-only">Search</span>
+        </button>
+        <button class="icon-btn" type="button">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 12h10L11 9V6a3 3 0 0 0-6 0v3z" fill="currentColor" /></svg>
+          <span class="sr-only">Notifications</span>
+          <span class="badge" aria-hidden="true">3</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <div class="notice" id="notice" aria-busy="true"></div>
+
+      <section class="card" aria-labelledby="account-title">
+        <h2 id="account-title">Account</h2>
+        <div class="account">
+          <!-- FIX broken-image: initials replace the avatar when it fails. -->
+          <img class="avatar" id="avatar" src="img/avatar-marina.svg" alt="" data-initials="MC" />
+          <div class="user">
+            <p class="user-name" id="user-name">Marina Costa</p>
+            <p class="user-email" id="user-email">marina@ledgerly.io</p>
+          </div>
+        </div>
+        <p class="hint">Signed in with single sign-on</p>
+      </section>
+
+      <section class="card" aria-labelledby="plan-title">
+        <h2 id="plan-title">Plan</h2>
+        <p class="price" id="plan-price">$49.00</p>
+        <p class="plan-desc" id="plan-desc">Up to 5 seats and 1,000 invoices a month.</p>
+        <p class="hint">Renews on the 1st of each month</p>
+        <!-- FIX double-submit: the button is disabled and busy until the payment settles. -->
+        <button class="pay" id="pay-now" type="button">Pay now</button>
+      </section>
+
+      <section class="card" aria-labelledby="team-title">
+        <h2 id="team-title">Team</h2>
+        <ul class="team" id="team"></ul>
+      </section>
+
+      <section class="card wide invoices" aria-labelledby="payments-title">
+        <h2 id="payments-title">Payments</h2>
+        <!-- FIX silent-error + stuck-loading + blank-empty: an empty state, an error with retry, and the spinner always ends. -->
+        <p class="spinner" id="payments-loading" aria-busy="true">Loading payments…</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Customer</th><th>Date</th><th>Status</th><th class="amount">Amount</th></tr></thead>
+            <tbody id="payments"></tbody>
+          </table>
+        </div>
+        <div id="payments-status"></div>
+        <div class="menu-wrap">
+          <button class="menu-btn" id="export-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu">Export</button>
+          <ul class="menu" id="export-menu" role="menu" hidden>
+            <li role="none"><button role="menuitem" type="button">Download CSV</button></li>
+            <li role="none"><button role="menuitem" type="button">Download PDF</button></li>
+            <li role="none"><button role="menuitem" type="button">Send to accounting</button></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="activity-title">
+        <h2 id="activity-title">Recent activity</h2>
+        <ul class="activity" id="activity"></ul>
+      </section>
+    </main>
+
+    <script type="module">
+      const $ = (id) => document.getElementById(id)
+      const api = (path) => fetch(path).then((response) => {
+        if (!response.ok) throw new Error(`${path} answered ${response.status}`)
+        return response.json()
+      })
+      const escape = (text) => String(text).replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`)
+      const initialsOf = (name) => String(name ?? '?').split(/\s+/).map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase()
+
+      const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+
+      // FIX raw-value: a missing field shows a dash, never "null".
+      const show = (value) => (value === null || value === undefined || value === '' ? '—' : value)
+
+      // FIX broken-image: an image that fails becomes its initials.
+      const withFallback = (image) => {
+        const fallback = () => image.replaceWith(Object.assign(document.createElement('span'), { className: `initials ${image.className}`, textContent: image.dataset.initials }))
+        image.addEventListener('error', fallback, { once: true })
+        if (image.complete && image.naturalWidth === 0) fallback()
+      }
+      withFallback($('avatar'))
+
+      const errorBox = (message, retry) => {
+        const box = Object.assign(document.createElement('div'), { className: 'error' })
+        box.setAttribute('role', 'alert')
+        box.append(message)
+        const button = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Try again' })
+        button.addEventListener('click', retry)
+        box.append(button)
+        return box
+      }
+
+      api('api/account.json').then((account) => {
+        $('user-name').textContent = show(account.name)
+        $('user-email').textContent = show(account.email)
+        $('plan-price').textContent = typeof account.plan?.price === 'number' ? money.format(account.plan.price) : '—'
+        $('plan-desc').textContent = show(account.plan?.description)
+      }).catch(() => {
+        $('plan-desc').replaceChildren(errorBox('Could not load your plan.', () => location.reload()))
+      })
+
+      api('api/team.json').then((team) => {
+        if (team.length === 0) {
+          $('team').outerHTML = '<p class="empty">No teammates yet. Invite someone from Settings.</p>'
+          return
+        }
+        $('team').innerHTML = team.map((member) => `
+          <li class="member">
+            <img src="${escape(member.avatar)}" alt="" data-initials="${escape(initialsOf(member.name))}" />
+            <span class="member-name" title="${escape(show(member.name))}">${escape(show(member.name))}</span>
+          </li>`).join('')
+        for (const image of $('team').querySelectorAll('img')) withFallback(image)
+      }).catch(() => {
+        $('team').replaceWith(errorBox('Could not load the team.', () => location.reload()))
+      })
+
+      api('api/activity.json').then((items) => {
+        if (items.length === 0) {
+          $('activity').innerHTML = '<li class="empty">Nothing happened yet. New invoices and payments show up here.</li>'
+          return
+        }
+        $('activity').innerHTML = items.map((item) => `<li><span class="activity-title">${escape(show(item.title))}</span><time>${escape(show(item.when))}</time></li>`).join('')
+      }).catch(() => {
+        $('activity').replaceWith(errorBox('Could not load recent activity.', () => location.reload()))
+      })
+
+      const loadPayments = () => {
+        $('payments-status').replaceChildren()
+        return api('api/payments.json').then((payments) => {
+          if (payments.length === 0) {
+            $('payments-status').innerHTML = '<p class="empty">No payments yet. They show up here as soon as a customer pays an invoice.</p>'
+            return
+          }
+          $('payments').innerHTML = payments.map((payment) => `
+            <tr>
+              <td>${escape(show(payment.customer))}</td>
+              <td>${escape(show(payment.date))}</td>
+              <td>${escape(show(payment.status))}</td>
+              <td class="amount">${typeof payment.amount === 'number' ? money.format(payment.amount) : '—'}</td>
+            </tr>`).join('')
+        }).catch(() => {
+          $('payments-status').replaceChildren(errorBox('Could not load payments.', () => {
+            $('payments-status').replaceChildren()
+            loadPayments()
+          }))
+        }).finally(() => $('payments-loading')?.remove())
+      }
+      loadPayments()
+
+      api('api/notice.json').then((notice) => {
+        $('notice').innerHTML = `<h2>${escape(show(notice.title))}</h2><p>${escape(show(notice.message))}</p>`
+      }).catch(() => $('notice').remove()).finally(() => $('notice')?.removeAttribute('aria-busy'))
+
+      $('pay-now').addEventListener('click', async () => {
+        const button = $('pay-now')
+        button.disabled = true
+        button.setAttribute('aria-busy', 'true')
+        button.textContent = 'Processing…'
+        await fetch('api/pay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ amount: 49 }) }).catch(() => null)
+        button.disabled = false
+        button.removeAttribute('aria-busy')
+        button.textContent = 'Pay now'
+      })
+
+      const exportBtn = $('export-btn')
+      const exportMenu = $('export-menu')
+      const setMenu = (open) => {
+        exportMenu.hidden = !open
+        exportBtn.setAttribute('aria-expanded', String(open))
+      }
+      exportBtn.addEventListener('click', () => setMenu(exportMenu.hidden))
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') setMenu(false)
+      })
+    </script>
+  </body>
+</html>

@@ -1,0 +1,85 @@
+# Scenarios
+
+Each scenario loads the page fresh, changes one thing, and measures. Pick
+them with `--scenarios`, by group (`content`, `network`, `a11y`, `viewport`)
+or by name, comma separated. `baseline` always runs first: the `empty` and
+`error` checks compare with what it saw, and a group found only under chaos
+is marked `new`.
+
+Content is seeded (`--seed`, default 1): the same seed puts the same names in
+the same places, so a re-audit with `--against` is comparable.
+
+## Contents
+
+- [baseline](#baseline)
+- [content](#content): strings, i18n, media, density
+- [network](#network): empty, empty-fields, slow, error, offline, double-click
+- [a11y](#a11y): zoom, overlays
+- [When a scenario is skipped](#when-a-scenario-is-skipped)
+
+## baseline
+
+The page as it is, with its own data. Checks layout, broken images, text
+contrast, target size on touch widths (under 768px) and layout shift. Its
+groups are the bugs that are there before any chaos.
+
+## content
+
+Content scenarios change the DOM after the page loads, never the source.
+
+| Scenario | What changes | Checks |
+|---|---|---|
+| `strings` | Text in data positions (table cells, list items, user, author, customer fields) is replaced by the worst case of its kind: a 60-character email with no break point, `$999,999,999.99` in the page's own currency format, a long number, a long URL, a 64-character token, names like `Wolfeschlegelsteinhausenbergerdorff Hubert Blaine` | layout |
+| `i18n` | Every visible label, button value and placeholder gets accented letters and at least 40% more length in real long words (`Kontoeinstellungen`), as German and Finnish interfaces have | layout |
+| `media` | Every image request fails | layout, broken images |
+| `density` | The last item of each repeated list (up to 4 lists) is cloned until the list has 40 items | layout |
+
+Labels on navigation and buttons are only changed by `i18n`; `strings` keeps
+them, so a broken button under `strings` is a data problem, under `i18n` a
+translation one.
+
+## network
+
+Network scenarios intercept the page's fetch and XHR calls through the
+Chrome DevTools Protocol. Documents, scripts, styles and fonts pass through.
+
+| Scenario | What changes | Checks |
+|---|---|---|
+| `empty` | JSON responses: arrays of records become `[]`, counts (`total`, `count`) become 0, `hasMore` false, cursors null | layout, empty states |
+| `empty-fields` | JSON responses: text fields become `""` or `null` (seeded); ids, types, status, dates, URLs and currencies are kept so the page still routes | layout, raw values, images |
+| `slow` | Every data request waits 2.5s | layout, layout shift while it loads |
+| `error` | Every data request answers HTTP 500 with a JSON error body; measured 3s later | layout, error states, endless loading |
+| `offline` | Every data request fails as `net::ERR_INTERNET_DISCONNECTED`; measured 3s later | layout, error states, endless loading |
+| `double-click` | Each `clicks` selector from the config is double clicked (two clicks 60ms apart) while the guard counts the writes it sends | double submit |
+
+The write guard is on in every scenario: POST, PUT, PATCH and DELETE, and a
+GraphQL POST with any mutation, are answered `200 {}` after 300ms without
+reaching the server. `double-click` needs the guard to count, so it is
+skipped under `--allow-writes`.
+
+In `error`, `offline` and `media`, `console.error` lines are expected and
+not reported; uncaught exceptions still are.
+
+## a11y
+
+| Scenario | What changes | Checks |
+|---|---|---|
+| `zoom` | The root font size goes to 200%, and text set in px (which would not follow) is doubled too: WCAG 1.4.4 asks text to resize to 200% without loss of content | layout |
+| `overlays` | Each menu, popover, listbox and disclosure (up to 6: `overlays` from the config first, then any `button[aria-haspopup]`, `button[popovertarget]`, `details > summary` and `button[aria-expanded][aria-controls]`) is clicked open, checked, its scroll container scrolled and checked again, then closed with Escape | layout, popups cut by an overflow container or off screen |
+
+A trigger that navigates to another page stops the `overlays` run: it is a
+link, not a popup.
+
+## When a scenario is skipped
+
+A scenario that had nothing to break is listed as `skipped` with the reason,
+never as a pass:
+
+- `empty` and `empty-fields`: no JSON response to rewrite (the data came with
+  the HTML, or through a WebSocket).
+- `slow`, `error` and `offline`: the page made no fetch or XHR call.
+- `media`: the page loaded no image.
+- `strings`, `i18n`, `density`, `zoom`: nothing on the page to change.
+- `overlays`: no trigger found. Name them in `overlays` in the config.
+- `double-click`: no `clicks` in the config.
+- `empty` and `error` when the baseline of that page and viewport failed.

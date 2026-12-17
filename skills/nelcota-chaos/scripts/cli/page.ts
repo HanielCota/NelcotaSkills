@@ -1,0 +1,284 @@
+// One browser tab driven over CDP: viewport, navigation until the network is quiet, real input and screenshots.
+
+import { writeFileSync } from 'node:fs'
+
+import type { Cdp } from './cdp.ts'
+import { isRecord } from './result.ts'
+
+export type Point = { x: number; y: number }
+
+export type Step = { click: string } | { hover: string } | { focus: string } | { press: string } | { wait: number } | { waitFor: string }
+
+export type Page = {
+  cdp: Cdp
+  evaluate: (expression: string) => Promise<unknown>
+  navigate: (url: string) => Promise<void>
+  setViewport: (width: number, height: number) => Promise<void>
+  act: (step: Step) => Promise<void>
+  click: (point: Point, clickCount?: number) => Promise<void>
+  press: (key: string) => Promise<void>
+  idle: () => Promise<void>
+  screenshot: (path: string, maxHeight: number) => Promise<void>
+  url: () => Promise<string>
+}
+
+// The audit measures a still page: animations and transitions jump to their end state.
+const FREEZE_ID = 'nelcota-chaos-freeze'
+const FREEZE_CSS = '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition-duration:0s!important;transition-delay:0s!important;caret-color:transparent!important}'
+const NAVIGATION_TIMEOUT = 30_000
+const WAIT_FOR_TIMEOUT = 5000
+const POLL_INTERVAL = 100
+// The network counts as idle after this long with no request in flight; a page that polls forever stops at IDLE_MAX.
+const IDLE_QUIET = 500
+const IDLE_MAX = 12_000
+const SETTLE_DELAY = 150
+const HTTP_ERROR = 400
+// Below this width the page gets touch input and a phone's viewport, so (pointer: coarse) styles apply.
+export const TOUCH_WIDTH = 768
+const PHONE_WIDTH = 600
+
+export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+const evaluateWith = (cdp: Cdp) => async (expression: string): Promise<unknown> => {
+  const response = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+
+  if (!isRecord(response)) throw new Error('Runtime.evaluate returned nothing')
+
+
+  const exception = response['exceptionDetails']
+
+  if (isRecord(exception)) {
+    const thrown = exception['exception']
+    const description = isRecord(thrown) ? thrown['description'] : undefined
+
+    throw new Error(typeof description === 'string' ? description.replace(/^Error: /, '') : String(exception['text']))
+  }
+
+  const result = response['result']
+
+  return isRecord(result) ? result['value'] : undefined
+}
+
+const isPoint = (value: unknown): value is Point => isRecord(value) && typeof value['x'] === 'number' && typeof value['y'] === 'number'
+
+const isSize = (value: unknown): value is { width: number; height: number } => isRecord(value) && typeof value['width'] === 'number' && typeof value['height'] === 'number'
+
+export const centerScript = (selector: string) => `(() => {
+  const el = document.querySelector(${JSON.stringify(selector)})
+  if (el === null) return null
+  el.scrollIntoView({ block: 'center', inline: 'center' })
+  const rect = el.getBoundingClientRect()
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+})()`
+
+export const pointOf = async (evaluate: Page['evaluate'], selector: string) => {
+  const point = await evaluate(centerScript(selector))
+
+  return isPoint(point) ? point : null
+}
+
+const waitFor = async (evaluate: Page['evaluate'], selector: string) => {
+  for (let waited = 0; waited < WAIT_FOR_TIMEOUT; waited += POLL_INTERVAL) {
+    if ((await evaluate(`document.querySelector(${JSON.stringify(selector)}) !== null`)) === true) return
+
+    await sleep(POLL_INTERVAL)
+  }
+
+  throw new Error(`waitFor: ${selector} did not appear in ${String(WAIT_FOR_TIMEOUT)} ms`)
+}
+
+// On a phone a page wider than the screen widens the layout viewport: element boxes are in it, input lands on the
+// visual viewport, which can be scrolled and zoomed inside it.
+const VISUAL_VIEWPORT = '(() => { const v = globalThis.visualViewport; return v === null ? null : { x: v.offsetLeft, y: v.offsetTop, scale: v.scale } })()'
+
+const isVisual = (value: unknown): value is Point & { scale: number } => isPoint(value) && 'scale' in value && typeof value.scale === 'number'
+
+const toScreen = async (evaluate: Page['evaluate'], point: Point): Promise<Point> => {
+  const visual = await evaluate(VISUAL_VIEWPORT)
+
+  if (!isVisual(visual)) return point
+
+
+  return { x: (point.x - visual.x) * visual.scale, y: (point.y - visual.y) * visual.scale }
+}
+
+const clickWith = (cdp: Cdp, evaluate: Page['evaluate']) => async (point: Point, clickCount = 1) => {
+  const at = await toScreen(evaluate, point)
+
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at })
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount, ...at })
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount, ...at })
+}
+
+const pressWith = (cdp: Cdp) => async (key: string) => {
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key })
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key })
+}
+
+const required = async (evaluate: Page['evaluate'], selector: string) => {
+  const point = await pointOf(evaluate, selector)
+
+  if (point === null) throw new Error(`no element matches ${selector}`)
+
+
+  return point
+}
+
+const hover = async (cdp: Cdp, point: Point) => {
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
+}
+
+const focus = async (evaluate: Page['evaluate'], selector: string) => {
+  await evaluate(`document.querySelector(${JSON.stringify(selector)})?.focus()`)
+}
+
+const actWith = (cdp: Cdp, evaluate: Page['evaluate']) => async (step: Step): Promise<void> => {
+  if ('click' in step) return clickWith(cdp, evaluate)(await required(evaluate, step.click))
+
+  if ('hover' in step) return hover(cdp, await required(evaluate, step.hover))
+
+  if ('focus' in step) return focus(evaluate, step.focus)
+
+  if ('wait' in step) return sleep(step.wait)
+
+  if ('waitFor' in step) return waitFor(evaluate, step.waitFor)
+
+
+  return pressWith(cdp)(step.press)
+}
+
+// Requests in flight, from the page's own network events. Server-sent event streams never end, so they are left out.
+const watchRequests = (cdp: Cdp) => {
+  const inflight = new Set<string>()
+
+  const done = (params: unknown) => {
+    if (isRecord(params) && typeof params['requestId'] === 'string') inflight.delete(params['requestId'])
+  }
+
+  cdp.on('Network.requestWillBeSent', (params) => {
+    if (isRecord(params) && typeof params['requestId'] === 'string' && params['type'] !== 'EventSource') inflight.add(params['requestId'])
+  })
+  cdp.on('Network.loadingFinished', done)
+  cdp.on('Network.loadingFailed', done)
+
+  return {
+    clear: () => inflight.clear(),
+    idle: async () => {
+      let quiet = 0
+
+      for (let waited = 0; waited < IDLE_MAX && quiet < IDLE_QUIET; waited += POLL_INTERVAL) {
+        await sleep(POLL_INTERVAL)
+        quiet = inflight.size === 0 ? quiet + POLL_INTERVAL : 0
+      }
+    },
+  }
+}
+
+// The status of the latest main document response; about: pages have none.
+const watchDocumentStatus = (cdp: Cdp) => {
+  const status: { last: number | null } = { last: null }
+
+  cdp.on('Network.responseReceived', (params) => {
+    const response = isRecord(params) ? params['response'] : undefined
+
+    if (!isRecord(params) || params['type'] !== 'Document' || !isRecord(response)) return
+
+    status.last = typeof response['status'] === 'number' && response['status'] > 0 ? response['status'] : null
+  })
+
+  return {
+    read: () => status.last,
+    reset: () => {
+      status.last = null
+    },
+  }
+}
+
+const freeze = (evaluate: Page['evaluate']) =>
+  evaluate(`(() => {
+    if (document.getElementById('${FREEZE_ID}') !== null) return
+    const style = document.createElement('style')
+    style.id = '${FREEZE_ID}'
+    style.textContent = ${JSON.stringify(FREEZE_CSS)}
+    document.head.append(style)
+  })()`)
+
+const screenshotWith = (cdp: Cdp, evaluate: Page['evaluate']) => async (path: string, maxHeight: number) => {
+  const size = await evaluate('({ width: Math.max(document.documentElement.scrollWidth, innerWidth), height: document.documentElement.scrollHeight })')
+
+  if (!isSize(size)) throw new Error('could not read the page size')
+
+
+  const clip = { x: 0, y: 0, width: size.width, height: Math.min(size.height, maxHeight), scale: 1 }
+  const response = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip })
+  const data = isRecord(response) ? response['data'] : undefined
+
+  if (typeof data !== 'string') throw new Error('Page.captureScreenshot returned no image')
+
+
+  writeFileSync(path, Buffer.from(data, 'base64'))
+}
+
+// alert(), confirm() and "Leave site?" prompts would block every later call: dismiss them.
+const dismissDialogs = (cdp: Cdp) =>
+  cdp.on('Page.javascriptDialogOpening', () => {
+    cdp.send('Page.handleJavaScriptDialog', { accept: false }).catch(() => undefined)
+  })
+
+const navigateWith = (cdp: Cdp, evaluate: Page['evaluate'], requests: ReturnType<typeof watchRequests>) => {
+  const status = watchDocumentStatus(cdp)
+
+  return async (url: string) => {
+    const loaded = cdp.once('Page.loadEventFired', NAVIGATION_TIMEOUT)
+
+    status.reset()
+    requests.clear()
+
+    try {
+      const response = await cdp.send('Page.navigate', { url })
+      const errorText = isRecord(response) ? response['errorText'] : undefined
+
+      if (typeof errorText === 'string' && errorText !== '') throw new Error(`cannot open ${url}: ${errorText}`)
+
+      await loaded.done
+    } finally {
+      loaded.cancel()
+    }
+
+    const code = status.read()
+
+    if (code !== null && code >= HTTP_ERROR) throw new Error(`${url} answered HTTP ${String(code)}`)
+
+    await requests.idle()
+    await freeze(evaluate)
+    await evaluate(`document.fonts.ready.then(() => new Promise((resolve) => setTimeout(resolve, ${String(SETTLE_DELAY)})))`)
+  }
+}
+
+export const openPage = async (cdp: Cdp): Promise<Page> => {
+  await Promise.all(['Page.enable', 'Runtime.enable', 'DOM.enable', 'Network.enable'].map((method) => cdp.send(method)))
+  await cdp.send('CSS.enable')
+  await cdp.send('Network.setCacheDisabled', { cacheDisabled: true })
+  await cdp.send('Network.setBypassServiceWorker', { bypass: true })
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+  dismissDialogs(cdp)
+
+  const evaluate = evaluateWith(cdp)
+  const requests = watchRequests(cdp)
+
+  return {
+    cdp,
+    evaluate,
+    navigate: navigateWith(cdp, evaluate, requests),
+    setViewport: async (width, height) => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: width < PHONE_WIDTH })
+      await cdp.send('Emulation.setTouchEmulationEnabled', width < TOUCH_WIDTH ? { enabled: true, maxTouchPoints: 5 } : { enabled: false })
+    },
+    act: actWith(cdp, evaluate),
+    click: clickWith(cdp, evaluate),
+    press: pressWith(cdp),
+    idle: requests.idle,
+    screenshot: screenshotWith(cdp, evaluate),
+    url: async () => String(await evaluate('location.href')),
+  }
+}

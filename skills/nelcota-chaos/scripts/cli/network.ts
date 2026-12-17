@@ -1,0 +1,174 @@
+// Network chaos through the Fetch domain, the CDP side of Playwright's page.route(): every request pauses, and
+// the current mode answers it. Writes never reach the server (the guard stubs them), data requests can be
+// emptied, blanked, delayed, failed with 500 or cut off, and images can fail. No backend changes.
+
+import { blankJsonBody } from '../net/json-blank.ts'
+import { emptyJsonBody } from '../net/json-empty.ts'
+import { isDataRequest, isJsonResponse, isSuccess, isWrite, rewrittenHeaders, type Header } from '../net/requests.ts'
+import type { Cdp } from './cdp.ts'
+import { isRecord } from './result.ts'
+import type { NetMode } from './scenarios.ts'
+
+export type NetCounts = { data: number; rewritten: number; failed: number; delayed: number; stubbed: number }
+
+// Long enough for a skeleton to show and for the content to shift when data lands.
+export const SLOW_DELAY = 2500
+// A stubbed write answers after a beat, as a real server would, so a double click lands while it is pending.
+const WRITE_DELAY = 300
+
+const PATTERNS = [
+  { urlPattern: '*', requestStage: 'Request' },
+  { urlPattern: '*', resourceType: 'XHR', requestStage: 'Response' },
+  { urlPattern: '*', resourceType: 'Fetch', requestStage: 'Response' },
+]
+
+type Paused = {
+  requestId: string
+  method: string
+  postData: string | undefined
+  resourceType: string
+  status: number | null
+  headers: Header[]
+}
+
+const zeroCounts = (): NetCounts => ({ data: 0, rewritten: 0, failed: 0, delayed: 0, stubbed: 0 })
+
+const readHeaders = (value: unknown): Header[] =>
+  Array.isArray(value) ? value.filter(isRecord).map((header) => ({ name: String(header['name']), value: String(header['value']) })) : []
+
+const readPaused = (params: unknown): Paused | null => {
+  if (!isRecord(params) || typeof params['requestId'] !== 'string' || !isRecord(params['request'])) return null
+
+
+  const request = params['request']
+
+  return {
+    requestId: params['requestId'],
+    method: String(request['method']),
+    postData: typeof request['postData'] === 'string' ? request['postData'] : undefined,
+    resourceType: String(params['resourceType']),
+    status: typeof params['responseStatusCode'] === 'number' ? params['responseStatusCode'] : null,
+    headers: readHeaders(params['responseHeaders']),
+  }
+}
+
+const base64 = (text: string) => Buffer.from(text, 'utf8').toString('base64')
+
+const fulfillJson = (cdp: Cdp, requestId: string, status: number, body: string) =>
+  cdp.send('Fetch.fulfillRequest', { requestId, responseCode: status, responseHeaders: [{ name: 'Content-Type', value: 'application/json; charset=utf-8' }], body: base64(body) })
+
+const readBody = async (cdp: Cdp, requestId: string) => {
+  const response = await cdp.send('Fetch.getResponseBody', { requestId })
+
+  if (!isRecord(response) || typeof response['body'] !== 'string') return null
+
+
+  return response['base64Encoded'] === true ? Buffer.from(response['body'], 'base64').toString('utf8') : response['body']
+}
+
+type State = { mode: NetMode; seed: number; allowWrites: boolean; counts: NetCounts; writes: number[] }
+
+const rewriteBody = (body: string, state: State) => (state.mode === 'empty' ? emptyJsonBody(body) : blankJsonBody(body, state.seed))
+
+// Response stage: rewrite the JSON body of a successful data request, or let it through.
+const isRewritable = (paused: Paused, state: State) => {
+  if (state.mode !== 'empty' && state.mode !== 'empty-fields') return false
+
+
+  return paused.status !== null && isSuccess(paused.status) && isJsonResponse(paused.headers)
+}
+
+const onResponse = async (cdp: Cdp, paused: Paused, state: State) => {
+  const isRewrite = isRewritable(paused, state)
+  const body = isRewrite ? await readBody(cdp, paused.requestId) : null
+  const rewritten = body === null ? null : rewriteBody(body, state)
+
+  if (rewritten === null) return cdp.send('Fetch.continueRequest', { requestId: paused.requestId })
+
+
+  state.counts.rewritten += 1
+
+  return cdp.send('Fetch.fulfillRequest', { requestId: paused.requestId, responseCode: paused.status ?? 200, responseHeaders: rewrittenHeaders(paused.headers), body: base64(rewritten) })
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+// Request stage: the guard first, then the mode for data requests and images.
+const onRequest = async (cdp: Cdp, paused: Paused, state: State) => {
+  const { requestId } = paused
+
+  if (!state.allowWrites && isWrite(paused.method, paused.postData)) {
+    state.counts.stubbed += 1
+    state.writes.push(Date.now())
+    await sleep(WRITE_DELAY)
+
+    return fulfillJson(cdp, requestId, 200, '{}')
+  }
+
+  if (isDataRequest(paused.resourceType)) return onDataRequest(cdp, paused, state)
+
+  if (state.mode === 'media' && paused.resourceType === 'Image') {
+    state.counts.failed += 1
+
+    return cdp.send('Fetch.failRequest', { requestId, errorReason: 'Failed' })
+  }
+
+  return cdp.send('Fetch.continueRequest', { requestId })
+}
+
+const onDataRequest = async (cdp: Cdp, paused: Paused, state: State) => {
+  const { requestId } = paused
+
+  state.counts.data += 1
+
+  if (state.mode === 'slow') {
+    state.counts.delayed += 1
+    await sleep(SLOW_DELAY)
+  }
+
+  if (state.mode === 'error') {
+    state.counts.failed += 1
+
+    return fulfillJson(cdp, requestId, 500, '{"error":"Internal Server Error"}')
+  }
+
+  if (state.mode === 'offline') {
+    state.counts.failed += 1
+
+    return cdp.send('Fetch.failRequest', { requestId, errorReason: 'InternetDisconnected' })
+  }
+
+  return cdp.send('Fetch.continueRequest', { requestId })
+}
+
+export type Network = {
+  setMode: (mode: NetMode) => void
+  counts: () => NetCounts
+  writesSince: (time: number) => number
+}
+
+export const installNetwork = async (cdp: Cdp, options: { seed: number; allowWrites: boolean }): Promise<Network> => {
+  const state: State = { mode: 'none', seed: options.seed, allowWrites: options.allowWrites, counts: zeroCounts(), writes: [] }
+
+  cdp.on('Fetch.requestPaused', (params) => {
+    const paused = readPaused(params)
+
+    if (paused === null) return
+
+    const handle = paused.status === null ? onRequest(cdp, paused, state) : onResponse(cdp, paused, state)
+
+    // A request the page cancelled meanwhile cannot be answered; that is not an error of the audit.
+    handle.catch(() => cdp.send('Fetch.continueRequest', { requestId: paused.requestId }).catch(() => undefined))
+  })
+  await cdp.send('Fetch.enable', { patterns: PATTERNS })
+
+  return {
+    setMode: (mode) => {
+      state.mode = mode
+      state.counts = zeroCounts()
+      state.writes = []
+    },
+    counts: () => ({ ...state.counts }),
+    writesSince: (time) => state.writes.filter((at) => at >= time).length,
+  }
+}

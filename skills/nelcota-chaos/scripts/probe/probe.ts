@@ -1,0 +1,87 @@
+// The probe's entry points. The CLI injects every probe and mutate file as one script and calls these through
+// globalThis.__chaos; pasted into DevTools, __chaosProbe() measures the page as it is and draws the overlay.
+
+import { densify, zoomText } from '../mutate/layout.ts'
+import { mutateI18n, mutateStrings } from '../mutate/content.ts'
+import { takePopupFindings } from '../mutate/popups.ts'
+import { findClipping } from './clip.ts'
+import { findCollisions } from './collide.ts'
+import { findLowContrast } from './contrast.ts'
+import { findSmallTargets, findWrappedControls } from './controls.ts'
+import { groupFindings, type Finding, type Mark } from './group.ts'
+import { findBrokenImages, findRawValues, findSilentError, findStuckLoading } from './health.ts'
+import { drawOverlay } from './overlay.ts'
+import { findOverflow } from './overflow.ts'
+import { findLayoutShift } from './shift.ts'
+import { findBlankEmptyStates, findWhiteScreen, takeSnapshot } from './states.ts'
+import type { Check, MutateOptions, ProbeOptions, ProbeResult, RawGroup } from './types.ts'
+import { readPage, type PageModel } from './walk.ts'
+
+const probeState: { marks: Mark[]; causes: Map<string, Element> } = { marks: [], causes: new Map() }
+
+type SyncCheck = (model: PageModel, options: ProbeOptions) => Finding[]
+
+const SYNC_CHECKS: Partial<Record<Check, SyncCheck>> = {
+  layout: (model) => [...findOverflow(model), ...findClipping(model), ...findCollisions(model), ...findWrappedControls(model), ...findRawValues(model)],
+  images: (model) => findBrokenImages(model),
+  contrast: (model) => findLowContrast(model),
+  targets: (model, options) => (options.touch ? findSmallTargets(model) : []),
+  empty: (model, options) => (options.baseline === null ? [] : [...findBlankEmptyStates(model, options.baseline), ...findWhiteScreen(model)]),
+  error: (model, options) => (options.baseline === null ? [] : [...findSilentError(model, options.baseline), ...findWhiteScreen(model)]),
+  stuck: (model) => findStuckLoading(model),
+}
+
+const runChecks = async (model: PageModel, options: ProbeOptions) => {
+  const findings = options.checks.flatMap((check) => SYNC_CHECKS[check]?.(model, options) ?? [])
+  const shifts = options.checks.includes('shift') ? await findLayoutShift() : []
+
+  return [...findings, ...takePopupFindings(), ...shifts]
+}
+
+export const measureProbe = async (options: ProbeOptions): Promise<ProbeResult> => {
+  const model = readPage(options.ignore)
+  const { groups, marks, causes } = groupFindings(await runChecks(model, options))
+
+  probeState.marks = marks
+  probeState.causes = causes
+
+  return { v: 1, groups, elements: model.elements.length, texts: model.texts.length, ...(model.capped ? { capped: true as const } : {}) }
+}
+
+export const drawMarks = (labels: Readonly<Record<string, string>>, title: string) => {
+  drawOverlay(probeState.marks, labels, title)
+
+  return probeState.marks.length
+}
+
+export const causeByKey = (key: string) => probeState.causes.get(key) ?? null
+
+export const snapshotPage = (ignore: readonly string[]) => takeSnapshot(readPage(ignore))
+
+const MUTATORS: Record<string, (options: MutateOptions) => number> = {
+  strings: (options) => mutateStrings(options.seed, options.ignore),
+  i18n: (options) => mutateI18n(options.seed, options.ignore),
+  density: (options) => densify(options.ignore),
+  zoom: (options) => zoomText(options.ignore),
+}
+
+export const mutatePage = (name: string, options: MutateOptions = { seed: 1, ignore: [] }) => MUTATORS[name]?.(options) ?? 0
+
+const PHONE = 768
+
+const defaultOptions = (): ProbeOptions => ({
+  checks: ['layout', 'images', 'contrast', 'targets', 'shift'],
+  ignore: [],
+  touch: window.matchMedia('(pointer: coarse)').matches || window.innerWidth < PHONE,
+  baseline: null,
+})
+
+// In the DevTools console: measure the page as it is, draw the overlay, return the groups with their ids.
+export const runProbe = async (options: Partial<ProbeOptions> = {}): Promise<(RawGroup & { id: string })[]> => {
+  const result = await measureProbe({ ...defaultOptions(), ...options })
+  const groups = result.groups.map((group, index) => ({ ...group, id: `G${String(index + 1)}` }))
+
+  drawMarks(Object.fromEntries(groups.map((group) => [group.key, group.id])), 'nelcota-chaos')
+
+  return groups
+}

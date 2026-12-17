@@ -1,0 +1,115 @@
+// One browser session for the whole audit: a headless Chromium launched here, or a new tab in a running Chrome
+// (--cdp). The tab gets the network interceptor, the runtime watcher and the stylesheet index before any run.
+
+import { closeTab, findBrowser, launchBrowser, listTargets, openTab, pickTarget, type Target } from './browser.ts'
+import { connectCdp, type Cdp } from './cdp.ts'
+import { installNetwork, type Network } from './network.ts'
+import { openPage, type Page } from './page.ts'
+import type { Plan } from './plan.ts'
+import { fail, ok, type Result } from './result.ts'
+import { watchSheets } from './rules.ts'
+import { watchRuntime } from './runtime.ts'
+import { serveLocal } from './serve.ts'
+import { buildSnippet } from './snippet.ts'
+
+export type Session = {
+  page: Page
+  cdp: Cdp
+  network: Network
+  runtime: ReturnType<typeof watchRuntime>
+  sheets: ReturnType<typeof watchSheets>
+  target: string
+  ensureProbe: () => Promise<void>
+  close: () => Promise<void>
+}
+
+type Opened = { target: Target; stop: () => Promise<void>; url: string | null }
+
+const noBrowserMessage = (named: string | null) => {
+  const path = named ?? process.env['CHROME_PATH'] ?? ''
+
+  if (path !== '') return `no browser executable at ${path}`
+
+
+  return 'no Chromium found: pass --browser <path>, set CHROME_PATH, or run "bunx playwright install chromium"'
+}
+
+const launched = async (plan: Plan): Promise<Result<Opened>> => {
+  const executable = findBrowser(plan.browser)
+
+  if (executable === null) return fail(noBrowserMessage(plan.browser))
+
+
+  const browser = await launchBrowser(executable)
+  const target = pickTarget(await listTargets(browser.http), null, null)
+
+  if (target === null) {
+    browser.close()
+
+    return fail('the launched browser has no tab')
+  }
+
+  return ok({ target, url: null, stop: () => Promise.resolve(browser.close()) })
+}
+
+// The user's tab is never driven: the audit opens its own tab, which shares the profile's cookies.
+const attached = async (plan: Plan, http: string): Promise<Result<Opened>> => {
+  const reachable = await fetch(`${http}/json/version`).then((response) => response.ok, () => false)
+
+  if (!reachable) return fail(`nothing answers at ${http}: start Chrome with --remote-debugging-port=9222 and its own --user-data-dir`)
+
+
+  const source = plan.tab === null ? null : pickTarget(await listTargets(http), plan.tab, null)
+
+  if (plan.tab !== null && source === null) return fail(`no tab whose URL contains "${plan.tab}"`)
+
+
+  const target = await openTab(http)
+
+  if (target === null) return fail(`${http} did not open a new tab (PUT /json/new)`)
+
+
+  return ok({ target, url: source?.url ?? null, stop: () => closeTab(http, target) })
+}
+
+const targetUrl = async (plan: Plan, opened: Opened) => {
+  if (plan.local !== null) return serveLocal(plan.local)
+
+
+  return { url: plan.target ?? opened.url ?? 'about:blank', close: () => Promise.resolve() }
+}
+
+export const openSession = async (plan: Plan): Promise<Result<Session>> => {
+  const opened = plan.cdp === null ? await launched(plan) : await attached(plan, plan.cdp.replace(/\/+$/, ''))
+
+  if (!opened.ok) return fail(opened.error)
+
+
+  try {
+    const cdp = await connectCdp(opened.value.target.webSocketDebuggerUrl)
+    const sheets = watchSheets(cdp)
+    const runtime = watchRuntime(cdp)
+    const page = await openPage(cdp)
+    const network = await installNetwork(cdp, { seed: plan.seed, allowWrites: plan.allowWrites })
+    const served = await targetUrl(plan, opened.value)
+
+    const close = async () => {
+      cdp.close()
+      await served.close()
+      await opened.value.stop()
+    }
+
+    const snippet = buildSnippet()
+
+    // A navigation drops the probe; every measurement checks that it is there first.
+    const ensureProbe = async () => {
+      if ((await page.evaluate('typeof globalThis.__chaos === "object"')) !== true) await page.evaluate(snippet)
+    }
+
+    return ok({ page, cdp, network, runtime, sheets, target: served.url, ensureProbe, close })
+  } catch (error) {
+    await opened.value.stop()
+
+    throw error
+  }
+}

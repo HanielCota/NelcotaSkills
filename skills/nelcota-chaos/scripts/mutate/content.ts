@@ -1,0 +1,77 @@
+// Content chaos in the live DOM: hostile strings in data positions and pseudo-localized labels. Each change is
+// remembered and undone by undoAll(). The page is reloaded between runs anyway, so a re-render cannot leak.
+
+import { readPage } from '../probe/walk.ts'
+import { classifyText, hostileFor, pseudoExpand } from './hostile.ts'
+import { createRandom, seedFor } from './random.ts'
+import { remember } from './undo.ts'
+
+const NAME_POSITION = 'td, dd, li, [class*="name"], [class*="user"], [class*="author"], [class*="member"], [class*="customer"], [class*="client"], [class*="owner"], [class*="person"], [class*="contact"], [class*="profile"]'
+const NOT_CONTENT = 'input, textarea, select, option, code, pre, kbd, samp, [contenteditable="true"]'
+const MAX_LABEL = 80
+
+const editableTexts = (ignore: readonly string[]) => readPage(ignore).texts.filter((node) => node.parentElement?.closest(NOT_CONTENT) === null)
+
+const replaceText = (node: Text, value: string) => {
+  const original = node.data
+
+  node.data = value
+  remember(() => {
+    node.data = original
+  })
+}
+
+// E-mails, money, numbers, URLs, tokens and names become their worst realistic case.
+export const mutateStrings = (seed: number, ignore: readonly string[]) => {
+  const random = createRandom(seedFor(seed, 'strings'))
+  let changed = 0
+
+  for (const node of editableTexts(ignore)) {
+    const kind = classifyText(node.data, node.parentElement?.closest(NAME_POSITION) !== null)
+
+    if (kind === null) continue
+
+    replaceText(node, hostileFor(kind, node.data, random))
+    changed += 1
+  }
+
+  return changed
+}
+
+const isLabel = (text: string) => {
+  const value = text.trim()
+
+  return value.length <= MAX_LABEL && /\p{L}/u.test(value) && classifyText(value, false) === null
+}
+
+const expandAttribute = (el: Element, name: string, random: () => number) => {
+  const original = el.getAttribute(name)
+
+  if (original === null || !isLabel(original)) return 0
+
+
+  el.setAttribute(name, pseudoExpand(original, random))
+  remember(() => el.setAttribute(name, original))
+
+  return 1
+}
+
+// Labels, tabs, buttons, menus and headings grow about 40%, as a translation from English would.
+export const mutateI18n = (seed: number, ignore: readonly string[]) => {
+  const random = createRandom(seedFor(seed, 'i18n'))
+  let changed = 0
+
+  for (const node of editableTexts(ignore)) {
+    if (!isLabel(node.data)) continue
+
+    replaceText(node, pseudoExpand(node.data, random))
+    changed += 1
+  }
+
+  for (const el of document.querySelectorAll('input[type="submit"], input[type="button"]')) changed += expandAttribute(el, 'value', random)
+
+  for (const el of document.querySelectorAll('[placeholder]')) changed += expandAttribute(el, 'placeholder', random)
+
+
+  return changed
+}
