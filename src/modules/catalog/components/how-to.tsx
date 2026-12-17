@@ -101,7 +101,7 @@ export const HowTo = () => {
       />
 
       <div className="mt-12 rounded-frame border border-edge bg-tint p-2 shadow-window backdrop-blur-md">
-        <div className="grid gap-6 rounded-window border border-border bg-card/95 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-8">
+        <div className="grid gap-6 rounded-window border border-border bg-card p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-8">
           <StepList tabs={tabs} />
 
           <div

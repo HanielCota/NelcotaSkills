@@ -101,7 +101,7 @@ export const InstallWindow = ({ step, onStepChange }: InstallWindowProps) => {
         />
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-edge px-4 py-3">
+      <div className="flex items-center justify-between gap-3 border-t border-edge px-5 py-3 sm:px-8">
         <p className="font-mono text-note text-text-muted">
           {t('howTo.stepCount', { current: step + 1, total: STEP_COUNT })}
         </p>
@@ -109,7 +109,7 @@ export const InstallWindow = ({ step, onStepChange }: InstallWindowProps) => {
         <button
           type="button"
           onClick={() => onStepChange(isLast ? 0 : step + 1)}
-          className="inline-flex h-8 press items-center gap-1.5 rounded-button px-2.5 text-note text-text hover:bg-tint"
+          className="-mr-2.5 inline-flex h-8 press items-center gap-1.5 rounded-button px-2.5 text-note text-text hover:bg-tint"
         >
           <span className="text-trim">{t(isLast ? 'howTo.restart' : 'howTo.next')}</span>
 

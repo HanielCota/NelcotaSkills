@@ -37,7 +37,7 @@ const FolderPicture = ({ skill }: SkillCardProps) => {
 
 const Meta = ({ skill }: SkillCardProps) => {
   return (
-    <div className="mt-5 flex items-center justify-between gap-3 text-note text-text-muted">
+    <div className="mt-5 flex h-6.5 items-center justify-between gap-3 text-note text-text-muted">
       <span>
         {skill.showcaseCount > 0 && (
           <span className="rounded-pill border border-mint-edge bg-mint-tint px-2.5 py-0.5 text-mint">
@@ -59,6 +59,9 @@ const Meta = ({ skill }: SkillCardProps) => {
 }
 
 export const SkillCard = ({ skill, isWide = false }: SkillCardProps) => {
+  // Grows in every grid card, so the badge and the link line up at the bottom of a row.
+  const descriptionSize = isWide ? 'grow md:grow-0' : 'grow'
+
   return (
     <FeatureCard
       art={<FolderPicture skill={skill} />}
@@ -80,7 +83,7 @@ export const SkillCard = ({ skill, isWide = false }: SkillCardProps) => {
         </Link>
       </h3>
 
-      <p className="mt-2 line-clamp-3 grow text-body text-text-muted md:grow-0">
+      <p className={`mt-2 line-clamp-3 text-body text-text-muted ${descriptionSize}`}>
         {skill.headline ?? skill.description}
       </p>
 

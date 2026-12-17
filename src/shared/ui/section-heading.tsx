@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 type SectionHeadingProps = {
   id: string
   title: string
-  hint: string
+  hint?: string
   aside?: ReactNode
 }
 
@@ -19,7 +19,7 @@ export const SectionHeading = ({ id, title, hint, aside }: SectionHeadingProps) 
           {title}
         </h2>
 
-        <p className="mt-4 text-body text-text-soft">{hint}</p>
+        {hint !== undefined && <p className="mt-4 text-body text-text-soft">{hint}</p>}
       </div>
 
       {aside}
