@@ -9,7 +9,7 @@
     "primaryNavigation": "Principal",
     "catalogLink": "Skills",
     "howToLink": "Como usar",
-    "footerNote": "Feito com TanStack Start, Bun e Tailwind. Conteúdo gerado no build."
+    "footerNote": "Skills do Claude mantidas neste repositório."
   },
   "errors": {
     "unexpected": "Algo deu errado. Tente novamente.",
@@ -20,10 +20,8 @@
     "backHome": "Voltar ao catálogo"
   },
   "catalog": {
-    "badge": "Skills do Claude, com antes e depois reais",
-    "titleLead": "Ensine o Claude",
-    "titleTail": "a trabalhar do seu jeito.",
-    "subtitle": "Cada skill é uma pasta com instruções que o Claude carrega quando precisa. Baixe o .zip, coloque na sua pasta de skills e veja a diferença no mesmo prompt.",
+    "badge": "Com exemplos de antes e depois",
+    "subtitle": "Cada skill é uma pasta com instruções que o Claude lê quando o pedido tem a ver com ela. Baixe o .zip e extraia na sua pasta de skills.",
     "browse": "Ver as skills",
     "howTo": "Como instalar",
     "countOne": "1 skill publicada",
@@ -31,9 +29,7 @@
     "countZero": "Nenhuma skill publicada ainda",
     "free": "Download grátis",
     "offline": "Funciona no Claude Code e no app",
-    "sectionLead": "Escolha uma skill.",
-    "sectionTail": "Baixe e use hoje.",
-    "sectionHint": "Busque pelo nome ou pelo que a skill faz. Cada página mostra os arquivos e um exemplo real.",
+    "sectionHint": "Busque pelo nome ou pelo que a skill faz. A página de cada uma mostra os arquivos e, quando houver, um exemplo.",
     "searchLabel": "Buscar skills",
     "searchPlaceholder": "Buscar por nome ou descrição",
     "resultsOne": "1 resultado",
@@ -43,27 +39,28 @@
     "showcase": "Antes e depois",
     "openSkill": "Abrir {name}",
     "noResultsTitle": "Nada encontrado para “{query}”",
-    "noResultsHint": "Tente outra palavra ou limpe a busca para ver todas.",
+    "noResultsHint": "Tente outra palavra ou limpe a busca.",
     "clearSearch": "Limpar busca",
-    "emptyTitle": "O catálogo está pronto para a primeira skill.",
-    "emptyHint": "Crie uma pasta em skills/ com um SKILL.md. No próximo build ela ganha card, página e .zip, sem mudar código.",
+    "emptyTitle": "Ainda não há skills publicadas",
+    "emptyHint": "Crie uma pasta em skills/ com um SKILL.md. No próximo build ela aparece aqui, com página e .zip.",
     "emptyPath": "skills/minha-skill/SKILL.md",
     "emptyFrontmatter": "name: minha-skill\ndescription: O que ela faz e quando usar.",
     "emptyAction": "Ver como funciona",
-    "frontmatterFence": "---"
+    "frontmatterFence": "---",
+    "title": "Skills do Claude para baixar",
+    "sectionTitle": "Todas as skills"
   },
   "howTo": {
-    "lead": "Três passos.",
-    "tail": "Nenhuma configuração.",
-    "hint": "O Claude lê a descrição de cada skill e carrega o resto só quando o pedido combina.",
+    "hint": "O Claude lê a descrição de cada skill e só abre o resto quando o pedido combina com ela.",
     "step1Title": "Baixe o .zip",
-    "step1Body": "Na página da skill, use o botão de download. O arquivo traz a pasta pronta, com o SKILL.md no topo.",
+    "step1Body": "Na página da skill, clique em Baixar .zip. Dentro dele está a pasta da skill, com o SKILL.md.",
     "step2Title": "Extraia na pasta de skills",
     "step2Body": "No Claude Code, extraia em ~/.claude/skills/ ou em .claude/skills/ do projeto. No app, envie o .zip em Configurações › Capacidades.",
     "step2Code": "~/.claude/skills/nome-da-skill/SKILL.md",
-    "step3Title": "Peça normalmente",
-    "step3Body": "Não precisa citar a skill. Quando o pedido combina com a descrição, o Claude usa as instruções sozinho.",
-    "stepLabel": "Passo {number}"
+    "step3Title": "Use o Claude normalmente",
+    "step3Body": "Não precisa chamar a skill pelo nome. Se o pedido combinar com a descrição, o Claude usa as instruções.",
+    "stepLabel": "Passo {number}",
+    "title": "Como instalar"
   },
   "download": {
     "button": "Baixar .zip",
@@ -77,7 +74,7 @@
     "filesTitle": "Arquivos",
     "filesHint": "O .zip traz esta pasta, sem os exemplos de antes e depois.",
     "instructionsTitle": "SKILL.md",
-    "instructionsHint": "As instruções que o Claude lê quando a skill entra em ação.",
+    "instructionsHint": "O que o Claude lê quando usa a skill.",
     "installTitle": "Instalar",
     "installHint": "Extraia o .zip em:",
     "installPath": "~/.claude/skills/",
@@ -85,9 +82,7 @@
     "totalOne": "1 arquivo · {size}"
   },
   "showcase": {
-    "lead": "Antes e depois.",
-    "tail": "O mesmo prompt, com e sem a skill.",
-    "hint": "Resultados reais: o prompt abaixo rodou duas vezes, uma sem a skill e outra com ela.",
+    "hint": "O mesmo prompt rodou duas vezes, uma sem a skill e outra com ela. Os dois resultados estão abaixo, sem edição.",
     "examples": "Exemplos",
     "prompt": "Prompt",
     "without": "Sem a skill",
@@ -97,6 +92,7 @@
     "sliderLabel": "Arraste para comparar antes e depois",
     "sliderValue": "{percent}% mostrando o resultado com a skill",
     "beforeImage": "Resultado sem a skill: {title}",
-    "afterImage": "Resultado com a skill: {title}"
+    "afterImage": "Resultado com a skill: {title}",
+    "title": "Antes e depois"
   }
 }

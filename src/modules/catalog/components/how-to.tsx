@@ -45,8 +45,7 @@ export const HowTo = () => {
     >
       <SectionHeading
         id="how-to-title"
-        lead={t('howTo.lead')}
-        tail={t('howTo.tail')}
+        title={t('howTo.title')}
         hint={t('howTo.hint')}
       />
 

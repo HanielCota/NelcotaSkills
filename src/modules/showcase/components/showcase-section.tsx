@@ -54,8 +54,7 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
     >
       <SectionHeading
         id="showcase-title"
-        lead={t('showcase.lead')}
-        tail={t('showcase.tail')}
+        title={t('showcase.title')}
         hint={t('showcase.hint')}
       />
 

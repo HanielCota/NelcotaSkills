@@ -77,7 +77,7 @@ test('an empty catalog explains how to add the first skill', async () => {
 
   render(<RouterProvider router={router} />)
 
-  expect(await screen.findByText('O catálogo está pronto para a primeira skill.')).toBeDefined()
+  expect(await screen.findByText('Ainda não há skills publicadas')).toBeDefined()
   expect(screen.getByText('skills/minha-skill/SKILL.md')).toBeDefined()
   expect(screen.queryByRole('searchbox')).toBeNull()
 })

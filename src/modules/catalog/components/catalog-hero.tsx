@@ -58,21 +58,9 @@ export const CatalogHero = ({ count }: CatalogHeroProps) => {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative overflow-hidden px-6 pt-24 pb-8 text-center sm:pt-32"
+      className="px-6 pt-24 pb-8 text-center sm:pt-32"
     >
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 -top-64 -z-10 mx-auto h-160 max-w-4xl rounded-full bg-[radial-gradient(closest-side,var(--color-mint),transparent)] opacity-15 blur-3xl"
-      />
-
-      <p className="mx-auto inline-flex animate-rise items-center gap-2 rounded-pill border border-border bg-card/80 py-1.5 pr-4 pl-2 text-note text-text-muted">
-        <span className="grid size-6 place-items-center rounded-full bg-mint/15 text-mint">
-          <Icon
-            name="sparkle"
-            className="size-3.5"
-          />
-        </span>
-
+      <p className="mx-auto inline-flex animate-rise items-center rounded-pill border border-border px-4 py-1.5 text-note text-text-muted">
         {t('catalog.badge')}
       </p>
 
@@ -80,8 +68,7 @@ export const CatalogHero = ({ count }: CatalogHeroProps) => {
         id="hero-title"
         className="mx-auto mt-8 max-w-4xl animate-rise text-title text-text [animation-delay:80ms]"
       >
-        {t('catalog.titleLead')}{' '}
-        <span className="block text-text-muted">{t('catalog.titleTail')}</span>
+        {t('catalog.title')}
       </h1>
 
       <p className="mx-auto mt-6 max-w-prose animate-rise text-body text-text-muted [animation-delay:160ms]">

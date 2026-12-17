@@ -77,8 +77,7 @@ export const CatalogSection = ({ skills }: CatalogSectionProps) => {
     >
       <SectionHeading
         id="skills-title"
-        lead={t('catalog.sectionLead')}
-        tail={t('catalog.sectionTail')}
+        title={t('catalog.sectionTitle')}
         hint={t('catalog.sectionHint')}
       />
 
