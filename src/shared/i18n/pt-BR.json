@@ -18,10 +18,11 @@
   "errors": {
     "unexpected": "Algo deu errado. Tente novamente.",
     "notFoundTitle": "Página não encontrada · NelcotaSkills",
-    "notFoundCode": "Erro 404",
+    "notFoundCode": "404",
     "notFound": "Esta página não existe.",
-    "notFoundHint": "O endereço pode ter mudado ou a skill foi removida.",
-    "backHome": "Voltar ao catálogo"
+    "notFoundHint": "O endereço pode ter mudado ou a skill pode ter saído do catálogo. As que estão publicadas continuam a um clique.",
+    "backHome": "Ver as skills",
+    "howTo": "Como instalar"
   },
   "catalog": {
     "badge": "Com exemplos de antes e depois",

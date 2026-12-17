@@ -14,7 +14,7 @@ test('every catalog message is filled and free of markup', () => {
 
 test('the interface speaks Brazilian Portuguese', () => {
   expect(t('app.language')).toBe('pt-BR')
-  expect(t('errors.backHome')).toBe('Voltar ao catálogo')
+  expect(t('errors.backHome')).toBe('Ver as skills')
 })
 
 test('interpolation fills every parameter and refuses missing or non-finite ones', () => {
