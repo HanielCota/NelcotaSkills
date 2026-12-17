@@ -24,13 +24,13 @@ test('invalid sizes fall back to zero bytes', () => {
 
 test('the command installs one skill from this repository', () => {
   expect(installCommand('email-writer')).toBe(
-    'npx skills add HanielCota/NelcotaSkills --skill email-writer',
+    'npx skills add Nelcota/NelcotaSkills --skill email-writer',
   )
 })
 
 test('an agent makes the command skip the question of where to install', () => {
   expect(installCommand('email-writer', 'codex')).toBe(
-    'npx skills add HanielCota/NelcotaSkills --skill email-writer -a codex',
+    'npx skills add Nelcota/NelcotaSkills --skill email-writer -a codex',
   )
 })
 

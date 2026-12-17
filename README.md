@@ -48,7 +48,7 @@ The site itself is in Brazilian Portuguese.
 Install one in your project with the [skills CLI](https://github.com/vercel-labs/skills); it asks which assistants to install to (add `-g` for every project):
 
 ```sh
-npx skills add HanielCota/NelcotaSkills --skill nelcota-sidebar
+npx skills add Nelcota/NelcotaSkills --skill nelcota-sidebar
 ```
 
 <details>

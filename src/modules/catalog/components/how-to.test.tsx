@@ -46,7 +46,7 @@ test('picking a step and an agent shows the command for that agent and its folde
   const line = screen.getByText((_, element) => element?.tagName === 'CODE')
 
   expect(line.textContent).toBe(
-    '$ npx skills add HanielCota/NelcotaSkills --skill nome-da-skill -a codex',
+    '$ npx skills add Nelcota/NelcotaSkills --skill nome-da-skill -a codex',
   )
   expect(screen.getByText('.agents/skills/')).toBeDefined()
   expect(screen.getByText('Passo 2 de 3')).toBeDefined()
@@ -60,7 +60,7 @@ test('the command can be copied', async () => {
   await user.click(screen.getByRole('button', { name: 'Copiar comando' }))
 
   expect(await navigator.clipboard.readText()).toBe(
-    'npx skills add HanielCota/NelcotaSkills --skill nome-da-skill -a claude-code',
+    'npx skills add Nelcota/NelcotaSkills --skill nome-da-skill -a claude-code',
   )
   expect(await screen.findByRole('button', { name: 'Copiado' })).toBeDefined()
 })

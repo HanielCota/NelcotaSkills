@@ -25,7 +25,7 @@ const SKILL: SkillDetail = {
   totalSize: 1548,
 }
 
-const COMMAND = 'npx skills add HanielCota/NelcotaSkills --skill email-writer'
+const COMMAND = 'npx skills add Nelcota/NelcotaSkills --skill email-writer'
 
 /** A terminal line that shows the install command, whose words sit in their own spans. */
 const isCommandLine = (_: string, element: Element | null) =>
