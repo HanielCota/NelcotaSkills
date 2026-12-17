@@ -37,7 +37,19 @@ const toRgba = (text: string): Rgba | null => {
 
 type Backdrop = { color: Rgba; review: boolean }
 
-const canvasColor = () => (getComputedStyle(document.documentElement).colorScheme.split(' ').includes('dark') ? { ...BLACK } : { ...WHITE })
+// "dark" alone paints a dark canvas; "light dark" follows the user's preference.
+const isDarkCanvas = () => {
+  const schemes = getComputedStyle(document.documentElement).colorScheme.split(' ')
+
+  if (!schemes.includes('dark')) return false
+
+  if (!schemes.includes('light')) return true
+
+
+  return matchMedia('(prefers-color-scheme: dark)').matches
+}
+
+const canvasColor = () => (isDarkCanvas() ? { ...BLACK } : { ...WHITE })
 
 const backdropOf = (el: Element, model: PageModel): Backdrop => {
   const layers: Rgba[] = []

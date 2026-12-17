@@ -1,7 +1,7 @@
 // A local file or folder is served over HTTP: fetch() and the network scenarios need a real origin, not file://.
 
 import { createReadStream, existsSync, statSync } from 'node:fs'
-import { createServer, type Server } from 'node:http'
+import { createServer, type ServerResponse, type Server } from 'node:http'
 import { extname, join, normalize, relative, resolve, sep } from 'node:path'
 
 const TYPES: Record<string, string> = {
@@ -23,8 +23,17 @@ const TYPES: Record<string, string> = {
 
 export type Served = { url: string; close: () => Promise<void> }
 
-const fileFor = (root: string, pathname: string) => {
-  const target = normalize(join(root, decodeURIComponent(pathname)))
+// A malformed escape (/img/100%.png) is a bad request, not a crash of the server.
+const decodePath = (pathname: string) => {
+  try {
+    return decodeURIComponent(pathname)
+  } catch {
+    return null
+  }
+}
+
+const fileFor = (root: string, decoded: string) => {
+  const target = normalize(join(root, decoded))
   const inside = relative(root, target)
 
   if (inside.startsWith('..') || inside.includes(`..${sep}`)) return null
@@ -33,6 +42,11 @@ const fileFor = (root: string, pathname: string) => {
   const file = existsSync(target) && statSync(target).isDirectory() ? join(target, 'index.html') : target
 
   return existsSync(file) && statSync(file).isFile() ? file : null
+}
+
+const answerText = (response: ServerResponse, status: number, text: string) => {
+  response.writeHead(status, { 'content-type': 'text/plain; charset=utf-8' })
+  response.end(text)
 }
 
 const listen = (server: Server) =>
@@ -52,14 +66,12 @@ export const serveLocal = async (path: string): Promise<Served> => {
   const root = isDirectory ? absolute : resolve(absolute, '..')
   const entry = isDirectory ? '' : relative(root, absolute).split(sep).join('/')
   const server = createServer((request, response) => {
-    const file = fileFor(root, new URL(request.url ?? '/', 'http://localhost').pathname)
+    const decoded = decodePath(new URL(request.url ?? '/', 'http://localhost').pathname)
+    const file = decoded === null ? null : fileFor(root, decoded)
 
-    if (file === null) {
-      response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
-      response.end('not found')
+    if (decoded === null) return answerText(response, 400, 'bad request')
 
-      return
-    }
+    if (file === null) return answerText(response, 404, 'not found')
 
     response.writeHead(200, { 'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-store' })
     createReadStream(file).pipe(response)

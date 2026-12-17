@@ -64,6 +64,11 @@ test('a --set without "=" is refused instead of cutting the key short', () => {
   expect(read(['page.html', '--set', '=.x']).error).toContain('--set takes <key>=<selector>')
 })
 
+test('a --set with an empty selector is refused before it reaches the page', () => {
+  expect(read(['page.html', '--set', 'columns=']).error).toBe('--set columns= needs a selector after "="')
+  expect(read(['page.html', '--set', 'icons=  ']).error).toBe('--set icons= needs a selector after "="')
+})
+
 test('a selectors file that cannot be read or is not an object stops the run', () => {
   expect(readSelectorFile('nope.json', () => {
     throw new Error('ENOENT')
@@ -71,6 +76,7 @@ test('a selectors file that cannot be read or is not an object stops the run', (
   expect(readSelectorFile('bad.json', () => '{ icons').error).toBe('--selectors: bad.json is not a JSON object')
   expect(readSelectorFile('list.json', () => '["x"]').error).toBe('--selectors: list.json is not a JSON object')
   expect(readSelectorFile('ok.json', () => '{"icons": ".i", "n": 1}').selectors).toEqual({ icons: '.i' })
+  expect(readSelectorFile('blank.json', () => '{"columns": " "}').error).toBe('--selectors: "columns" in blank.json needs a selector')
 })
 
 test('the page is required and only one is measured at a time', () => {
@@ -82,6 +88,10 @@ test('a bad viewport or wait is refused', () => {
   expect(read(['page.html', '--viewport', '1280']).error).toContain('--viewport')
   expect(read(['page.html', '--wait', '-5']).error).toContain('--wait')
   expect(readViewport('390x844')).toEqual({ width: 390, height: 844 })
+  expect(readViewport('0x0')).toBeNull()
+  expect(readViewport('390x0')).toBeNull()
+  expect(readViewport('390.5x844')).toBeNull()
+  expect(readViewport('-390x844')).toBeNull()
   expect(readWait('abc')).toBeNull()
 })
 

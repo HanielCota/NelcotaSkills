@@ -17,13 +17,22 @@ export type Comparison = { total: { before: Sum; after: Sum }; runs: Diff[]; add
 const GAP = 24
 const LABEL_HEIGHT = 40
 
+// A truncated or hand-edited report is not a report: the caller answers with a usage error, not a crash.
+const parseJson = (text: string): unknown => {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
 export const readReport = (dir: string): Result<Report> => {
   const file = join(dir, 'report.json')
 
   if (!existsSync(file)) return fail(`no report.json in ${dir}: run "audit --out ${dir}" first`)
 
 
-  const raw: unknown = JSON.parse(readFileSync(file, 'utf8'))
+  const raw = parseJson(readFileSync(file, 'utf8'))
 
   return isReport(raw) ? ok(raw) : fail(`${file} is not a nelcota-chaos report`)
 }

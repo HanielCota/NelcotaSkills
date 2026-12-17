@@ -8,12 +8,25 @@ import { capRuns, emptySum, sumOf, type Group, type Report, type RunReport, type
 
 type Merged = { raw: RawGroup; runs: string[]; isNew: boolean }
 
+// A baseline that failed or was skipped measured nothing: its place has no baseline, not an empty one.
+const isMeasuredBaseline = (result: RunResult) => result.scenario === 'baseline' && result.error === null && result.skipped === null
+
 const baselineKeys = (results: readonly RunResult[]) => {
   const keys = new Map<string, Set<string>>()
 
-  for (const result of results.filter((item) => item.scenario === 'baseline')) keys.set(result.place, new Set(result.groups.map((group) => group.key)))
+  for (const result of results.filter(isMeasuredBaseline)) keys.set(result.place, new Set(result.groups.map((group) => group.key)))
 
   return keys
+}
+
+// Without a baseline for its place, nothing says chaos made the group: it is not marked new.
+const isNewUnderChaos = (baselines: ReadonlyMap<string, ReadonlySet<string>>, result: RunResult, key: string) => {
+  if (result.scenario === 'baseline') return false
+
+
+  const known = baselines.get(result.place)
+
+  return known !== undefined && !known.has(key)
 }
 
 const absorb = (merged: Merged, group: RawGroup, run: string, isNew: boolean) => {
@@ -34,7 +47,7 @@ const mergeGroups = (results: readonly RunResult[]) => {
 
   for (const result of results) {
     for (const group of result.groups) {
-      const isNew = result.scenario !== 'baseline' && baselines.get(result.place)?.has(group.key) !== true
+      const isNew = isNewUnderChaos(baselines, result, group.key)
       const known = merged.get(group.key)
 
       if (known === undefined) merged.set(group.key, { raw: group, runs: [result.name], isNew })

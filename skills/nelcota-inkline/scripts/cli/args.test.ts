@@ -33,3 +33,9 @@ test('no arguments, or --help, asks for help', () => {
   expect(parseArgs([]).ok && parseArgs([])).toMatchObject({ value: { command: 'help' } })
   expect(parseArgs(['--help'])).toMatchObject({ value: { command: 'help' } })
 })
+
+test('a blank value is refused instead of read as zero', () => {
+  expect(parseArgs(['audit', '--window='])).toEqual({ ok: false, error: '--window needs a value' })
+  expect(parseArgs(['audit', '--miss', ' '])).toEqual({ ok: false, error: '--miss needs a number of pixels, got " "' })
+  expect(parseArgs(['audit', '--subpixel', 'Infinity'])).toEqual({ ok: false, error: '--subpixel needs a number of pixels, got "Infinity"' })
+})

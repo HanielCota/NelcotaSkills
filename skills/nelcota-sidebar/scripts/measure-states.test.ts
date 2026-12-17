@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { judgeDrawer } from './measure-mobile.ts'
+import { judgeDrawer, tapOutsideX } from './measure-mobile.ts'
 import { judgeReload, startsSlowly } from './measure-states.ts'
 
 test('a reload that keeps the closed width on every frame passes', () => {
@@ -17,6 +17,11 @@ test('a reload that paints open first and then closes is caught', () => {
 
 test('a reload with no frames reports the missing column', () => {
   expect(judgeReload(48, [])).toContain('did not come back')
+})
+
+test('a panel removed on close that stays absent after the reload kept its state', () => {
+  expect(judgeReload(0, [])).toBeNull()
+  expect(judgeReload(0, [280, 280])).toContain('the state is forgotten: 280px instead of 0px')
 })
 
 test('the curve is judged only on a normal frame', () => {
@@ -45,4 +50,14 @@ test('a drawer whose rows are not found does not pass the tap check by default',
 
 test('no dialog at all is one clear failure', () => {
   expect(judgeDrawer(null)).toEqual(['the menu button opened no dialog (mobile.md: a <dialog> opened with showModal())'])
+})
+
+test('a tap outside the drawer lands in the free strip beside it', () => {
+  expect(tapOutsideX({ left: 0, right: 300 }, 390)).toBe(345)
+  expect(tapOutsideX({ left: 90, right: 390 }, 390)).toBe(45)
+})
+
+test('a drawer as wide as the screen leaves nowhere to tap outside it', () => {
+  expect(tapOutsideX({ left: 0, right: 390 }, 390)).toBeNull()
+  expect(tapOutsideX({ left: 0, right: 380 }, 390)).toBeNull()
 })

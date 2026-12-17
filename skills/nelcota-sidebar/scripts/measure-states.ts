@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { clickToggle, settle, waitForShell, withPage, type Page, type Session } from './measure-browser.ts'
 
 const SAME = 0.5
+const NO_COLUMN = 'no column to follow'
 
 // The curve covers about a third one frame into the transition. Under 15% there means it idles first.
 // A second frame later than 50ms (a cold start) says nothing about the curve, so it is not judged.
@@ -21,20 +22,19 @@ export const startsSlowly = (progress: string) => {
 const findTarget = (page: Page, columns: string[]) =>
   page.evaluate((wanted) => wanted.findLast((column) => document.querySelector(column) !== null) ?? null, columns)
 
-// The width of that column, after two frames if asked.
-const readWidth = (page: Page, columns: string[], afterTwoFrames = false) =>
+// The width of that one column, after two frames if asked. A column removed from the page on close
+// is 0 wide: falling back to another column would compare two different elements.
+const readWidth = (page: Page, target: string, afterTwoFrames = false) =>
   page.evaluate(
-    async ({ wanted, wait }) => {
+    async ({ column, wait }) => {
       if (wait) {
         await new Promise(requestAnimationFrame)
         await new Promise(requestAnimationFrame)
       }
 
-      const target = wanted.map((column) => document.querySelector(column)).findLast((el) => el !== null)
-
-      return target?.getBoundingClientRect().width ?? 0
+      return document.querySelector(column)?.getBoundingClientRect().width ?? 0
     },
-    { wanted: columns, wait: afterTwoFrames },
+    { column: target, wait: afterTwoFrames },
   )
 
 // With reduced motion the toggle lands in its final state at once: two frames after
@@ -46,15 +46,19 @@ export const runReducedMotion = async (session: Session, failures: string[]) => 
 
 
   const result = await withPage(session, { row: null, settings: { reducedMotion: 'reduce' } }, async (page) => {
-    const before = await readWidth(page, columns)
+    const target = await findTarget(page, columns)
+
+    if (target === null) return { error: NO_COLUMN, before: 0, early: 0, final: 0 }
+
+    const before = await readWidth(page, target)
     const clickError = await clickToggle(page, toggle)
 
     if (clickError !== null) return { error: clickError, before, early: 0, final: 0 }
 
-    const early = await readWidth(page, columns, true)
+    const early = await readWidth(page, target, true)
     await settle(page)
 
-    return { error: null, before, early, final: await readWidth(page, columns) }
+    return { error: null, before, early, final: await readWidth(page, target) }
   })
 
   if (result.error !== null) {
@@ -115,7 +119,8 @@ const collectWidths = (page: Page) =>
 export const judgeReload = (closed: number, widths: number[]) => {
   const final = widths.at(-1)
 
-  if (final === undefined) return 'the column did not come back within 5s'
+  // A column removed from the page on close is 0 wide, and staying absent after the reload keeps that state.
+  if (final === undefined) return closed <= SAME ? null : 'the column did not come back within 5s'
 
   if (Math.abs(final - closed) > SAME) return `the state is forgotten: ${final}px instead of ${closed}px (collapse.md, "Remembering the state"; --no-persist if that is on purpose)`
 
@@ -137,13 +142,16 @@ export const runPersist = async (session: Session, failures: string[]) => {
 
   const problem = await withPage(session, { row: null, settings: {} }, async (page) => {
     const target = await findTarget(page, columns)
-    const open = await readWidth(page, columns)
+
+    if (target === null) return NO_COLUMN
+
+    const open = await readWidth(page, target)
     const clickError = await clickToggle(page, toggle)
 
-    if (target === null || clickError !== null) return clickError ?? 'no column to follow'
+    if (clickError !== null) return clickError
 
     await settle(page)
-    const closed = await readWidth(page, columns)
+    const closed = await readWidth(page, target)
 
     if (Math.abs(closed - open) <= SAME) return `the toggle did not change the column (${open}px), so a reload proves nothing`
 
@@ -159,11 +167,11 @@ export const runPersist = async (session: Session, failures: string[]) => {
   return `reload ${problem === null ? '✓' : '✗'}`
 }
 
-const pressAndRead = async (page: Page, keys: string, columns: string[]) => {
+const pressAndRead = async (page: Page, keys: string, target: string) => {
   await page.keyboard.press(keys)
   await settle(page)
 
-  return readWidth(page, columns)
+  return readWidth(page, target)
 }
 
 const readExpanded = (page: Page, toggle: string | null) =>
@@ -180,13 +188,17 @@ export const runShortcut = async (session: Session, failures: string[]) => {
 
 
   const problems = await withPage(session, { row: null, settings: {} }, async (page) => {
-    const before = await readWidth(page, columns)
-    const closed = await pressAndRead(page, shortcut, columns)
+    const target = await findTarget(page, columns)
+
+    if (target === null) return [NO_COLUMN]
+
+    const before = await readWidth(page, target)
+    const closed = await pressAndRead(page, shortcut, target)
 
     if (Math.abs(closed - before) <= SAME) return [`${shortcut} did not change the column (${before}px)`]
 
     const expanded = await readExpanded(page, toggle)
-    const back = await pressAndRead(page, shortcut, columns)
+    const back = await pressAndRead(page, shortcut, target)
     const found: string[] = []
 
     if (expanded === 'true') found.push(`after ${shortcut} the toggle still says aria-expanded="true"`)

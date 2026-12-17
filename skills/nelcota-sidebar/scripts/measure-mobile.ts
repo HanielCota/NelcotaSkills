@@ -14,7 +14,7 @@ const TAP = 43.5
 
 export type DrawerState = { isModal: boolean; hasFocus: boolean; expanded: string | null; smallest: number | null; focusable: number }
 
-type Phone = { page: Page; menu: string; isRtl: boolean; found: string[] }
+type Phone = { page: Page; menu: string; found: string[]; skipped: string[] }
 
 // Defined in the page by the snippets of measure.md; they exist only there.
 declare global {
@@ -126,13 +126,46 @@ const checkEscape = async ({ page, menu, found }: Phone) => {
   if (!state.isOpen && !state.isMenuFocused) found.push('after the drawer closes, focus is not back on the menu button')
 }
 
-const checkTapOutside = async ({ page, menu, isRtl, found }: Phone) => {
+// Narrower free strips than this are the drawer's own edge, not room to tap beside it.
+const MIN_TAP_ROOM = 16
+
+// Where to tap beside the open drawer: the middle of the wider free strip, or null when the drawer
+// covers (nearly) the whole width and there is nothing outside it to tap.
+export const tapOutsideX = (drawer: { left: number; right: number }, width: number) => {
+  const roomLeft = Math.max(0, drawer.left)
+  const roomRight = Math.max(0, width - drawer.right)
+
+  if (Math.max(roomLeft, roomRight) < MIN_TAP_ROOM) return null
+
+  return roomRight >= roomLeft ? width - roomRight / 2 : roomLeft / 2
+}
+
+const readDrawerEdges = (page: Page) =>
+  page.evaluate((drawer) => {
+    const box = document.querySelector(drawer)?.getBoundingClientRect()
+
+    return box === undefined ? null : { left: box.left, right: box.right }
+  }, DRAWER)
+
+const checkTapOutside = async ({ page, menu, found, skipped }: Phone) => {
   const clickError = await clickToggle(page, menu)
 
   if (clickError !== null) return
 
   await settle(page)
-  await page.mouse.click(isRtl ? 8 : PHONE.width - 8, PHONE.height / 2)
+  const edges = await readDrawerEdges(page)
+
+  if (edges === null) return
+
+  const x = tapOutsideX(edges, PHONE.width)
+
+  if (x === null) {
+    skipped.push('tap outside skipped (the drawer covers the whole width)')
+
+    return
+  }
+
+  await page.mouse.click(x, PHONE.height / 2)
   await settle(page)
 
   if ((await readClosed(page, menu)).isOpen) found.push('a tap outside the drawer does not close it')
@@ -169,27 +202,28 @@ const checkDrawer = async (phone: Phone) => {
 }
 
 const checkPhone = async (page: Page, session: Session) => {
-  const { menu, isRtl } = session.options
+  const { menu } = session.options
   const found = await findBugs(page, { toggle: '', columns: '', state: 'loaded' })
+  const skipped: string[] = []
   const inline = await readInline(page)
 
   if (inline > PHONE.width / 2) found.push(`columns take ${Math.round(inline)}px of a ${PHONE.width}px screen: below 48rem the sidebar becomes a drawer (mobile.md)`)
 
   if (menu === null && inline === 0) found.push('no sidebar on a phone and no --menu: pass --menu <the button that opens the drawer>')
 
-  if (menu !== null) await checkDrawer({ page, menu, isRtl, found })
+  if (menu !== null) await checkDrawer({ page, menu, found, skipped })
 
-  return found
+  return { found, skipped }
 }
 
 export const runMobile = async (session: Session, failures: string[]) => {
   if (!session.options.hasMobile) return 'phone: skipped (--no-mobile)'
 
-  const found = await withPage(session, { row: null, settings: SETTINGS }, (page) => checkPhone(page, session))
+  const { found, skipped } = await withPage(session, { row: null, settings: SETTINGS }, (page) => checkPhone(page, session))
 
   for (const problem of found) failures.push(`phone: ${problem}`)
 
-  return `phone ${found.length === 0 ? '✓' : '✗'}`
+  return [`phone ${found.length === 0 ? '✓' : '✗'}`, ...skipped.map((note) => `phone: ${note}`)].join('\n')
 }
 
 // phone.png with the drawer closed, phone-drawer.png with it open.

@@ -3,6 +3,7 @@
 
 import { boxOf, elementBox } from './geometry.ts'
 import type { Finding } from './group.ts'
+import type { Severity } from './types.ts'
 
 export type Shift = { value: number; time: number; node: Element | null; area: number }
 
@@ -70,6 +71,14 @@ export const collectShifts = () =>
     }, COLLECT_DELAY)
   })
 
+// web.dev's bands: good up to 0.1, poor above 0.25, so the limits themselves still pass a band.
+export const clsSeverity = (value: number): Severity | null => {
+  if (value <= CLS_WARNING) return null
+
+
+  return value > CLS_MAJOR ? 'major' : 'warning'
+}
+
 // The element that moved the most in the worst window, or the body when it is gone.
 const movedElement = (worst: Window) => {
   const moved = [...worst.shifts].sort((a, b) => b.value * b.area - a.value * a.area)[0]?.node ?? null
@@ -80,11 +89,12 @@ const movedElement = (worst: Window) => {
 export const findLayoutShift = async (): Promise<Finding[]> => {
   const worst = worstWindow(await collectShifts())
 
-  if (worst === null || worst.value < CLS_WARNING) return []
+  const sev = worst === null ? null : clsSeverity(worst.value)
+
+  if (worst === null || sev === null) return []
 
 
   const el = movedElement(worst)
-  const sev = worst.value >= CLS_MAJOR ? 'major' : 'warning'
 
   return [{ kind: 'layout-shift', sev, el, box: el === document.body ? boxOf(new DOMRect()) : elementBox(el), cause: { kind: 'unreserved-space', el, is: `CLS ${worst.value.toFixed(3)}` }, metric: worst.value }]
 }

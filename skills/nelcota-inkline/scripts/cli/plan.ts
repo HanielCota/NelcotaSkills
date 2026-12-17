@@ -43,7 +43,7 @@ const pickBreakpoints = (flags: Flags, config: Config | null): Result<Breakpoint
   if (flags.viewport !== null) {
     const size = parseSize(flags.viewport)
 
-    return size === null ? fail(`--viewport is WxH, got "${flags.viewport}"`) : ok([{ name: `${String(size.width)}x${String(size.height)}`, ...size }])
+    return size === null ? fail(`--viewport is WxH in whole pixels above 0, got "${flags.viewport}"`) : ok([{ name: `${String(size.width)}x${String(size.height)}`, ...size }])
   }
 
   const all = config === null || config.breakpoints.length === 0 ? [DEFAULT_BREAKPOINT] : config.breakpoints
@@ -82,27 +82,39 @@ type Threshold = 'subpixel' | 'miss' | 'window'
 
 const thresholdOf = (name: Threshold, flags: Flags, config: Config | null) => flags[name] ?? config?.thresholds[name] ?? PROBE_DEFAULTS[name]
 
-const probeOptions = (flags: Flags, config: Config | null): Omit<ProbeOptions, 'overlay'> => ({
-  scope: flags.scope ?? config?.scope ?? PROBE_DEFAULTS.scope,
-  ignore: [...(config?.ignore ?? []), ...flags.ignore],
-  subpixel: thresholdOf('subpixel', flags, config),
-  miss: thresholdOf('miss', flags, config),
-  window: thresholdOf('window', flags, config),
-})
+// Values within subpixel share a line, so a window at or under it compares nothing and every check passes;
+// a miss under subpixel could never be reached.
+const pickProbe = (flags: Flags, config: Config | null): Result<Omit<ProbeOptions, 'overlay'>> => {
+  const subpixel = thresholdOf('subpixel', flags, config)
+  const miss = thresholdOf('miss', flags, config)
+  const window = thresholdOf('window', flags, config)
+
+  if (window <= subpixel) return fail(`window (${String(window)}px) must be larger than subpixel (${String(subpixel)}px)`)
+
+  if (miss < subpixel) return fail(`miss (${String(miss)}px) must be at least subpixel (${String(subpixel)}px)`)
+
+
+  return ok({ scope: flags.scope ?? config?.scope ?? PROBE_DEFAULTS.scope, ignore: [...(config?.ignore ?? []), ...flags.ignore], subpixel, miss, window })
+}
 
 export const resolvePlan = (positional: string[], flags: Flags, config: Config | null, cwd: string): Result<Plan> => {
-  const read = allFields({ target: pickTarget(positional, config, flags, cwd), breakpoints: pickBreakpoints(flags, config), scenarios: pickScenarios(flags, config) })
+  const read = allFields({
+    target: pickTarget(positional, config, flags, cwd),
+    breakpoints: pickBreakpoints(flags, config),
+    scenarios: pickScenarios(flags, config),
+    probe: pickProbe(flags, config),
+  })
 
   if (!read.ok) return fail(read.error)
 
 
-  const { target, breakpoints, scenarios } = read.value
+  const { target, breakpoints, scenarios, probe } = read.value
 
   return ok({
     ...target,
     breakpoints,
     scenarios,
-    probe: probeOptions(flags, config),
+    probe,
     failOn: flags.failOn ?? config?.failOn ?? 'none',
     cdp: flags.cdp,
     tab: flags.tab,

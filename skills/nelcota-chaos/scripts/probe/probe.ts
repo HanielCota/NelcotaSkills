@@ -23,7 +23,6 @@ type SyncCheck = (model: PageModel, options: ProbeOptions) => Finding[]
 
 const SYNC_CHECKS: Partial<Record<Check, SyncCheck>> = {
   layout: (model) => [...findOverflow(model), ...findClipping(model), ...findCollisions(model), ...findWrappedControls(model), ...findRawValues(model)],
-  images: (model) => findBrokenImages(model),
   contrast: (model) => findLowContrast(model),
   targets: (model, options) => (options.touch ? findSmallTargets(model) : []),
   empty: (model, options) => (options.baseline === null ? [] : [...findBlankEmptyStates(model, options.baseline), ...findWhiteScreen(model)]),
@@ -33,9 +32,10 @@ const SYNC_CHECKS: Partial<Record<Check, SyncCheck>> = {
 
 const runChecks = async (model: PageModel, options: ProbeOptions) => {
   const findings = options.checks.flatMap((check) => SYNC_CHECKS[check]?.(model, options) ?? [])
+  const images = options.checks.includes('images') ? await findBrokenImages(model) : []
   const shifts = options.checks.includes('shift') ? await findLayoutShift() : []
 
-  return [...findings, ...takePopupFindings(), ...shifts]
+  return [...findings, ...images, ...takePopupFindings(), ...shifts]
 }
 
 export const measureProbe = async (options: ProbeOptions): Promise<ProbeResult> => {

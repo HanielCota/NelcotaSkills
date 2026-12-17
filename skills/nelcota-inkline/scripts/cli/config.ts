@@ -36,19 +36,24 @@ const STRING_STEPS: Record<string, (target: string) => Step> = {
   waitFor: (target) => ({ waitFor: target }),
 }
 
+// The browser takes whole pixels, and treats a size of 0 as "no override".
+const isPixels = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value > 0
+
 export const parseSize = (value: string): { width: number; height: number } | null => {
   const match = /^(\d+)\s*[x×]\s*(\d+)$/.exec(value.trim())
 
   if (match === null) return null
 
 
-  return { width: Number(match[1]), height: Number(match[2]) }
+  const size = { width: Number(match[1]), height: Number(match[2]) }
+
+  return isPixels(size.width) && isPixels(size.height) ? size : null
 }
 
 const heightFor = (width: number) => (width < PHONE_WIDTH ? PHONE_HEIGHT : DESKTOP_HEIGHT)
 
 const sizeOf = (value: unknown) => {
-  if (typeof value === 'number' && value > 0) return { width: value, height: heightFor(value) }
+  if (isPixels(value)) return { width: value, height: heightFor(value) }
 
   if (typeof value === 'string') return parseSize(value)
 
@@ -57,7 +62,7 @@ const sizeOf = (value: unknown) => {
 
   const { width, height } = value
 
-  return typeof width === 'number' && typeof height === 'number' ? { width, height } : null
+  return isPixels(width) && isPixels(height) ? { width, height } : null
 }
 
 const readBreakpoint = (name: string, value: unknown): Result<Breakpoint> => {
@@ -66,7 +71,7 @@ const readBreakpoint = (name: string, value: unknown): Result<Breakpoint> => {
   if (size !== null) return ok({ name, ...size })
 
 
-  return fail(`breakpoints.${name} must be a width, "WxH" or { "width", "height" }`)
+  return fail(`breakpoints.${name} must be a width, "WxH" or { "width", "height" }, in whole pixels above 0`)
 }
 
 const readBreakpoints = (value: unknown): Result<Breakpoint[]> => {
@@ -100,7 +105,7 @@ const readStep = (value: unknown, where: string): Result<Step> => {
 
   const step = value[key]
 
-  if (key === 'wait') return typeof step === 'number' && step >= 0 ? ok({ wait: step }) : fail(`${where}.wait must be milliseconds`)
+  if (key === 'wait') return typeof step === 'number' && Number.isFinite(step) && step >= 0 ? ok({ wait: step }) : fail(`${where}.wait must be milliseconds`)
 
 
   return readStringStep(key, step, where)
@@ -145,7 +150,7 @@ const readThresholds = (value: unknown): Result<Partial<Thresholds>> => {
 
 
   const entries = Object.entries(value)
-  const bad = entries.find(([name, number]) => !['subpixel', 'miss', 'window'].includes(name) || typeof number !== 'number' || number < 0)
+  const bad = entries.find(([name, number]) => !['subpixel', 'miss', 'window'].includes(name) || typeof number !== 'number' || !Number.isFinite(number) || number < 0)
 
   return bad === undefined ? ok(Object.fromEntries(entries) as Partial<Thresholds>) : fail(`thresholds.${bad[0]} must be subpixel, miss or window with a number of pixels`)
 }

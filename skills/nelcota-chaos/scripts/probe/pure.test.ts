@@ -2,8 +2,8 @@
 
 import { expect, test } from 'bun:test'
 
-import { blend, contrastRatio, parseRgb, requiredRatio, toHex } from './color.ts'
-import { worstWindow, type Shift } from './shift.ts'
+import { blend, contrastRatio, floorRatio, parseRgb, requiredRatio, toHex } from './color.ts'
+import { clsSeverity, worstWindow, type Shift } from './shift.ts'
 
 const WHITE = { r: 255, g: 255, b: 255, a: 1 }
 
@@ -19,6 +19,14 @@ const contrastFollowsWcag = () => {
   expect(contrastRatio(black, WHITE)).toBe(21)
   expect(contrastRatio(grey, WHITE)).toBe(2.5)
   expect(toHex(grey)).toBe('#a3a3ad')
+}
+
+const floorIgnoresFloatNoise = () => {
+  // 4.35 * 100 is 434.99999999999994 in floating point: a plain floor would report 4.34.
+  expect(floorRatio(4.35)).toBe(4.35)
+  expect(floorRatio(2.9999999999999996)).toBe(3)
+  expect(floorRatio(4.499)).toBe(4.49)
+  expect(floorRatio(2.999)).toBe(2.99)
 }
 
 const largeTextNeedsLess = () => {
@@ -40,6 +48,14 @@ const blendsTranslucentText = () => {
 
 const shift = (time: number, value: number): Shift => ({ time, value, node: null, area: 1 })
 
+const clsFollowsWebDevBands = () => {
+  expect(clsSeverity(0.05)).toBeNull()
+  expect(clsSeverity(0.1)).toBeNull()
+  expect(clsSeverity(0.1001)).toBe('warning')
+  expect(clsSeverity(0.25)).toBe('warning')
+  expect(clsSeverity(0.2501)).toBe('major')
+}
+
 const groupsShiftsInSessionWindows = () => {
   expect(worstWindow([])).toBeNull()
 
@@ -60,9 +76,13 @@ const windowsEndAfterFiveSeconds = () => {
 
 test('contrast is the WCAG ratio, floored to two decimals', contrastFollowsWcag)
 
+test('the floor to two decimals ignores floating point noise, not real shortfalls', floorIgnoresFloatNoise)
+
 test('large text (24px, or 18.66px bold) needs 3:1', largeTextNeedsLess)
 
 test('translucent text is blended over its background first', blendsTranslucentText)
+
+test('CLS follows the web.dev bands: 0.1 is good, 0.25 is still a warning', clsFollowsWebDevBands)
 
 test('layout shifts less than 1s apart add up in one window', groupsShiftsInSessionWindows)
 

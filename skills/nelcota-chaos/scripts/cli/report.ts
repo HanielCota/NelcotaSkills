@@ -101,5 +101,22 @@ export const toText = (report: Report) =>
 
 export const capRuns = (runs: readonly string[]) => (runs.length > MAX_RUNS ? { runs: runs.slice(0, MAX_RUNS), more: runs.length - MAX_RUNS } : { runs: [...runs] })
 
-export const isReport = (value: unknown): value is Report =>
-  isRecord(value) && value['v'] === 1 && value['tool'] === 'nelcota-chaos' && Array.isArray(value['groups']) && Array.isArray(value['runs']) && isRecord(value['plan'])
+const isCount = (value: unknown) => typeof value === 'number' && Number.isFinite(value)
+
+const isSum = (value: unknown): value is Sum => isRecord(value) && isCount(value['critical']) && isCount(value['major']) && isCount(value['warning'])
+
+const isRunReport = (value: unknown): value is RunReport => isRecord(value) && typeof value['run'] === 'string' && isSum(value['sum'])
+
+const isGroupEntry = (value: unknown) => isRecord(value) && typeof value['key'] === 'string' && typeof value['sev'] === 'string'
+
+const isStrings = (value: unknown) => Array.isArray(value) && value.every((item) => typeof item === 'string')
+
+// --against repeats the plan: its lists and seed are read as they are.
+const isPlanRecord = (value: unknown) =>
+  isRecord(value) && isStrings(value['routes']) && isStrings(value['viewports']) && isStrings(value['scenarios']) && isStrings(value['ignore']) && isCount(value['seed'])
+
+// Deep enough for compare: totals, every run's totals and every group's key and severity are read from it.
+const hasReportParts = (value: Record<string, unknown>) =>
+  isSum(value['sum']) && Array.isArray(value['runs']) && value['runs'].every(isRunReport) && Array.isArray(value['groups']) && value['groups'].every(isGroupEntry)
+
+export const isReport = (value: unknown): value is Report => isRecord(value) && value['v'] === 1 && value['tool'] === 'nelcota-chaos' && isPlanRecord(value['plan']) && hasReportParts(value)

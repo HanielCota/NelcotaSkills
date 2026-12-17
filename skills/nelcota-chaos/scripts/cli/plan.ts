@@ -52,14 +52,21 @@ const HEIGHTS: [number, number][] = [
 
 export const heightFor = (width: number) => HEIGHTS.find(([min]) => width >= min)?.[1] ?? 740
 
+// A side under 200px is no real screen; past 4096px the screenshots grow too big to read or even capture.
+const MIN_SIDE = 200
+const MAX_SIDE = 4096
+
+const isSide = (value: number) => Number.isInteger(value) && value >= MIN_SIDE && value <= MAX_SIDE
+
 export const parseViewport = (value: string): Result<Viewport> => {
   const match = /^(\d+)(?:\s*[x×]\s*(\d+))?$/.exec(value.trim())
   const width = Number(match?.[1])
+  const height = match?.[2] === undefined ? heightFor(width) : Number(match[2])
 
-  if (match === null || !Number.isInteger(width) || width < 200) return fail(`viewport "${value}" must be a width of 200 or more, or WxH`)
+  if (match === null || !isSide(width) || !isSide(height)) return fail(`viewport "${value}" must be a width, or WxH, each from ${String(MIN_SIDE)} to ${String(MAX_SIDE)}`)
 
 
-  return ok({ width, height: match[2] === undefined ? heightFor(width) : Number(match[2]) })
+  return ok({ width, height })
 }
 
 export const viewportName = (viewport: Viewport) => (viewport.height === heightFor(viewport.width) ? String(viewport.width) : `${String(viewport.width)}x${String(viewport.height)}`)
