@@ -31,8 +31,26 @@
 	# Archives are downloads.
 	header /downloads/* Content-Disposition "attachment"
 
+	# The skills have no page of their own: their list is a section of the home page.
+	@skillList path /skills /skills/
+	redir @skillList /#skills 302
+
+	# One address per page: its index.html and a trailing slash move to the short address.
+	@indexFile path_regexp indexFile ^(.+)/index\.html$
+	@trailingSlash path_regexp trailingSlash ^(.+)/$
+	redir /index.html /{?query} 301
+	redir @indexFile {re.indexFile.1}{?query} 301
+	redir @trailingSlash {re.trailingSlash.1}{?query} 301
+
+	# Browsers and crawlers still ask for /favicon.ico; the site's icon is a PNG.
+	rewrite /favicon.ico /favicon.png
+
 	# Pages: /skills/name is served from /skills/name/index.html, without a redirect.
 	try_files {path} {path}/index.html {path}.html =404
+
+	# The error pages are only answers to a failed address, never pages to visit.
+	@errorPage path /404/* /500/*
+	error @errorPage 404
 
 	file_server {
 		disable_canonical_uris
