@@ -1,7 +1,5 @@
-import { Link } from '@tanstack/react-router'
-
 import { t } from '#shared/i18n'
-import { Icon, SectionHeading } from '#shared/ui'
+import { SectionHeading } from '#shared/ui'
 
 import type { SkillSummary } from '../catalog.types'
 import { useSkillSearch } from '../hooks/use-skill-search'
@@ -14,6 +12,9 @@ type SkillBrowserProps = {
   skills: readonly SkillSummary[]
 }
 
+/** Below this many skills a search box only adds noise. */
+const MIN_SKILLS_TO_SEARCH = 2
+
 const countResults = (count: number) => {
   if (count === 1) return t('catalog.resultsOne')
 
@@ -21,14 +22,19 @@ const countResults = (count: number) => {
 }
 
 const SkillGrid = ({ skills }: SkillBrowserProps) => {
+  const isSingle = skills.length === 1
+
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className={isSingle ? 'grid' : 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
       {skills.map((skill) => (
         <li
           key={skill.name}
           className="reveal"
         >
-          <SkillCard skill={skill} />
+          <SkillCard
+            skill={skill}
+            isWide={isSingle}
+          />
         </li>
       ))}
     </ul>
@@ -41,6 +47,8 @@ export const SkillBrowser = ({ skills }: SkillBrowserProps) => {
   if (skills.length === 0) return <EmptyCatalog />
 
   const hasResults = results.length > 0
+
+  if (skills.length < MIN_SKILLS_TO_SEARCH) return <SkillGrid skills={skills} />
 
   return (
     <div className="flex flex-col gap-6">
@@ -72,35 +80,17 @@ export const SkillBrowser = ({ skills }: SkillBrowserProps) => {
 
 type CatalogSectionProps = SkillBrowserProps
 
-const HowToLink = () => {
-  return (
-    <Link
-      to="/"
-      hash="como-usar"
-      className="inline-flex w-fit items-center gap-1.5 text-note font-medium text-text transition-colors hover:text-mint"
-    >
-      {t('catalog.sectionLink')}
-
-      <Icon
-        name="external"
-        className="size-3.5"
-      />
-    </Link>
-  )
-}
-
 export const CatalogSection = ({ skills }: CatalogSectionProps) => {
   return (
     <section
       id="skills"
       aria-labelledby="skills-title"
-      className="mx-auto max-w-page scroll-mt-24 px-6 pt-36"
+      className="mx-auto max-w-page scroll-mt-24 px-6 pt-32"
     >
       <SectionHeading
         id="skills-title"
         title={t('catalog.sectionTitle')}
         hint={t('catalog.sectionHint')}
-        aside={<HowToLink />}
       />
 
       <div className="mt-12">

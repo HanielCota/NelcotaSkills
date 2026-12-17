@@ -1,28 +1,25 @@
 import { Link } from '@tanstack/react-router'
 import { ViewTransition } from 'react'
 
-import { DownloadButton, formatSize } from '#modules/download'
 import { t } from '#shared/i18n'
 import { HeroBackdrop, Icon } from '#shared/ui'
 
 import type { SkillDetail } from '../skill.types'
+import { DownloadPanel } from './download-panel'
 
 type SkillHeaderProps = {
   skill: SkillDetail
 }
 
-const totals = (skill: SkillDetail) => {
-  const size = formatSize(skill.totalSize)
-
-  if (skill.files.length === 1) return t('skill.totalOne', { size })
-
-  return t('skill.total', { count: skill.files.length, size })
-}
-
 export const SkillHeader = ({ skill }: SkillHeaderProps) => {
   return (
-    <header className="relative isolate -mx-6 px-6 pt-36 pb-16 sm:pt-44">
+    <header className="relative isolate -mx-6 px-6 pt-32 pb-4 sm:pt-40">
       <HeroBackdrop />
+
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 -z-10 h-full bg-card/55 lg:bg-transparent lg:bg-linear-to-r lg:from-card/85 lg:via-card/45 lg:to-transparent"
+      />
 
       <div className="mx-auto flex max-w-page flex-col gap-8">
         <Link
@@ -38,27 +35,18 @@ export const SkillHeader = ({ skill }: SkillHeaderProps) => {
           {t('skill.back')}
         </Link>
 
-        <div className="flex flex-col gap-8">
+        <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="max-w-2xl">
             <ViewTransition name={`skill-${skill.name}`}>
-              <h1 className="font-mono text-title wrap-break-word text-text">{skill.name}</h1>
+              <h1 className="font-mono text-heading wrap-break-word text-text sm:text-title">
+                {skill.name}
+              </h1>
             </ViewTransition>
 
-            <p className="mt-5 text-body text-text/80">{skill.description}</p>
+            <p className="mt-5 text-body text-text/85">{skill.description}</p>
           </div>
 
-          <div className="flex flex-col items-start gap-3">
-            <DownloadButton name={skill.name} />
-
-            <p className="flex items-center gap-1.5 text-note text-text/80">
-              <Icon
-                name="zip"
-                className="size-4"
-              />
-
-              {totals(skill)}
-            </p>
-          </div>
+          <DownloadPanel skill={skill} />
         </div>
       </div>
     </header>

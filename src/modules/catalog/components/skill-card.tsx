@@ -8,29 +8,42 @@ import type { SkillSummary } from '../catalog.types'
 
 type SkillCardProps = {
   skill: SkillSummary
+  isWide?: boolean
 }
 
-const countFiles = (count: number) => {
-  if (count === 1) return t('catalog.filesOne')
+const countMoreFiles = (count: number) => {
+  if (count === 1) return t('catalog.moreFilesOne')
 
-  return t('catalog.filesOther', { count })
+  return t('catalog.moreFilesOther', { count })
 }
 
-/** The skill's own frontmatter, shown as the card picture. */
-const Frontmatter = ({ skill }: SkillCardProps) => {
+/** The skill folder as the card picture: what lands in the agent's skills folder. */
+const FolderPicture = ({ skill }: SkillCardProps) => {
+  const otherFiles = skill.fileCount - 1
+
   return (
-    <GlassWindow className="font-mono text-note leading-6 text-text/70">
-      <span className="block">{t('preview.fence')}</span>
+    <GlassWindow className="flex flex-col gap-2.5 font-mono text-note">
+      <span className="flex items-center gap-2 text-text">
+        <Icon
+          name="folder"
+          className="size-4 shrink-0 text-mint"
+        />
 
-      <span className="block truncate text-text">
-        {t('preview.nameField', { value: skill.name })}
+        <span className="truncate">{t('catalog.folderName', { name: skill.name })}</span>
       </span>
 
-      <span className="line-clamp-3 text-text/80">
-        {t('preview.descriptionField', { value: skill.description })}
+      <span className="flex items-center gap-2 pl-6 text-text/80">
+        <Icon
+          name="file"
+          className="size-4 shrink-0"
+        />
+
+        {t('catalog.skillFile')}
       </span>
 
-      <span className="block">{t('preview.fence')}</span>
+      {otherFiles > 0 && (
+        <span className="pl-6 text-text-muted">{countMoreFiles(otherFiles)}</span>
+      )}
     </GlassWindow>
   )
 }
@@ -38,9 +51,7 @@ const Frontmatter = ({ skill }: SkillCardProps) => {
 const Meta = ({ skill }: SkillCardProps) => {
   return (
     <div className="mt-5 flex items-center justify-between gap-3 text-note text-text-muted">
-      <span className="flex items-center gap-3">
-        {countFiles(skill.fileCount)}
-
+      <span>
         {skill.showcaseCount > 0 && (
           <span className="rounded-pill border border-mint/30 bg-mint/10 px-2.5 py-0.5 text-mint">
             {t('catalog.showcase')}
@@ -48,17 +59,24 @@ const Meta = ({ skill }: SkillCardProps) => {
         )}
       </span>
 
-      <Icon
-        name="arrow"
-        className="size-4 transition-transform group-hover:translate-x-1 group-hover:text-text"
-      />
+      <span className="flex items-center gap-1.5 transition-colors group-hover:text-text">
+        {t('catalog.viewSkill')}
+
+        <Icon
+          name="arrow"
+          className="size-4 transition-transform group-hover:translate-x-1"
+        />
+      </span>
     </div>
   )
 }
 
-export const SkillCard = ({ skill }: SkillCardProps) => {
+export const SkillCard = ({ skill, isWide = false }: SkillCardProps) => {
   return (
-    <FeatureCard art={<Frontmatter skill={skill} />}>
+    <FeatureCard
+      art={<FolderPicture skill={skill} />}
+      isWide={isWide}
+    >
       <ViewTransition name={`skill-${skill.name}`}>
         <h3 className="font-mono text-headline text-text">
           <Link
@@ -72,7 +90,9 @@ export const SkillCard = ({ skill }: SkillCardProps) => {
         </h3>
       </ViewTransition>
 
-      <p className="mt-2 line-clamp-2 grow text-body text-text-muted">{skill.description}</p>
+      <p className="mt-2 line-clamp-3 grow text-body text-text-muted md:grow-0">
+        {skill.description}
+      </p>
 
       <Meta skill={skill} />
     </FeatureCard>

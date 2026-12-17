@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 
 import type { SkillDetail } from '../skill.types'
 import { FileList } from './file-list'
-import { InstallCard } from './install-card'
 import { SkillHeader } from './skill-header'
 import { SkillInstructions } from './skill-instructions'
 
@@ -14,19 +13,20 @@ type SkillPageProps = {
 
 export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
   return (
-    <article className="flex flex-col gap-20 px-6">
+    <article className="flex flex-col gap-16 px-6">
       <SkillHeader skill={skill} />
 
-      <div className="mx-auto flex w-full max-w-page flex-col gap-20">
+      <div className="mx-auto flex w-full max-w-page flex-col gap-16">
         {showcase}
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <SkillInstructions html={skill.html} />
 
-          <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
-            <FileList files={skill.files} />
-
-            <InstallCard />
+          <aside className="flex flex-col gap-4 max-lg:order-first lg:sticky lg:top-24">
+            <FileList
+              files={skill.files}
+              hasShowcase={Boolean(showcase)}
+            />
           </aside>
         </div>
       </div>

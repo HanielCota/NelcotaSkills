@@ -40,14 +40,14 @@ const BrandLogo = ({ brand }: { brand: Brand }) => {
 /** The agents that read SKILL.md folders, shown with their official logos. */
 export const WorksWith = () => {
   return (
-    <div className="mx-auto flex max-w-page flex-col items-center gap-5 px-6 pt-16">
+    <div className="mt-12 flex animate-rise flex-col items-center gap-4 [animation-delay:320ms]">
       <p className="text-note text-text-muted">{t('catalog.worksWith')}</p>
 
-      <ul className="flex flex-wrap justify-center gap-x-8 gap-y-4">
+      <ul className="flex flex-wrap justify-center gap-x-7 gap-y-3">
         {BRANDS.map((brand) => (
           <li
             key={brand.name}
-            className="flex items-center gap-2 text-label text-text"
+            className="flex items-center gap-2 text-label text-text/90"
           >
             <BrandLogo brand={brand} />
 

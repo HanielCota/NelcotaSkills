@@ -4,7 +4,6 @@ import type { SkillSummary } from '../catalog.types'
 import { CatalogHero } from './catalog-hero'
 import { HowTo } from './how-to'
 import { CatalogSection } from './skill-browser'
-import { WorksWith } from './works-with'
 
 type CatalogPageProps = {
   skills: readonly SkillSummary[]
@@ -13,11 +12,12 @@ type CatalogPageProps = {
 export const CatalogPage = ({ skills }: CatalogPageProps) => {
   return (
     <>
-      <CatalogHero count={skills.length} />
+      <CatalogHero
+        count={skills.length}
+        hasShowcase={skills.some((skill) => skill.showcaseCount > 0)}
+      />
 
-      <WorksWith />
-
-      <div className="relative isolate pb-24">
+      <div className="relative isolate">
         <GardenBackdrop />
 
         <CatalogSection skills={skills} />

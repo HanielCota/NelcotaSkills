@@ -38,7 +38,8 @@ test('every skill gets a card that links to its page', async () => {
   const link = screen.getByRole('link', { name: 'Abrir email-writer' })
 
   expect(link.getAttribute('href')).toBe('/skills/email-writer')
-  expect(screen.getByText('3 arquivos')).toBeDefined()
+  expect(screen.getByText('email-writer/')).toBeDefined()
+  expect(screen.getByText('+ 2 arquivos')).toBeDefined()
   expect(screen.getAllByText('Antes e depois')).toHaveLength(1)
 })
 
@@ -79,5 +80,21 @@ test('an empty catalog explains how to add the first skill', async () => {
 
   expect(await screen.findByText('Ainda não há skills publicadas')).toBeDefined()
   expect(screen.getByText('skills/minha-skill/SKILL.md')).toBeDefined()
+  expect(screen.queryByRole('searchbox')).toBeNull()
+})
+
+test('a single skill gets a wide card and no search box', async () => {
+  const rootRoute = createRootRoute({
+    component: () => <SkillBrowser skills={SKILLS.slice(0, 1)} />,
+  })
+  const skillRoute = createRoute({ getParentRoute: () => rootRoute, path: '/skills/$name' })
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([skillRoute]),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  })
+
+  render(<RouterProvider router={router} />)
+
+  expect(await screen.findByRole('link', { name: 'Abrir email-writer' })).toBeDefined()
   expect(screen.queryByRole('searchbox')).toBeNull()
 })

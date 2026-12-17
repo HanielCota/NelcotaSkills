@@ -40,7 +40,7 @@ const Layout = () => {
 
       <main
         id="content"
-        className="isolate"
+        className="isolate min-h-dvh"
       >
         <Outlet />
       </main>

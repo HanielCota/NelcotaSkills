@@ -125,6 +125,31 @@
       color: var(--color-text-muted);
     }
 
+    /* Task lists: the checkbox is the marker, so the bullet goes. */
+    & li:has(> input[type='checkbox']) {
+      position: relative;
+      margin-left: -1.25em;
+      padding-left: 1.6em;
+      list-style: none;
+    }
+
+    & input[type='checkbox'] {
+      position: absolute;
+      top: 0.4em;
+      left: 0;
+      appearance: none;
+      width: 0.95em;
+      height: 0.95em;
+      border: 1px solid var(--color-border-strong);
+      border-radius: 0.25rem;
+      background: var(--color-card);
+
+      &:checked {
+        border-color: var(--color-mint);
+        background: var(--color-mint);
+      }
+    }
+
     & :is(strong, b) {
       color: var(--color-text);
       font-weight: 500;
@@ -144,10 +169,14 @@
       color: var(--color-text);
       font-family: var(--font-mono);
       font-size: 0.875em;
+      overflow-wrap: break-word;
+      box-decoration-break: clone;
     }
 
     & pre {
       overflow-x: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-border-strong) transparent;
       border: 1px solid var(--color-border);
       border-radius: var(--radius-field);
       background: var(--color-card);

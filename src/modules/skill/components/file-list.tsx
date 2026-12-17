@@ -6,9 +6,11 @@ import type { SkillFileEntry } from '../skill.types'
 
 type FileListProps = {
   files: readonly SkillFileEntry[]
+  /** Whether the page has before and after examples, which the archive leaves out. */
+  hasShowcase: boolean
 }
 
-export const FileList = ({ files }: FileListProps) => {
+export const FileList = ({ files, hasShowcase }: FileListProps) => {
   return (
     <section
       aria-labelledby="files-title"
@@ -22,7 +24,9 @@ export const FileList = ({ files }: FileListProps) => {
           {t('skill.filesTitle')}
         </h2>
 
-        <p className="mt-1 text-note text-text-muted">{t('skill.filesHint')}</p>
+        <p className="mt-1 text-note text-text-muted">
+          {t(hasShowcase ? 'skill.filesHintShowcase' : 'skill.filesHint')}
+        </p>
       </div>
 
       <ul className="flex flex-col py-2">

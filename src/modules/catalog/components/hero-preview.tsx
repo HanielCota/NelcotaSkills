@@ -44,7 +44,7 @@ export const HeroPreview = () => {
   return (
     <figure
       aria-label={t('preview.label')}
-      className="mx-auto max-w-3xl animate-rise overflow-hidden rounded-window border border-primary/10 bg-panel/85 text-left shadow-[0_40px_80px_-40px_var(--color-bg)] backdrop-blur-md [animation-delay:320ms]"
+      className="mx-auto max-w-3xl animate-rise overflow-hidden rounded-window border border-primary/10 bg-panel/85 text-left shadow-[0_40px_80px_-40px_var(--color-bg)] backdrop-blur-md [animation-delay:400ms]"
     >
       <div className="relative flex h-10 items-center justify-center border-b border-primary/6 px-4">
         <span className="absolute left-4 flex gap-1.5">

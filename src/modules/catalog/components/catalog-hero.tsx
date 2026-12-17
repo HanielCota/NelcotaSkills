@@ -4,9 +4,12 @@ import { t } from '#shared/i18n'
 import { HeroBackdrop, Icon } from '#shared/ui'
 
 import { HeroPreview } from './hero-preview'
+import { WorksWith } from './works-with'
 
 type CatalogHeroProps = {
   count: number
+  /** Whether any skill has a before and after example. */
+  hasShowcase: boolean
 }
 
 const countLabel = (count: number) => {
@@ -17,7 +20,7 @@ const countLabel = (count: number) => {
   return t('catalog.countOther', { count })
 }
 
-const Badge = ({ count }: CatalogHeroProps) => {
+const Badge = ({ count, hasShowcase }: CatalogHeroProps) => {
   return (
     <p className="mx-auto inline-flex animate-rise items-center gap-3 rounded-pill border border-primary/10 bg-bg/40 px-4 py-1.5 text-note text-text backdrop-blur">
       <span className="flex items-center gap-2">
@@ -26,9 +29,11 @@ const Badge = ({ count }: CatalogHeroProps) => {
         {countLabel(count)}
       </span>
 
-      <span className="hidden h-3 w-px bg-primary/20 sm:block" />
+      {hasShowcase && <span className="hidden h-3 w-px bg-primary/20 sm:block" />}
 
-      <span className="hidden text-text-muted sm:inline">{t('catalog.badge')}</span>
+      {hasShowcase && (
+        <span className="hidden text-text-muted sm:inline">{t('catalog.badge')}</span>
+      )}
     </p>
   )
 }
@@ -65,7 +70,7 @@ const HeroActions = () => {
   )
 }
 
-export const CatalogHero = ({ count }: CatalogHeroProps) => {
+export const CatalogHero = ({ count, hasShowcase }: CatalogHeroProps) => {
   return (
     <section
       aria-labelledby="hero-title"
@@ -74,7 +79,10 @@ export const CatalogHero = ({ count }: CatalogHeroProps) => {
       <HeroBackdrop />
 
       <div className="text-center">
-        <Badge count={count} />
+        <Badge
+          count={count}
+          hasShowcase={hasShowcase}
+        />
 
         <h1
           id="hero-title"
@@ -88,6 +96,8 @@ export const CatalogHero = ({ count }: CatalogHeroProps) => {
         </p>
 
         <HeroActions />
+
+        <WorksWith />
       </div>
 
       <div className="mt-16 sm:mt-20">
