@@ -3,30 +3,12 @@ import { useState } from 'react'
 import { t } from '#shared/i18n'
 import { SectionHeading } from '#shared/ui'
 
-import { isImagePair } from '../showcase.service'
 import type { ShowcaseView } from '../showcase.types'
-import { CompareSlider } from './compare-slider'
 import { ExamplePicker } from './example-picker'
-import { TextComparison } from './text-comparison'
+import { SideBySide } from './side-by-side'
 
 type ShowcaseSectionProps = {
   showcases: readonly ShowcaseView[]
-}
-
-const Example = ({ showcase }: { showcase: ShowcaseView }) => {
-  const { before, after } = showcase
-
-  if (isImagePair(showcase) && before.kind === 'image' && after.kind === 'image') {
-    return (
-      <CompareSlider
-        before={before.src}
-        after={after.src}
-        title={showcase.title}
-      />
-    )
-  }
-
-  return <TextComparison showcase={showcase} />
 }
 
 const Prompt = ({ text }: { text: string }) => {
@@ -67,7 +49,7 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
       <div className="flex flex-col gap-2 rounded-frame border border-primary/12 bg-primary/4 p-2 shadow-[0_24px_80px_-32px_var(--color-bg)] backdrop-blur-md">
         <Prompt text={current.prompt} />
 
-        <Example
+        <SideBySide
           key={current.slug}
           showcase={current}
         />

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { isImagePair, toShowcaseView, typedLength, typingDuration } from './showcase.service'
+import { toShowcaseView, typedLength, typingDuration } from './showcase.service'
 
 const tools = {
   renderMarkdown: (text: string) => `<p>${text}</p>`,
@@ -21,11 +21,6 @@ const view = toShowcaseView(
 test('images point at their public path and Markdown is rendered with its source', () => {
   expect(view.before).toEqual({ kind: 'image', src: '/showcase/writer/print/antes.png' })
   expect(view.after).toEqual({ kind: 'markdown', html: '<p>Pronto</p>', text: 'Pronto' })
-})
-
-test('only two pictures make an image pair', () => {
-  expect(isImagePair(view)).toBe(false)
-  expect(isImagePair({ ...view, after: view.before })).toBe(true)
 })
 
 test('typing speed is steady for short text and capped for long text', () => {

@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 
 import type { ShowcaseView } from '../showcase.types'
@@ -34,39 +34,29 @@ test('the prompt and both results are shown, the side with the skill marked', ()
   expect(screen.getByRole('region', { name: 'Com a skill' })).toBeDefined()
 })
 
-test('the toggle chooses which result small screens show', async () => {
-  const user = userEvent.setup()
-
+test('both results show at once, with nothing to toggle', () => {
   render(<ShowcaseSection showcases={[TEXT]} />)
 
-  const without = screen.getByRole('button', { name: 'Sem a skill' })
-
-  expect(without.getAttribute('aria-pressed')).toBe('false')
-
-  await user.click(without)
-
-  expect(without.getAttribute('aria-pressed')).toBe('true')
-  expect(screen.getByRole('region', { name: 'Com a skill' }).className).toContain(
-    'max-lg:hidden',
-  )
   expect(screen.getByRole('region', { name: 'Sem a skill' }).className).not.toContain('hidden')
+  expect(screen.getByRole('region', { name: 'Com a skill' }).className).not.toContain('hidden')
+  expect(screen.queryByRole('button', { name: 'Sem a skill' })).toBeNull()
 })
 
-test('the image slider moves and announces the share shown', async () => {
+test('picking an image example shows both pictures, each opening in full size', async () => {
   const user = userEvent.setup()
 
   render(<ShowcaseSection showcases={[TEXT, IMAGES]} />)
   await user.click(screen.getByRole('button', { name: 'Tela de login' }))
 
-  const slider = screen.getByRole('slider', { name: 'Arraste para comparar antes e depois' })
-
-  expect(slider.getAttribute('aria-valuetext')).toBe('50% mostrando o resultado com a skill')
-
-  // happy-dom has no native range stepping; arrow keys were checked in a real browser.
-  fireEvent.change(slider, { target: { value: '52' } })
-
-  expect(slider.getAttribute('aria-valuetext')).toBe('48% mostrando o resultado com a skill')
-  expect(screen.getByAltText('Resultado com a skill: Tela de login')).toBeDefined()
+  expect(screen.getByAltText('Resultado sem a skill: Tela de login')).toBeDefined()
+  expect(
+    screen
+      .getByRole('link', {
+        name: 'Resultado com a skill: Tela de login, abrir em tamanho real',
+      })
+      .getAttribute('href'),
+  ).toBe('/showcase/a/tela/depois.png')
+  expect(screen.queryByRole('slider')).toBeNull()
 })
 
 test('without showcases the section renders nothing', () => {

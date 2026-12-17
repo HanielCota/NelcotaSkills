@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import type { SkillDetail } from '../skill.types'
 import { FileList } from './file-list'
+import { InstallCard } from './install-card'
 import { SkillHeader } from './skill-header'
 import { SkillInstructions } from './skill-instructions'
 
@@ -27,6 +28,8 @@ export const SkillPage = ({ skill, showcase }: SkillPageProps) => {
               files={skill.files}
               hasShowcase={Boolean(showcase)}
             />
+
+            <InstallCard />
           </aside>
         </div>
       </div>

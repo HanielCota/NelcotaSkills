@@ -33,11 +33,6 @@ export const toShowcaseView = (showcase: SourceShowcase, tools: ViewTools): Show
   after: toSide(showcase.after, showcase.slug, tools),
 })
 
-/** Both sides are pictures, so the slider can lay one over the other. */
-export const isImagePair = (showcase: ShowcaseView) => {
-  return showcase.before.kind === 'image' && showcase.after.kind === 'image'
-}
-
 const TYPING_MS_PER_CHARACTER = 14
 const MAX_TYPING_MS = 2800
 

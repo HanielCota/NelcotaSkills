@@ -5,7 +5,6 @@ import { CopyIcon } from '@solar-icons/react/linear/copy'
 import { DownloadMinimalisticIcon } from '@solar-icons/react/linear/download-minimalistic'
 import { MagnifierIcon } from '@solar-icons/react/linear/magnifier'
 import { RestartIcon } from '@solar-icons/react/linear/restart'
-import { TransferHorizontalIcon } from '@solar-icons/react/linear/transfer-horizontal'
 
 /** The Solar Icons (linear style) the site uses, by role. Import one file per icon to keep the build small. */
 const ICONS = {
@@ -14,7 +13,6 @@ const ICONS = {
   search: MagnifierIcon,
   download: DownloadMinimalisticIcon,
   check: CheckCircleIcon,
-  swap: TransferHorizontalIcon,
   replay: RestartIcon,
   copy: CopyIcon,
 } as const

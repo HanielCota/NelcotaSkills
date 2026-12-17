@@ -125,18 +125,16 @@
     "instructionsLess": "Recolher o SKILL.md"
   },
   "showcase": {
-    "hint": "O mesmo prompt rodou duas vezes, uma sem a skill e outra com ela. Os dois resultados estão abaixo, sem edição.",
+    "hint": "O mesmo prompt rodou duas vezes, uma sem a skill e outra com ela. Os dois resultados aparecem juntos, sem edição.",
     "examples": "Exemplos",
     "prompt": "Prompt",
     "without": "Sem a skill",
     "with": "Com a skill",
-    "sideChoice": "Escolha qual resultado ver",
     "replay": "Digitar de novo",
-    "sliderLabel": "Arraste para comparar antes e depois",
-    "sliderValue": "{percent}% mostrando o resultado com a skill",
     "beforeImage": "Resultado sem a skill: {title}",
     "afterImage": "Resultado com a skill: {title}",
-    "title": "Antes e depois"
+    "title": "Antes e depois",
+    "openImage": "{label}, abrir em tamanho real"
   },
   "preview": {
     "label": "Exemplo de SKILL.md",
