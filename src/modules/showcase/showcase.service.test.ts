@@ -38,3 +38,19 @@ test('typed length grows from zero to the full text', () => {
   expect(typedLength(100, 99_999)).toBe(100)
   expect(typedLength(0, 10)).toBe(0)
 })
+
+test('a .webm side becomes a video at its public path', () => {
+  const recorded = toShowcaseView(
+    {
+      slug: 'gravado',
+      title: 'Recolhendo',
+      prompt: 'Refaça',
+      before: { kind: 'image', file: 'antes.webm' },
+      after: { kind: 'image', file: 'depois.webm' },
+    },
+    tools,
+  )
+
+  expect(recorded.before).toEqual({ kind: 'video', src: '/showcase/writer/gravado/antes.webm' })
+  expect(recorded.after).toEqual({ kind: 'video', src: '/showcase/writer/gravado/depois.webm' })
+})

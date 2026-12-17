@@ -64,11 +64,11 @@ test('reports every broken skill with its path and a clear message', async () =>
       },
       {
         path: 'invalid/broken-showcase/showcase/vazio/antes',
-        message: 'needs exactly one antes.md, .png, .jpg or .webp',
+        message: 'needs exactly one antes.md, .png, .jpg, .webp or .webm',
       },
       {
         path: 'invalid/broken-showcase/showcase/vazio/depois',
-        message: 'needs exactly one depois.md, .png, .jpg or .webp',
+        message: 'needs exactly one depois.md, .png, .jpg, .webp or .webm',
       },
       { path: 'invalid/no-header/SKILL.md', message: 'missing or invalid YAML frontmatter' },
       { path: 'invalid/no-skill-file/SKILL.md', message: 'SKILL.md is missing' },

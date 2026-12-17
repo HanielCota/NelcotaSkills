@@ -13,6 +13,7 @@ const IMAGE_EXTENSIONS = new Map<string, ImageExtension>([
   ['jpg', 'jpg'],
   ['jpeg', 'jpg'],
   ['webp', 'webp'],
+  ['webm', 'webm'],
 ])
 
 type Example = {
@@ -27,7 +28,7 @@ const readSide = async (example: Example, base: string): Promise<Result<Showcase
 
   if (matches.length !== 1) {
     return failMany([
-      { path: where, message: `needs exactly one ${base}.md, .png, .jpg or .webp` },
+      { path: where, message: `needs exactly one ${base}.md, .png, .jpg, .webp or .webm` },
     ])
   }
 

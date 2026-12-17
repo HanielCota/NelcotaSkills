@@ -10,7 +10,7 @@ type SidePanelProps = {
 }
 
 const SideContent = ({ side, isAfter }: SidePanelProps) => {
-  if (side.kind === 'image') return null
+  if (side.kind !== 'markdown') return null
 
   if (isAfter) {
     return (

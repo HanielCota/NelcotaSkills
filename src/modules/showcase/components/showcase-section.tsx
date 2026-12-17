@@ -54,11 +54,8 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
 
   if (current === undefined) return null
 
-  const showNext = () => {
-    const following = showcases[(index + 1) % showcases.length]
-
-    if (following !== undefined) setSlug(following.slug)
-  }
+  // Past the last example the choice clears, which falls back to the first one.
+  const showNext = () => setSlug(showcases[index + 1]?.slug ?? null)
 
   return (
     <section
@@ -84,6 +81,7 @@ export const ShowcaseSection = ({ showcases }: ShowcaseSectionProps) => {
         <SideBySide
           key={current.slug}
           showcase={current}
+          isPlaying={isPlaying && panel.isOnScreen}
         />
 
         {showcases.length > 1 && (

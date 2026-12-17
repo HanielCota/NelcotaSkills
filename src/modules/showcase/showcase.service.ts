@@ -19,7 +19,11 @@ type ViewTools = {
 
 const toSide = (side: SourceSide, slug: string, tools: ViewTools): SideView => {
   if (side.kind === 'image') {
-    return { kind: 'image', src: `/${tools.assetPath(slug, side.file)}` }
+    const src = `/${tools.assetPath(slug, side.file)}`
+
+    if (side.file.toLowerCase().endsWith('.webm')) return { kind: 'video', src }
+
+    return { kind: 'image', src }
   }
 
   return { kind: 'markdown', html: tools.renderMarkdown(side.text), text: side.text }

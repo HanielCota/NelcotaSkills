@@ -4,7 +4,8 @@ export type SkillFile = {
   size: number
 }
 
-export type ImageExtension = 'png' | 'jpg' | 'webp'
+/** Pictures, plus .webm for a short silent recording of the result being used. */
+export type ImageExtension = 'png' | 'jpg' | 'webp' | 'webm'
 
 export type ShowcaseSide =
   | { kind: 'markdown'; file: string; text: string }

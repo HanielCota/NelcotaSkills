@@ -385,7 +385,7 @@ Geist para a interface e Geist Mono para códigos, hex, nomes de arquivo e trech
 - O `.zip` de download contém a pasta da skill **sem** `showcase/`, com o `SKILL.md` no topo. Gerado por `tools/skills/build-bundles.ts` antes do build, junto com as imagens do showcase em `public/showcase/`.
 - O `name` precisa ser igual ao nome da pasta, com letras minúsculas, números e hífens.
 - Showcase é opcional. Skill sem showcase funciona normalmente, só sem a seção de antes e depois.
-- `antes` e `depois` podem ser markdown ou imagem (`.png`, `.jpg`, `.webp`).
+- `antes` e `depois` podem ser markdown, imagem (`.png`, `.jpg`, `.webp`) ou uma gravação curta sem som (`.webm`) do resultado real sendo usado, com os mesmos gestos nos dois lados.
 - Markdown é renderizado **no build**, nunca no navegador.
 - Os exemplos de antes e depois devem ser **reais**: o mesmo prompt rodado sem e com a skill. Nunca invente um resultado.
 - Sem skills, o site mostra um estado vazio bem desenhado.
