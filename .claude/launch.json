@@ -28,6 +28,15 @@
       "port": 4173
     },
     {
+      "name": "dev-ready",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "dev"],
+      "port": 3000,
+      "env": {
+        "SKILLS_DIR": "C:/Users/Usuario/AppData/Local/Temp/claude/s/879205583747/scratchpad/skills-ready"
+      }
+    },
+    {
       "name": "dev-sidebar",
       "runtimeExecutable": "bun",
       "runtimeArgs": ["run", "dev"],
