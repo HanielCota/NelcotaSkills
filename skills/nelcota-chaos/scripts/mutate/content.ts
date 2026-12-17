@@ -1,5 +1,5 @@
 // Content chaos in the live DOM: hostile strings in data positions and pseudo-localized labels. Each change is
-// remembered and undone by undoAll(). The page is reloaded between runs anyway, so a re-render cannot leak.
+// remembered and undone by undoAll(), which puts the page back: the CLI runs the next scenario on it, no reload.
 
 import { readPage } from '../probe/walk.ts'
 import { classifyText, hostileFor, pseudoExpand } from './hostile.ts'

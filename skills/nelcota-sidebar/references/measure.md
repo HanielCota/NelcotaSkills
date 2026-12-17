@@ -143,20 +143,18 @@ const measureSidebar = () => {
   if (!shell) return { error: `shell not found: ${SELECTORS.shell}` }
 
   // Tokens are read where they apply, so a column that overrides --sb-icon is measured with its own values.
+  // All probes go in, are read, then come out together: one layout for the eight, not one each.
+  const TOKENS = ['spine', 'icon', 'gap', 'band', 'rail', 'row', 'pad', 'section']
   const readTokens = (host) => {
-    const token = (name) => {
+    const probes = TOKENS.map((name) => {
       const probe = document.createElement('div')
-      probe.style.cssText = `position:absolute;visibility:hidden;width:var(${name})`
-      host.append(probe)
-      const value = probe.getBoundingClientRect().width
-      probe.remove()
-      return value
-    }
-    return {
-      spine: token('--sb-spine'), icon: token('--sb-icon'), gap: token('--sb-gap'),
-      band: token('--sb-band'), rail: token('--sb-rail'), row: token('--sb-row'),
-      pad: token('--sb-pad'), section: token('--sb-section'),
-    }
+      probe.style.cssText = `position:absolute;visibility:hidden;width:var(--sb-${name})`
+      return probe
+    })
+    host.append(...probes)
+    const values = Object.fromEntries(TOKENS.map((name, i) => [name, probes[i].getBoundingClientRect().width]))
+    probes.forEach((probe) => probe.remove())
+    return values
   }
   const t = readTokens(shell)
   // Visible means it has a size and neither it nor any ancestor is fully transparent.
@@ -253,7 +251,8 @@ const measureSidebar = () => {
     if (footer && list && list.scrollHeight > list.clientHeight + 1) {
       const saved = list.scrollTop
       list.scrollTop = list.scrollHeight
-      const bottom = Math.max(...laidOut(SELECTORS.rows).map((el) => el.getBoundingClientRect().bottom))
+      // The same rows as above (scrolling changes where they are, not which take room), read again.
+      const bottom = Math.max(...rows.map(({ el }) => el.getBoundingClientRect().bottom))
       check('last row to footer row, scrolled to the end', [round(footer.getBoundingClientRect().top + c.pad - bottom)], expectedEdge)
       list.scrollTop = saved
     }
@@ -445,7 +444,17 @@ const mapSidebar = (columnSelector) => {
       const r = el.getBoundingClientRect()
       return shown(el) && r.height >= 16 && r.height <= 72 && (r.width >= box.width * 0.6 || box.width < 100)
     })
-    const rows = all.filter((el) => !all.some((other) => other !== el && other.contains(el)))
+    // A row is the outermost match: none of its ancestors is a match too.
+    const matched = new Set(all)
+    const insideMatch = (el) => {
+      for (let node = el.parentElement; node && node !== column; node = node.parentElement) {
+        if (matched.has(node)) return true
+      }
+      return false
+    }
+    const rows = all.filter((el) => !insideMatch(el))
+    // Rows that share a parent share a group: the parent's place in the column, numbered once.
+    const order = new Map([...column.querySelectorAll('*')].map((el, i) => [el, i]))
     const readRow = (row) => {
       const r = row.getBoundingClientRect()
       const icon = [...row.querySelectorAll('svg, img, [class*="icon" i], [class*="avatar" i], [class*="mark" i]')].find((el) => {
@@ -473,7 +482,7 @@ const mapSidebar = (columnSelector) => {
         countCentre: countBox ? fromEnd(countBox.left + countBox.width / 2) : null,
         top: round(r.top),
         bottom: round(r.bottom),
-        group: [...column.querySelectorAll('*')].indexOf(row.parentElement),
+        group: order.get(row.parentElement) ?? -1,
       }
     }
     // The header: the shortest full-width box at the column's top.

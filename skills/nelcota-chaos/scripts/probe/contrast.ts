@@ -5,9 +5,14 @@
 import { alphaOf, BLACK, blend, contrastRatio, parseRgb, requiredRatio, toHex, WHITE, type Rgba } from './color.ts'
 import { elementBox } from './geometry.ts'
 import type { Finding } from './group.ts'
+import { climbWithin, type Climbed, type ClimbStep } from './memo.ts'
 import { composedParent, styleOf, type PageModel } from './walk.ts'
 
 const MAX_DEPTH = 40
+// Pages use a few dozen colours: each string is converted once, up to this many.
+const MAX_COLORS = 2000
+
+const colorCache = new Map<string, Rgba | null>()
 
 const canvasContext: { value: CanvasRenderingContext2D | null } = { value: null }
 
@@ -18,7 +23,7 @@ const context = () => {
 }
 
 // Chrome returns oklch(), lab() and color() as written: let a 1×1 canvas convert them to sRGB.
-const toRgba = (text: string): Rgba | null => {
+const convertColor = (text: string): Rgba | null => {
   const parsed = parseRgb(text)
   const ctx = parsed === null ? context() : null
 
@@ -33,6 +38,20 @@ const toRgba = (text: string): Rgba | null => {
   const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data
 
   return { r, g, b, a: alphaOf(text) }
+}
+
+const toRgba = (text: string): Rgba | null => {
+  const known = colorCache.get(text)
+
+  if (known !== undefined) return known
+
+
+  const color = convertColor(text)
+
+  if (colorCache.size < MAX_COLORS) colorCache.set(text, color)
+
+
+  return color
 }
 
 type Backdrop = { color: Rgba; review: boolean }
@@ -51,54 +70,51 @@ const isDarkCanvas = () => {
 
 const canvasColor = () => (isDarkCanvas() ? { ...BLACK } : { ...WHITE })
 
-const backdropOf = (el: Element, model: PageModel): Backdrop => {
-  const layers: Rgba[] = []
-  let current: Element | null = el
+// Climbs shared by every text of one measurement: siblings reuse their parents' backdrop and opacity.
+type Climbs = { model: PageModel; canvas: Rgba; backdrops: Map<Element, Climbed<Backdrop>>; opacities: Map<Element, Climbed<number>> }
 
-  for (let depth = 0; current !== null && depth < MAX_DEPTH; depth += 1) {
-    const style = styleOf(model, current)
-    const color = toRgba(style.backgroundColor)
+// Layers are composited from the first opaque one up; an image or gradient anywhere below it means review.
+const backdropStep = (climbs: Climbs) => (el: Element): ClimbStep<Backdrop> => {
+  const style = styleOf(climbs.model, el)
+  const color = toRgba(style.backgroundColor)
 
-    if (style.backgroundImage !== 'none') return { color: canvasColor(), review: true }
+  if (style.backgroundImage !== 'none') return { done: { color: climbs.canvas, review: true } }
 
-    if (color !== null && color.a > 0) layers.push(color)
+  if (color === null || color.a <= 0) return { through: (above) => above }
 
-    if (color !== null && color.a >= 1) break
+  if (color.a >= 1) return { done: { color: blend(color, climbs.canvas), review: false } }
 
-    current = composedParent(current)
-  }
 
-  return { color: layers.reduceRight((under, layer) => blend(layer, under), canvasColor()), review: false }
+  return { through: (above) => (above.review ? above : { color: blend(color, above.color), review: false }) }
 }
 
-const opacityOf = (el: Element, model: PageModel) => {
-  let opacity = 1
-  let current: Element | null = el
+const backdropOf = (el: Element, climbs: Climbs): Backdrop =>
+  climbWithin(el, climbs.backdrops, { parentOf: composedParent, step: backdropStep(climbs), root: { color: climbs.canvas, review: false }, limit: MAX_DEPTH }).value
 
-  for (let depth = 0; current !== null && depth < MAX_DEPTH; depth += 1) {
-    opacity *= Number(styleOf(model, current).opacity)
-    current = composedParent(current)
-  }
+const opacityStep = (climbs: Climbs) => (el: Element): ClimbStep<number> => {
+  const opacity = Number(styleOf(climbs.model, el).opacity)
 
-  return opacity
+  return { through: (above) => opacity * above }
 }
+
+const opacityOf = (el: Element, climbs: Climbs) => climbWithin(el, climbs.opacities, { parentOf: composedParent, step: opacityStep(climbs), root: 1, limit: MAX_DEPTH }).value
 
 const isExempt = (el: Element, style: CSSStyleDeclaration) =>
   el.matches(':disabled') || el.closest('[aria-disabled="true"], [aria-hidden="true"], [inert]') !== null || style.textShadow !== 'none'
 
-const contrastFinding = (el: Element, model: PageModel): Finding | null => {
-  const style = styleOf(model, el)
+const contrastFinding = (el: Element, climbs: Climbs): Finding | null => {
+  const style = styleOf(climbs.model, el)
   const text = toRgba(style.color)
 
   if (text === null || isExempt(el, style)) return null
 
 
-  const backdrop = backdropOf(el, model)
+  const backdrop = backdropOf(el, climbs)
 
   if (backdrop.review) return { kind: 'low-contrast', sev: 'warning', el, box: elementBox(el), cause: { kind: 'contrast-review', el, prop: 'background-image', is: 'image or gradient' } }
 
 
-  const seen = blend({ ...text, a: text.a * opacityOf(el, model) }, backdrop.color)
+  const seen = blend({ ...text, a: text.a * opacityOf(el, climbs) }, backdrop.color)
   const ratio = contrastRatio(seen, backdrop.color)
   const required = requiredRatio(Number.parseFloat(style.fontSize), Number(style.fontWeight))
 
@@ -110,6 +126,7 @@ const contrastFinding = (el: Element, model: PageModel): Finding | null => {
 
 export const findLowContrast = (model: PageModel): Finding[] => {
   const parents = new Set(model.texts.map((node) => node.parentElement).filter((el) => el !== null))
+  const climbs: Climbs = { model, canvas: canvasColor(), backdrops: new Map(), opacities: new Map() }
 
-  return [...parents].flatMap((el) => contrastFinding(el, model) ?? [])
+  return [...parents].flatMap((el) => contrastFinding(el, climbs) ?? [])
 }

@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "bun tools/skills/build-assets.ts && bun --bun vite dev",
-    "build": "bun tools/skills/build-assets.ts && bun --bun vite build && bun tools/security/build-csp.ts",
+    "build": "bun tools/skills/build-assets.ts && bun --bun vite build && bun tools/security/build-csp.ts && bun tools/compression/precompress.ts",
     "preview": "bun tools/testing/serve-static.ts",
     "lint": "oxlint",
     "lint:fix": "bun run lint --fix",
@@ -21,7 +21,9 @@
     "test:rules": "bun tools/quality/check-rules.ts",
     "check:structure": "bun tools/structure/check-structure.ts && knip --no-progress && knip --no-progress --production --include files",
     "check:react": "react-doctor --yes --no-color",
-    "check": "bun run check:structure && bun run fmt:check && bun run lint && bun run check:react && bun run typecheck && bun run test && bun run test:rules && bun run validate:skills",
+    "check": "bun run check:files && bun run lint && bun run check:code",
+    "check:files": "bun run check:structure && bun run fmt:check",
+    "check:code": "bun run check:react && bun run typecheck && bun run test && bun run test:rules && bun run validate:skills",
     "validate:skills": "bun tools/skills/validate-skills.ts && intent maintainer validate skills --check"
   },
   "dependencies": {

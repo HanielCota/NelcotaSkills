@@ -70,8 +70,20 @@ const spaceTokens = (rootSize: number) => {
   return tokens
 }
 
+// The first descendants in document order, as querySelectorAll('*') lists them, without listing the whole page.
+const firstDescendants = (root: Element, limit: number) => {
+  const found: Element[] = []
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT)
+
+  while (found.length < limit && walker.nextNode() !== null) {
+    if (walker.currentNode instanceof Element) found.push(walker.currentNode)
+  }
+
+  return found
+}
+
 const observedSpacing = (root: Element) =>
-  [...root.querySelectorAll('*')].slice(0, MAX_OBSERVED).flatMap((el) => {
+  firstDescendants(root, MAX_OBSERVED).flatMap((el) => {
     const style = getComputedStyle(el)
 
     return [style.paddingLeft, style.paddingTop, style.columnGap, style.rowGap].map(readPx).filter((value) => value !== null)

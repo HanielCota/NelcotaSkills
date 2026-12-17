@@ -200,6 +200,15 @@ const setRtl = () => {
   }).observe(document, { childList: true })
 }
 
+// One density for the whole page: every element gets it, whatever the app set.
+const rowStyle = (row: string) => `:root, body, body * { --sb-row: ${row} !important; }`
+
+// For a page loaded without a density: force one now, and let whatever it moves finish.
+export const applyRow = async (page: Page, row: string) => {
+  await page.addStyleTag({ content: rowStyle(row) })
+  await settle(page)
+}
+
 const preparePage = async (session: Session, page: Page, row: string | null) => {
   const { options, source, errors } = session
 
@@ -217,7 +226,7 @@ const preparePage = async (session: Session, page: Page, row: string | null) => 
   // --wait is the escape hatch for pages that keep changing with nothing to wait on.
   if (options.wait > 0) await page.waitForTimeout(options.wait)
 
-  if (row !== null) await page.addStyleTag({ content: `:root, body, body * { --sb-row: ${row} !important; }` })
+  if (row !== null) await page.addStyleTag({ content: rowStyle(row) })
 
   await page.evaluate((selectors) => Object.assign(globalThis, { __sbSelectors: selectors }), options.selectors)
   await page.addScriptTag({ content: source })

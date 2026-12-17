@@ -60,9 +60,19 @@ const stripTypes = (source: string) => {
 
 const readProbeFile = (name: string) => readFileSync(new URL(`../probe/${name}.ts`, import.meta.url), 'utf8')
 
-export const buildSnippet = () => {
+const composeSnippet = () => {
   const body = PROBE_FILES.map((name) => `// ${name}.ts\n${stripTypes(readProbeFile(name)).replace(IMPORT_STATEMENT, '').replace(EXPORT_KEYWORD, '')}`).join('\n')
   const api = `globalThis.__inkline = { version: ${String(PROBE_VERSION)}, run: runProbe, clear: removeOverlay, culprit: culpritById };`
 
   return `(() => {\n${body}\n${api}\nreturn 'inkline ${String(PROBE_VERSION)} ready: run __inkline.run({ overlay: true })';\n})()\n`
+}
+
+// Read and stripped once per process: every run of an audit injects the same probe.
+const snippetHolder: { snippet: string | null } = { snippet: null }
+
+export const buildSnippet = () => {
+  snippetHolder.snippet ??= composeSnippet()
+
+
+  return snippetHolder.snippet
 }

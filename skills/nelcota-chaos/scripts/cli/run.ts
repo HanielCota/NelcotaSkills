@@ -1,5 +1,8 @@
 // Runs the audit: every route × viewport, the baseline first, then each scenario; the probe measures in the page,
-// causes are traced to CSS, and runs with findings get an annotated 2x screenshot.
+// causes are traced to CSS, and runs with findings get an annotated 2x screenshot. The baseline loads the page
+// cold; the content scenarios then reuse it, each one undone before the next, and only the scenarios that change
+// the network or leave the page changed load it again. Viewports run one after another in one tab: tabs side by
+// side would share the CPU and distort the layout shift and timing measurements.
 
 import { mkdirSync } from 'node:fs'
 import { isAbsolute, join, relative } from 'node:path'
@@ -14,7 +17,7 @@ import type { Report, RunResult } from './report.ts'
 import { fail, firstLine, isRecord, ok, type Result } from './result.ts'
 import { enrichCauses } from './rules.ts'
 import { runtimeGroups } from './runtime.ts'
-import { scenarioOf, type NetMode, type Scenario } from './scenarios.ts'
+import { canReusePage, executionOrder, isUndoable, scenarioOf, type NetMode, type Scenario } from './scenarios.ts'
 import { openSession, type Session } from './session.ts'
 
 // Relative to where the command ran when inside it, absolute otherwise: a path the agent can open either way.
@@ -30,6 +33,12 @@ const MAX_SHOT_SCREENS = 4
 type Context = { route: string; viewport: Viewport; scenario: Scenario; baseline: Snapshot | null; url: string; name: string; place: string }
 
 type Registry = ReturnType<typeof createRegistry>
+
+type RuntimeEntry = ReturnType<Session['runtime']['entries']>[number]
+
+// The page one route and viewport left: clean when it shows what a fresh load shows. Errors logged while it loaded
+// count for every run that reuses it, as they would if each run loaded it again.
+type PlaceState = { isClean: boolean; loadEntries: RuntimeEntry[] }
 
 const isProbeResult = (value: unknown): value is ProbeResult => isRecord(value) && value['v'] === 1 && Array.isArray(value['groups'])
 
@@ -55,16 +64,18 @@ const skipReason = (scenario: Scenario, counts: NetCounts): string | null => {
   return need !== undefined && counts[need[0]] === 0 ? need[1] : null
 }
 
+// The baseline keeps what the page shows with real data, read with its measurement: the empty and error runs are
+// compared with it.
 const measure = async (session: Session, plan: Plan, context: Context) => {
-  const options: ProbeOptions = { checks: context.scenario.checks, ignore: plan.ignore, touch: context.viewport.width < TOUCH_WIDTH, baseline: context.baseline }
+  const options: ProbeOptions = { checks: context.scenario.checks, ignore: plan.ignore, touch: context.viewport.width < TOUCH_WIDTH, baseline: context.baseline, snapshot: context.scenario.name === 'baseline' }
   const result = await session.page.evaluate(`globalThis.__chaos.measure(${JSON.stringify(options)})`)
 
   if (!isProbeResult(result)) throw new Error('the probe returned no result')
 
 
-  await enrichCauses(session.cdp, result.groups, session.sheets)
+  await enrichCauses(session.cdp, result.groups, { sheets: session.sheets, cache: session.rules, scope: `${context.place}|${context.scenario.net}` })
 
-  return result.groups
+  return { groups: result.groups, snapshot: isSnapshot(result.snapshot) ? result.snapshot : null }
 }
 
 const shoot = async (session: Session, plan: Plan, context: Context, labels: Record<string, string>) => {
@@ -77,9 +88,13 @@ const shoot = async (session: Session, plan: Plan, context: Context, labels: Rec
   return displayPath(file)
 }
 
+// The baseline and the network scenarios load cold, as a first visit, so layout shift and failed images are real.
+const isCold = (scenario: Scenario) => scenario.name === 'baseline' || scenario.net !== 'none'
+
 const load = async (session: Session, plan: Plan, context: Context) => {
   await session.page.setViewport(context.viewport.width, context.viewport.height)
-  session.network.setMode(context.scenario.net)
+  await session.network.setMode(context.scenario.net)
+  await session.page.setCold(isCold(context.scenario))
   session.runtime.reset()
   await session.page.navigate(context.url)
 
@@ -107,14 +122,34 @@ const result = (context: Context, fields: Partial<RunResult>): RunResult => ({
 
 const lacksBaseline = (context: Context) => context.baseline === null && (context.scenario.checks.includes('empty') || context.scenario.checks.includes('error'))
 
-// The baseline keeps what the page shows with real data: the empty and error runs are compared with it.
-const snapshotOf = async (session: Session, plan: Plan, context: Context) => {
-  if (context.scenario.name !== 'baseline') return null
+// On the page the previous run left clean: only the per-run state is reset.
+const reuse = async (session: Session) => {
+  await session.network.setMode('none')
+  session.runtime.reset()
+  await session.ensureProbe()
+}
+
+// Loads the page, or reuses it when it is clean and the scenario leaves the network alone.
+const open = async (session: Session, plan: Plan, context: Context, place: PlaceState) => {
+  const isReused = place.isClean && canReusePage(context.scenario)
+
+  place.isClean = false
+
+  if (isReused) return reuse(session)
 
 
-  const snapshot = await session.page.evaluate(`globalThis.__chaos.snapshot(${JSON.stringify(plan.ignore)})`)
+  await load(session, plan, context)
+  place.loadEntries = session.runtime.entries()
+}
 
-  return isSnapshot(snapshot) ? snapshot : null
+// The baseline changes nothing; an undoable scenario is clean once undoAll() has put the page back.
+const leavesClean = async (session: Session, scenario: Scenario) => {
+  if (scenario.name === 'baseline') return true
+
+  if (!isUndoable(scenario)) return false
+
+
+  return (await session.page.evaluate('globalThis.__chaos.undo()')) === true
 }
 
 const shootRun = async (session: Session, plan: Plan, context: Context, marks: { labels: Record<string, string>; reopen: number | null }) => {
@@ -123,23 +158,35 @@ const shootRun = async (session: Session, plan: Plan, context: Context, marks: {
   return shoot(session, plan, context, marks.labels)
 }
 
-const runOne = async (session: Session, plan: Plan, context: Context, registry: Registry): Promise<RunResult> => {
-  if (lacksBaseline(context)) return result(context, { skipped: 'the baseline run failed, so there is nothing to compare with' })
-
-  await load(session, plan, context)
-
+const measureRun = async (session: Session, plan: Plan, context: Context, runtime: { registry: Registry; loadEntries: readonly RuntimeEntry[] }): Promise<RunResult> => {
   const prepared = await prepare(session, plan, context.scenario, context.url)
   const skipped = prepared.skipped ?? skipReason(context.scenario, session.network.counts())
 
   if (skipped !== null) return result(context, { skipped })
 
 
-  const snapshot = await snapshotOf(session, plan, context)
-  const groups: RawGroup[] = [...(await measure(session, plan, context)), ...prepared.extra, ...runtimeGroups(session.runtime.entries(), FAILING.has(context.scenario.net))]
-  const labels = registry.assign(groups)
+  const measured = await measure(session, plan, context)
+  const entries = [...runtime.loadEntries, ...session.runtime.entries()]
+  const groups: RawGroup[] = [...measured.groups, ...prepared.extra, ...runtimeGroups(entries, FAILING.has(context.scenario.net))]
+  const labels = runtime.registry.assign(groups)
   const shot = plan.shots && (groups.length > 0 || plan.shotRuns.includes(context.name)) ? await shootRun(session, plan, context, { labels, reopen: prepared.reopen }) : null
 
-  return result(context, { groups, shot, snapshot })
+  return result(context, { groups, shot, snapshot: measured.snapshot })
+}
+
+const runOne = async (session: Session, plan: Plan, context: Context, state: { registry: Registry; place: PlaceState }): Promise<RunResult> => {
+  if (lacksBaseline(context)) return result(context, { skipped: 'the baseline run failed, so there is nothing to compare with' })
+
+
+  const isReused = state.place.isClean && canReusePage(context.scenario)
+
+  await open(session, plan, context, state.place)
+
+  const run = await measureRun(session, plan, context, { registry: state.registry, loadEntries: isReused ? state.place.loadEntries : [] })
+
+  state.place.isClean = await leavesClean(session, context.scenario)
+
+  return run
 }
 
 const routeUrl = (base: string, route: string) => (route === '' ? base : new URL(route, base).href)
@@ -152,21 +199,23 @@ const progress = (run: RunResult) => {
   process.stderr.write(`chaos: ${run.name}: ${state}\n`)
 }
 
+// Runs in execution order, results in catalog order: the report reads the same whatever order they ran in.
 const runPlace = async (session: Session, plan: Plan, place: { route: string; viewport: Viewport }, registry: Registry) => {
-  const results: RunResult[] = []
+  const results = new Map<string, RunResult>()
+  const state: { registry: Registry; place: PlaceState } = { registry, place: { isClean: false, loadEntries: [] } }
   let baseline: Snapshot | null = null
 
-  for (const name of plan.scenarios) {
+  for (const name of executionOrder(plan.scenarios)) {
     const scenario = scenarioOf(name)
     const context: Context = { ...place, scenario, baseline, url: routeUrl(session.target, place.route), name: runName(name, place.viewport, place.route, plan.routes.length > 1), place: `${place.route}@${viewportName(place.viewport)}` }
-    const run = await runOne(session, plan, context, registry).catch((error: unknown) => result(context, { error: firstLine(error) }))
+    const run = await runOne(session, plan, context, state).catch((error: unknown) => result(context, { error: firstLine(error) }))
 
     baseline ??= run.snapshot
-    results.push(run)
+    results.set(name, run)
     progress(run)
   }
 
-  return results
+  return plan.scenarios.flatMap((name) => results.get(name) ?? [])
 }
 
 export const runAudit = async (plan: Plan): Promise<Result<Report>> => {

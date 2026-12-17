@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 
-import { cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, render, waitFor } from '@testing-library/react'
 
 import { safeSetHtml } from './sanitize-html'
 import { TrustedHtml } from './trusted-html'
@@ -34,6 +34,42 @@ test('strips scripts, event handlers, styles and unsafe inputs in the DOMPurify 
   expect(wrapper?.querySelector('p')?.getAttribute('style')).toBeNull()
   expect(wrapper?.querySelector('strong')?.textContent).toBe('world')
   expect(wrapper?.querySelector('input[type="checkbox"]')?.hasAttribute('disabled')).toBe(true)
+})
+
+test('hydration keeps the prerendered markup, and HTML set later is sanitized again', async () => {
+  const html = '<p>Prezado <strong>cliente</strong></p>'
+  const container = document.createElement('div')
+
+  container.innerHTML = `<div class="markdown">${html}</div>`
+  document.body.append(container)
+
+  const prerendered = container.querySelector('p')
+  const view = render(
+    <TrustedHtml
+      html={html}
+      className="markdown"
+    />,
+    { container, hydrate: true },
+  )
+
+  // Long enough for the lazy DOMPurify fallback to have replaced the markup, had it run.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+
+  expect(container.querySelector('p')).toBe(prerendered)
+
+  view.rerender(
+    <TrustedHtml
+      html='<p onclick="alert(1)">Oi, Ana.</p><script>window.__xss = true</script>'
+      className="markdown"
+    />,
+  )
+
+  await waitFor(() => {
+    expect(container.querySelector('script')).toBeNull()
+    expect(container.querySelector('p')?.getAttribute('onclick')).toBeNull()
+  })
+
+  expect(container.querySelector('p')?.textContent).toBe('Oi, Ana.')
 })
 
 test('blocks unsafe links and image sources and hardens external links', async () => {

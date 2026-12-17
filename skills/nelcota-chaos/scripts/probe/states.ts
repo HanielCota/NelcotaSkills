@@ -4,6 +4,7 @@
 
 import { elementBox } from './geometry.ts'
 import type { Finding } from './group.ts'
+import { cached, countBy, keepOutermost, largestCount } from './memo.ts'
 import { describe, signature } from './selector.ts'
 import type { Collection, Snapshot } from './types.ts'
 import { containsComposed, type PageModel } from './walk.ts'
@@ -22,30 +23,33 @@ const textsIn = (model: PageModel, scope: Element, skip: Element | null) =>
 
 const uniqueTexts = (texts: readonly string[]) => [...new Set(texts.filter((text) => text.length <= MAX_TEXT_LENGTH))].slice(0, MAX_TEXTS)
 
+// Signatures and per-parent counts, each computed once while one page model is read.
+export type RepeatMemo = { signatures: Map<Element, string>; counts: Map<Element, Map<string, number>> }
+
+export const createRepeatMemo = (): RepeatMemo => ({ signatures: new Map(), counts: new Map() })
+
+const signatureIn = (memo: RepeatMemo, el: Element) => cached(memo.signatures, el, signature)
+
+// How many children of a container share each component signature.
+const childCounts = (memo: RepeatMemo, container: Element) => cached(memo.counts, container, () => countBy(container.children, (child) => signatureIn(memo, child)))
+
 // The children sharing the most common component signature: the rows of a table, the cards of a grid.
-export const repeatedCount = (container: Element) => {
-  const counts = new Map<string, number>()
-
-  for (const child of container.children) counts.set(signature(child), (counts.get(signature(child)) ?? 0) + 1)
-
-  return Math.max(0, ...counts.values())
-}
+export const repeatedCount = (container: Element, memo = createRepeatMemo()) => largestCount(childCounts(memo, container))
 
 // One of the repeated items of its parent (a card in a grid, a row in a table): its own children are its fields.
-const isItem = (el: Element) => {
+const isItem = (el: Element, memo: RepeatMemo) => {
   const parent = el.parentElement
-  const own = signature(el)
 
-  return parent !== null && [...parent.children].filter((sibling) => signature(sibling) === own).length >= MIN_REPEAT
+  return parent !== null && (childCounts(memo, parent).get(signatureIn(memo, el)) ?? 0) >= MIN_REPEAT
 }
 
 const NOT_LISTS = 'nav, header, footer, [role="navigation"], [role="menubar"], [role="tablist"]'
 
-export const isCollection = (el: Element, model: PageModel) => {
-  if (!model.visible.has(el) || el.closest(NOT_LISTS) !== null || el.matches('thead, tfoot, tr') || isItem(el)) return false
+export const isCollection = (el: Element, model: PageModel, memo = createRepeatMemo()) => {
+  if (!model.visible.has(el) || el.closest(NOT_LISTS) !== null || el.matches('thead, tfoot, tr') || isItem(el, memo)) return false
 
 
-  const repeated = repeatedCount(el)
+  const repeated = repeatedCount(el, memo)
 
   return repeated >= MIN_REPEAT && repeated / el.children.length >= 0.6 && el.textContent.trim() !== ''
 }
@@ -63,12 +67,14 @@ const sectionOf = (el: Element) => {
   return section
 }
 
-export const outermost = (elements: readonly Element[]) => elements.filter((el) => !elements.some((other) => other !== el && other.contains(el)))
+// The elements no other one contains, from one climb each: a parent chain, as Node.contains() follows it.
+export const outermost = (elements: readonly Element[]) => keepOutermost(elements, (el) => el.parentElement)
 
 export const takeSnapshot = (model: PageModel): Snapshot => {
+  const memo = createRepeatMemo()
   // Nested ones count too: a grid of cards holds the data lists that go empty.
-  const found = model.elements.filter((el) => isCollection(el, model))
-  const largest = found.sort((a, b) => repeatedCount(b) - repeatedCount(a)).slice(0, MAX_COLLECTIONS)
+  const found = model.elements.filter((el) => isCollection(el, model, memo)).map((el) => ({ el, count: repeatedCount(el, memo) }))
+  const largest = found.sort((a, b) => b.count - a.count).slice(0, MAX_COLLECTIONS).map((entry) => entry.el)
   const collections: Collection[] = largest.map((el) => {
     const section = sectionOf(el)
 

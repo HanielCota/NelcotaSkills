@@ -9,7 +9,7 @@ import {
   SLUG_PATTERN,
 } from '../validate/skill.schema'
 import { validateFrontmatter } from '../validate/validate-frontmatter'
-import { readMediaSize } from './media-size'
+import { hashFile, readMediaFileSize } from './read-media'
 import { readRegularTextFile } from './read-regular-file'
 
 const SIDES = { before: 'antes', after: 'depois' } as const
@@ -51,9 +51,9 @@ const readSide = async (example: Example, base: string): Promise<Result<Showcase
     return failMany([{ path: `${example.label}/${file}`, message: 'unsupported file type' }])
   }
 
-  const size = readMediaSize(new Uint8Array(await readFile(source)), image)
+  const [size, hash] = await Promise.all([readMediaFileSize(source, image), hashFile(source)])
 
-  return ok({ kind: 'image', file, source, extension: image, size })
+  return ok({ kind: 'image', file, source, extension: image, size, hash })
 }
 
 /** Text, picture or recording: the page lays out both sides of an example the same way. */

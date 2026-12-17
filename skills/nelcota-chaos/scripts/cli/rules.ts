@@ -1,6 +1,7 @@
 // Points each cause at the CSS rule that sets its property, with file and line, through CSS.getMatchedStylesForNode.
 // When nothing sets it (min-width: auto is the default), "at" is the last rule styling the element: where to add the fix.
 
+import { cached } from '../probe/memo.ts'
 import type { RawGroup } from '../probe/types.ts'
 import type { Cdp } from './cdp.ts'
 import { isRecord } from './result.ts'
@@ -8,6 +9,18 @@ import { isRecord } from './result.ts'
 type Declaration = { name: string; value: string }
 type Rule = { selector: string; origin: string; sheetId: string | null; line: number; declarations: Declaration[] }
 type Sheets = Map<string, Record<string, unknown>>
+type Traced = { rule: string; css: string | null; at: string | null }
+
+// Kept for the whole audit: the file each inline sheet came from, and each cause already traced on a page state.
+export type RuleCache = { files: Map<string, Promise<string | null>>; traced: Map<string, Traced | null> }
+
+// scope: the page state the CSS was read in (route, viewport, network mode); the same cause there has the same rule.
+export type Enrich = { sheets: Sheets; cache: RuleCache; scope: string }
+
+// Each group costs about four round trips to the browser: a few at a time, not one after another.
+const ENRICH_CONCURRENCY = 4
+
+export const createRuleCache = (): RuleCache => ({ files: new Map(), traced: new Map() })
 
 // A longhand can come from any of these shorthands.
 const SHORTHANDS: Record<string, string[]> = {
@@ -101,13 +114,13 @@ const viteFileOf = async (cdp: Cdp, header: Record<string, unknown>) => {
 
 const shortPath = (url: string) => url.replace(/^(?:https?|file):\/\/[^/]*/, '').replace(/\?.*$/, '').replace(/^\/+/, '')
 
-const locate = async (cdp: Cdp, rule: Rule, sheets: Sheets): Promise<string | null> => {
-  const header = rule.sheetId === null ? undefined : sheets.get(rule.sheetId)
+const locate = async (cdp: Cdp, rule: Rule, enrich: Enrich): Promise<string | null> => {
+  const header = rule.sheetId === null ? undefined : enrich.sheets.get(rule.sheetId)
 
-  if (header === undefined) return null
+  if (rule.sheetId === null || header === undefined) return null
 
 
-  const vite = await viteFileOf(cdp, header)
+  const vite = await cached(enrich.cache.files, rule.sheetId, () => viteFileOf(cdp, header))
 
   if (vite !== null) return `${shortPath(vite)}:${String(rule.line + 1)}`
 
@@ -144,7 +157,7 @@ type Matched = Awaited<ReturnType<typeof matchedRules>>
 // "*, ::before" resets (and the audit's own freeze sheet) style everything: no place to add a fix.
 const isUniversal = (selector: string) => selector.split(',').every((part) => /^\s*(?:\*|::?[\w-]+|\*::?[\w-]+)\s*$/.test(part))
 
-const traceProp = async (cdp: Cdp, matched: Matched, prop: string, sheets: Sheets) => {
+const traceProp = async (cdp: Cdp, matched: Matched, prop: string, enrich: Enrich): Promise<Traced | null> => {
   const inline = findDeclaration(matched.inline, prop)
 
   if (inline !== null) return { rule: 'style=""', css: `${inline.name}: ${inline.value}`, at: null }
@@ -157,17 +170,28 @@ const traceProp = async (cdp: Cdp, matched: Matched, prop: string, sheets: Sheet
   if (target === null) return null
 
 
-  return { rule: target.selector, css: declaration === null ? null : `${declaration.name}: ${declaration.value}`, at: await locate(cdp, target, sheets) }
+  return { rule: target.selector, css: declaration === null ? null : `${declaration.name}: ${declaration.value}`, at: await locate(cdp, target, enrich) }
 }
 
-const enrichOne = async (cdp: Cdp, group: RawGroup, sheets: Sheets) => {
+const traceGroup = async (cdp: Cdp, group: RawGroup, prop: string, enrich: Enrich) => {
+  const nodeId = await nodeOfCause(cdp, group.key)
+
+  return nodeId === null ? null : traceProp(cdp, await matchedRules(cdp, nodeId), prop, enrich)
+}
+
+// The same element, property and cause in the same page state matches the same rule: the strings, i18n and zoom
+// runs of a viewport ask for the CSS of the cause the baseline already traced.
+const enrichOne = async (cdp: Cdp, group: RawGroup, enrich: Enrich) => {
   const { cause } = group
 
   if (cause.prop === undefined || cause.el === 'console') return
 
 
-  const nodeId = await nodeOfCause(cdp, group.key)
-  const traced = nodeId === null ? null : await traceProp(cdp, await matchedRules(cdp, nodeId), cause.prop, sheets)
+  const id = `${enrich.scope}|${group.key}|${cause.el}|${cause.prop}`
+  const known = enrich.cache.traced.get(id)
+  const traced = known === undefined ? await traceGroup(cdp, group, cause.prop, enrich) : known
+
+  enrich.cache.traced.set(id, traced)
 
   if (traced === null) return
 
@@ -179,8 +203,18 @@ const enrichOne = async (cdp: Cdp, group: RawGroup, sheets: Sheets) => {
   if (traced.at !== null) cause.at = traced.at
 }
 
-export const enrichCauses = async (cdp: Cdp, groups: readonly RawGroup[], sheets: Sheets) => {
-  await cdp.send('DOM.getDocument', { depth: 0 })
+// Runs the task over every item, at most limit at a time.
+export const forEachLimited = async <T extends NonNullable<unknown>>(items: readonly T[], limit: number, task: (item: T) => Promise<void>) => {
+  const queue = [...items]
 
-  for (const group of groups) await enrichOne(cdp, group, sheets).catch(() => undefined)
+  const worker = async () => {
+    for (let item = queue.shift(); item !== undefined; item = queue.shift()) await task(item)
+  }
+
+  await Promise.all(Array.from({ length: Math.min(limit, queue.length) }, worker))
+}
+
+export const enrichCauses = async (cdp: Cdp, groups: readonly RawGroup[], enrich: Enrich) => {
+  await cdp.send('DOM.getDocument', { depth: 0 })
+  await forEachLimited(groups, ENRICH_CONCURRENCY, (group) => enrichOne(cdp, group, enrich).catch(() => undefined))
 }

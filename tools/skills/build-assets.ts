@@ -11,13 +11,18 @@ const PUBLIC = resolve('public')
 // Generated, so it starts empty and never keeps the pictures of a removed skill.
 const GENERATED = 'showcase'
 
-const publish = async (skill: Skill) => {
-  for (const asset of listShowcaseAssets(skill)) {
-    const target = join(PUBLIC, asset.target)
+// Each copy is named by its content hash, so the server may cache it for good.
+const publish = async (skills: readonly Skill[]) => {
+  const assets = skills.flatMap((skill) => listShowcaseAssets(skill))
 
-    await mkdir(dirname(target), { recursive: true })
-    await copyFile(asset.source, target)
-  }
+  await Promise.all(
+    assets.map(async (asset) => {
+      const target = join(PUBLIC, asset.target)
+
+      await mkdir(dirname(target), { recursive: true })
+      await copyFile(asset.source, target)
+    }),
+  )
 }
 
 // The error pages stay out: they answer for addresses that failed.
@@ -35,7 +40,7 @@ if (!result.ok) reportIssues(result.issues)
 if (result.ok) {
   await rm(join(PUBLIC, GENERATED), { recursive: true, force: true })
 
-  for (const skill of result.value) await publish(skill)
+  await publish(result.value)
 
   await writeCrawlerFiles(result.value)
 

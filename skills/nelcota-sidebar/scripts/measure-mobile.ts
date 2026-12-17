@@ -14,11 +14,13 @@ const TAP = 43.5
 
 export type DrawerState = { isModal: boolean; hasFocus: boolean; expanded: string | null; smallest: number | null; focusable: number }
 
-type Phone = { page: Page; menu: string; found: string[]; skipped: string[] }
+// skipped are checks that could not run, shots is the --shots folder, and taken what the screenshots report.
+type Phone = { page: Page; menu: string; isRtl: boolean; found: string[]; skipped: string[]; shots: string | null; taken: string[] }
 
-// Defined in the page by the snippets of measure.md; they exist only there.
+// Defined in the page by the snippets of measure.md and by watchTab; they exist only there.
 declare global {
   var SELECTORS: Record<string, string>
+  var __sbReadTab: () => boolean
 }
 
 // The width the columns still take beside the content, outside any drawer.
@@ -85,26 +87,49 @@ export const judgeDrawer = (drawer: DrawerState | null) => {
 }
 
 // Tab may leave the page for the browser's own controls, but never reach the page behind the drawer.
-const focusBehind = (page: Page) =>
-  page.evaluate((drawer) => {
+// Watched in the page, so a press costs no extra round trip: where one press left focus is read
+// when the next Tab goes down, and the last one when the watch is read. Once focus is behind the
+// drawer, later Tabs are swallowed, so focus stays where it got out, as if the presses had stopped.
+export const watchTab = (drawer: string) => {
+  let isBehind = false
+
+  const focusBehind = () => {
     const dialog = document.querySelector(drawer)
     const active = document.activeElement
 
     if (dialog === null || active === null || active === document.body) return false
 
     return !dialog.contains(active)
-  }, DRAWER)
-
-const checkTab = async (phone: Phone, presses: number) => {
-  for (let press = 0; press < presses; press += 1) {
-    await phone.page.keyboard.press('Tab')
-
-    if (await focusBehind(phone.page)) {
-      phone.found.push('Tab moves focus out of the drawer to the page behind it')
-
-      return
-    }
   }
+
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key !== 'Tab') return
+
+    if (!isBehind && event.type === 'keydown') isBehind = focusBehind()
+
+    if (!isBehind) return
+
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+
+  addEventListener('keydown', onKey, true)
+  addEventListener('keyup', onKey, true)
+
+  globalThis.__sbReadTab = () => {
+    removeEventListener('keydown', onKey, true)
+    removeEventListener('keyup', onKey, true)
+
+    return isBehind || focusBehind()
+  }
+}
+
+const checkTab = async ({ page, found }: Phone, presses: number) => {
+  await page.evaluate(watchTab, DRAWER)
+
+  for (let press = 0; press < presses; press += 1) await page.keyboard.press('Tab')
+
+  if (await page.evaluate(() => globalThis.__sbReadTab(), null)) found.push('Tab moves focus out of the drawer to the page behind it')
 }
 
 const readClosed = (page: Page, menu: string) =>
@@ -179,12 +204,35 @@ const checkGeometry = async ({ page, found }: Phone) => {
   for (const failure of result.failures ?? []) found.push(`in the drawer, ${failure}`)
 }
 
+// phone.png: the page as loaded, before anything is checked. It drops focus and moves the
+// pointer off the content, which nothing measured next depends on.
+const shootClosed = async ({ page, isRtl, shots }: Phone) => {
+  if (shots === null) return
+
+  mkdirSync(shots, { recursive: true })
+  await shoot(page, join(shots, 'phone.png'), { ...PHONE, isRtl })
+}
+
+// phone-drawer.png: the drawer just opened, with the pointer moved off it.
+const shootDrawer = async ({ page, isRtl, shots, taken }: Phone) => {
+  if (shots === null) return
+
+  await page.mouse.move(isRtl ? 0 : PHONE.width - 1, PHONE.height - 1)
+  await settle(page)
+  await page.screenshot({ path: join(shots, 'phone-drawer.png'), animations: 'disabled', caret: 'hide' })
+  taken.push(`shots: ${join(shots, 'phone.png')}, ${join(shots, 'phone-drawer.png')}`)
+}
+
 // Open the drawer and check it as a dialog, as a column, and on the way out.
+// The open drawer is photographed after its geometry: moving the pointer off it
+// could hide controls that show on hover, and the geometry has to see them as a user would.
 const checkDrawer = async (phone: Phone) => {
   const clickError = await clickToggle(phone.page, phone.menu)
 
   if (clickError !== null) {
     phone.found.push(clickError.replace('the toggle', 'the menu button'))
+
+    if (phone.shots !== null) phone.taken.push(`shots: drawer skipped, ${clickError}`)
 
     return
   }
@@ -193,58 +241,44 @@ const checkDrawer = async (phone: Phone) => {
   const drawer = await readDrawer(phone.page, phone.menu)
   phone.found.push(...judgeDrawer(drawer))
 
+  if (drawer !== null) await checkGeometry(phone)
+
+  await shootDrawer(phone)
+
   if (drawer === null) return
 
-  await checkGeometry(phone)
   await checkTab(phone, Math.min(drawer.focusable + 2, 40))
   await checkEscape(phone)
   await checkTapOutside(phone)
 }
 
+// The screenshots need the menu button, so without --menu there are none.
 const checkPhone = async (page: Page, session: Session) => {
-  const { menu } = session.options
-  const found = await findBugs(page, { toggle: '', columns: '', state: 'loaded' })
-  const skipped: string[] = []
+  const { menu, isRtl, shots } = session.options
+  const phone: Phone = { page, menu: menu ?? '', isRtl, found: [], skipped: [], shots: menu === null ? null : shots, taken: [] }
+  await shootClosed(phone)
+  phone.found.push(...(await findBugs(page, { toggle: '', columns: '', state: 'loaded' })))
   const inline = await readInline(page)
 
-  if (inline > PHONE.width / 2) found.push(`columns take ${Math.round(inline)}px of a ${PHONE.width}px screen: below 48rem the sidebar becomes a drawer (mobile.md)`)
+  if (inline > PHONE.width / 2) phone.found.push(`columns take ${Math.round(inline)}px of a ${PHONE.width}px screen: below 48rem the sidebar becomes a drawer (mobile.md)`)
 
-  if (menu === null && inline === 0) found.push('no sidebar on a phone and no --menu: pass --menu <the button that opens the drawer>')
+  if (menu === null && inline === 0) phone.found.push('no sidebar on a phone and no --menu: pass --menu <the button that opens the drawer>')
 
-  if (menu !== null) await checkDrawer({ page, menu, found, skipped })
+  if (menu !== null) await checkDrawer(phone)
 
-  return { found, skipped }
+  return phone
 }
 
+// The phone checks, and with --shots phone.png (drawer closed) and phone-drawer.png (open),
+// taken on the same page: same settings, so one load instead of two.
 export const runMobile = async (session: Session, failures: string[]) => {
-  if (!session.options.hasMobile) return 'phone: skipped (--no-mobile)'
+  if (!session.options.hasMobile) return { line: 'phone: skipped (--no-mobile)', shots: [] }
 
-  const { found, skipped } = await withPage(session, { row: null, settings: SETTINGS }, (page) => checkPhone(page, session))
+  const { found, skipped, taken } = await withPage(session, { row: null, settings: SETTINGS }, (page) => checkPhone(page, session))
 
   for (const problem of found) failures.push(`phone: ${problem}`)
 
-  return [`phone ${found.length === 0 ? '✓' : '✗'}`, ...skipped.map((note) => `phone: ${note}`)].join('\n')
-}
+  const line = [`phone ${found.length === 0 ? '✓' : '✗'}`, ...skipped.map((note) => `phone: ${note}`)].join('\n')
 
-// phone.png with the drawer closed, phone-drawer.png with it open.
-export const runPhoneShots = async (session: Session) => {
-  const { shots, menu, hasMobile, isRtl } = session.options
-
-  if (shots === null || menu === null || !hasMobile) return []
-
-
-  mkdirSync(shots, { recursive: true })
-
-  return withPage(session, { row: null, settings: SETTINGS }, async (page) => {
-    await shoot(page, join(shots, 'phone.png'), { ...PHONE, isRtl })
-    const clickError = await clickToggle(page, menu)
-
-    if (clickError !== null) return [`shots: drawer skipped, ${clickError}`]
-
-    await page.mouse.move(isRtl ? 0 : PHONE.width - 1, PHONE.height - 1)
-    await settle(page)
-    await page.screenshot({ path: join(shots, 'phone-drawer.png'), animations: 'disabled', caret: 'hide' })
-
-    return [`shots: ${join(shots, 'phone.png')}, ${join(shots, 'phone-drawer.png')}`]
-  })
+  return { line, shots: taken }
 }

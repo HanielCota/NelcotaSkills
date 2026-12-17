@@ -10,12 +10,12 @@ type SkillLike = {
   page: { headline: string; summary: string } | null
 }
 
-/** SKILL.md first, then the remaining files in path order. */
+/** SKILL.md first, then the remaining files in the path order the skill reader already sorted. */
 export const orderFiles = (files: readonly SkillFileEntry[]): SkillFileEntry[] => {
   const main = files.filter((file) => file.path === 'SKILL.md')
   const rest = files.filter((file) => file.path !== 'SKILL.md')
 
-  return [...main, ...rest.sort((left, right) => left.path.localeCompare(right.path, 'en'))]
+  return [...main, ...rest]
 }
 
 export const toDetail = (skill: SkillLike, html: string): SkillDetail => {

@@ -1,4 +1,5 @@
 export { listShowcaseAssets, showcaseAssetPath } from './asset/showcase-assets'
+export { loadSkills } from './read/load-skills'
 export { readSkills } from './read/read-skills'
 export { renderMarkdown } from './render/markdown'
 export { resolveSkillsRoot } from './read/skills-root'

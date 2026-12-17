@@ -82,21 +82,59 @@ export const ancestorsOf = (el: Element, stop: Element | null): Element[] => {
   return chain
 }
 
+// The element and at most count - 1 of its ancestors, nearest first: a short lineage never walks to the root.
+export const nearestAncestors = (el: Element, count: number): Element[] => {
+  const chain: Element[] = []
+  let current: Element | null = el
+
+  while (current !== null && chain.length < count) {
+    chain.push(current)
+    current = composedParent(current)
+  }
+
+  return chain
+}
+
 export const commonAncestor = (a: Element, b: Element): Element | null => {
   const seen = new Set(ancestorsOf(a, null))
 
   return ancestorsOf(b, null).find((el) => seen.has(el)) ?? null
 }
 
+// Regions are remembered per element for one measurement: items, samples and findings all ask again.
+const regionMemo = { regions: new WeakMap<Element, Element | null>() }
+
+export const resetRegions = () => {
+  regionMemo.regions = new WeakMap()
+}
+
+// An element's region from its parent's: an isolated element starts its own; else it keeps the one above
+// (the nearest isolated region, or the outermost landmark); a landmark with nothing above starts one.
+const regionBelow = (el: Element, above: Element | null) => {
+  if (el.matches(ISOLATED)) return el
+
+  if (above !== null) return above
+
+
+  return el.matches(LANDMARKS) ? el : null
+}
+
 // The nearest isolated region, else the outermost landmark, else the page.
 export const regionOf = (el: Element): Element | null => {
-  let outer: Element | null = null
+  const pending: Element[] = []
+  let current: Element | null = el
 
-  for (const ancestor of ancestorsOf(el, null)) {
-    if (ancestor.matches(ISOLATED)) return ancestor
-
-    if (ancestor.matches(LANDMARKS)) outer = ancestor
+  while (current !== null && !regionMemo.regions.has(current)) {
+    pending.push(current)
+    current = composedParent(current)
   }
 
-  return outer
+  let region = current === null ? null : (regionMemo.regions.get(current) ?? null)
+
+  for (const node of pending.reverse()) {
+    region = regionBelow(node, region)
+    regionMemo.regions.set(node, region)
+  }
+
+  return region
 }

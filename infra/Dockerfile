@@ -3,9 +3,15 @@ FROM oven/bun:1.4.5-alpine AS build
 WORKDIR /app
 COPY package.json bun.lock ./
 COPY patches/ ./patches/
-RUN bun ci
+# Bun's package cache survives between builds, so a new bun.lock only downloads what changed.
+RUN --mount=type=cache,target=/root/.bun/install/cache bun ci
 COPY . .
 RUN bun run build
+
+# CI exports this stage to check the build against the repository. Production never builds it.
+FROM scratch AS build-output
+COPY --from=build /app/src/routeTree.gen.ts /src/routeTree.gen.ts
+COPY --from=build /app/dist/ /dist/
 
 # Serve: the prerendered site is plain files, so Caddy is all production needs.
 FROM caddy:alpine

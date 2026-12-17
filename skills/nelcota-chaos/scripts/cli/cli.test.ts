@@ -1,5 +1,5 @@
-// The CLI without a browser: flags, config, the scenario plan, merging runs into groups, exit codes and the
-// in-page snippet.
+// The CLI without a browser: flags, config, the scenario plan and its execution order, the network patterns of each
+// mode, merging runs into groups, exit codes, bounded concurrency and the in-page snippet.
 
 import { expect, test } from 'bun:test'
 import { mkdtempSync, writeFileSync } from 'node:fs'
@@ -12,10 +12,12 @@ import { parseArgs } from './args.ts'
 import { compareReports, exitCodeOfComparison, readReport } from './compare.ts'
 import { parseConfig } from './config.ts'
 import { buildReport, createRegistry } from './merge.ts'
+import { patternsFor } from './network.ts'
 import { parseViewport, resolvePlan, viewportName } from './plan.ts'
 import { exitCodeOf, isReport, toText, type Report, type RunResult } from './report.ts'
+import { forEachLimited } from './rules.ts'
 import { runtimeGroups } from './runtime.ts'
-import { expandScenarios } from './scenarios.ts'
+import { executionOrder, expandScenarios, SCENARIOS } from './scenarios.ts'
 import { buildSnippet } from './snippet.ts'
 
 const flagsOf = (...args: string[]) => {
@@ -173,6 +175,46 @@ const runtimeErrorsGroupAcrossRuns = () => {
   expect(runtimeGroups(entries, true)).toHaveLength(1)
 }
 
+// The baseline loads the page, the undoable content scenarios reuse it, then the ones that leave it changed or
+// need their own load, each group in catalog order.
+const runsReusablePagesFirst = () => {
+  expect(executionOrder(SCENARIOS.map((item) => item.name))).toEqual(['baseline', 'strings', 'i18n', 'density', 'zoom', 'overlays', 'double-click', 'media', 'empty', 'empty-fields', 'slow', 'error', 'offline'])
+  expect(executionOrder(['baseline', 'media', 'zoom'])).toEqual(['baseline', 'zoom', 'media'])
+}
+
+const stagesOf = (mode: Parameters<typeof patternsFor>[0], allowWrites: boolean) =>
+  patternsFor(mode, allowWrites).map((item) => `${item.requestStage} ${item.resourceType}`)
+
+const pausesOnlyWhatTheModeNeeds = () => {
+  const guarded = stagesOf('none', false)
+
+  expect(guarded).toContain('Request Fetch')
+  expect(guarded).toContain('Request Document')
+  expect(guarded).not.toContain('Request Image')
+  expect(guarded.some((stage) => stage.startsWith('Response'))).toBe(false)
+  expect(stagesOf('none', true)).toEqual([])
+  expect(stagesOf('media', true)).toEqual(['Request Image'])
+  expect(stagesOf('empty', true)).toEqual(['Response XHR', 'Response Fetch'])
+  expect(stagesOf('offline', true)).toEqual(['Request XHR', 'Request Fetch'])
+}
+
+const runsAtMostLimitAtATime = async () => {
+  const done: number[] = []
+  let running = 0
+  let peak = 0
+
+  await forEachLimited([1, 2, 3, 4, 5, 6, 7], 3, async (item) => {
+    running += 1
+    peak = Math.max(peak, running)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    done.push(item)
+    running -= 1
+  })
+
+  expect(peak).toBe(3)
+  expect(done.toSorted((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7])
+}
+
 const snippetCompiles = () => {
   const snippet = buildSnippet()
 
@@ -206,3 +248,9 @@ test('a corrupt or partial report.json is refused, not parsed into a crash', rep
 test('runtime errors group by message with numbers stripped', runtimeErrorsGroupAcrossRuns)
 
 test('the in-page snippet compiles as one script', snippetCompiles)
+
+test('the baseline runs first, then the scenarios that can reuse its page', runsReusablePagesFirst)
+
+test('each network mode pauses only the requests it changes, plus the write guard', pausesOnlyWhatTheModeNeeds)
+
+test('tasks run at most limit at a time, every one of them', runsAtMostLimitAtATime)

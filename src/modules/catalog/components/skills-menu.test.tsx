@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-router'
 import { cleanup, render, screen, within } from '@testing-library/react'
 
+import { toMenu } from '../catalog.service'
 import type { SkillSummary } from '../catalog.types'
 import { SkillsMenu } from './skills-menu'
 
@@ -22,7 +23,7 @@ const skill = (name: string, showcaseCount: number, headline: string | null): Sk
 
 const renderMenu = async (skills: SkillSummary[]) => {
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <SkillsMenu skills={skills} /> }),
+    routeTree: createRootRoute({ component: () => <SkillsMenu menu={toMenu(skills)} /> }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
 

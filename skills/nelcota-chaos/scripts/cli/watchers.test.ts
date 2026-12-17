@@ -63,7 +63,7 @@ const responseErrorIsResponseStage = async () => {
   const { cdp, sent, emit } = fakeCdp()
   const network = await installNetwork(cdp, { seed: 1, allowWrites: false })
 
-  network.setMode('slow')
+  await network.setMode('slow')
   emit('Fetch.requestPaused', { requestId: '1', request: { method: 'GET', url: 'http://x/api' }, resourceType: 'Fetch', responseErrorReason: 'Failed' })
   await settle()
 

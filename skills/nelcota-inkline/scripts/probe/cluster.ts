@@ -52,8 +52,18 @@ const byPriority = (a: Omit<Cluster, 'id'>, b: Omit<Cluster, 'id'>) =>
 export const buildClusters = (findings: Finding[]) => {
   const groups = new Map<string, Finding[]>()
 
-  for (const finding of findings) groups.set(groupKey(finding), [...(groups.get(groupKey(finding)) ?? []), finding])
+  for (const finding of findings) {
+    const key = groupKey(finding)
+    const group = groups.get(key)
 
+    if (group === undefined) {
+      groups.set(key, [finding])
+
+      continue
+    }
+
+    group.push(finding)
+  }
 
   const ordered = [...groups.entries()]
     .map(([key, group]) => ({ key, cluster: toCluster(group) }))

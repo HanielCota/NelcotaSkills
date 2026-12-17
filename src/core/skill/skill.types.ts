@@ -28,6 +28,8 @@ export type ShowcaseSide =
       extension: ImageExtension
       /** Null when the header could not be read; the page then waits for the file to size it. */
       size: MediaSize | null
+      /** Short hash of the file's bytes, so its published name changes only with its content. */
+      hash: string
     }
 
 export type Showcase = {

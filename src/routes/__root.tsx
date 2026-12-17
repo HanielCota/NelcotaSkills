@@ -3,10 +3,10 @@ import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-r
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import type { ReactNode } from 'react'
 
-import { getCatalog, SkillsMenu } from '#modules/catalog'
+import { getSkillsMenu, SkillsMenu } from '#modules/catalog'
 import { t } from '#shared/i18n'
 import { buildDocumentTitle, buildSiteMeta } from '#shared/seo'
-import { SiteFooter, SiteHeader, useRouteFocus } from '#shared/ui'
+import { CRITICAL_ASSET_LINKS, SiteFooter, SiteHeader, useRouteFocus } from '#shared/ui'
 
 // Start finds this stylesheet in its build manifest, and HeadContent links it.
 import '../styles/global.css'
@@ -37,7 +37,7 @@ const Document = ({ children }: DocumentProps) => {
 }
 
 const Layout = () => {
-  const skills = Route.useLoaderData()
+  const menu = Route.useLoaderData()
 
   useRouteFocus()
 
@@ -50,7 +50,7 @@ const Layout = () => {
         {t('app.skipToContent')}
       </a>
 
-      <SiteHeader menu={<SkillsMenu skills={skills} />} />
+      <SiteHeader menu={<SkillsMenu menu={menu} />} />
 
       <main
         id="content"
@@ -65,7 +65,7 @@ const Layout = () => {
 }
 
 export const Route = createRootRoute({
-  loader: () => getCatalog(),
+  loader: () => getSkillsMenu(),
   head: ({ matches }) => ({
     meta: [
       { charSet: 'utf-8' },
@@ -80,6 +80,7 @@ export const Route = createRootRoute({
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml', sizes: 'any' },
       { rel: 'icon', href: '/favicon.png', type: 'image/png', sizes: '512x512' },
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      ...CRITICAL_ASSET_LINKS,
     ],
   }),
   shellComponent: Document,

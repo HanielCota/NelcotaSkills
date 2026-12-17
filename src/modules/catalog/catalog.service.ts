@@ -1,4 +1,7 @@
-import type { SkillSummary } from './catalog.types'
+import type { SearchIndex, SkillsMenuData, SkillSummary } from './catalog.types'
+
+/** The menu lists this many skills; the rest are a click away in the catalog. */
+const MAX_MENU_SKILLS = 4
 
 type SkillLike = {
   name: string
@@ -29,6 +32,12 @@ export const pickFeatured = (skills: readonly SkillSummary[]): SkillSummary | nu
   )
 }
 
+/** The few skills the navbar menu lists and the featured one, picked from the whole catalog. */
+export const toMenu = (skills: readonly SkillSummary[]): SkillsMenuData => ({
+  skills: skills.slice(0, MAX_MENU_SKILLS),
+  featured: pickFeatured(skills),
+})
+
 /** Lowercases and strips accents, so "cobranca" finds "Cobrança". */
 const normalize = (text: string) => {
   return text
@@ -50,19 +59,25 @@ const searchableText = (skill: SkillSummary) => {
   return normalize(words.join(' '))
 }
 
-/** Keeps the skills that contain every word of the query, in their original order. */
-export const filterSkills = (
-  skills: readonly SkillSummary[],
-  query: string,
-): SkillSummary[] => {
+/** Normalizes each skill's searchable text once, so typing only compares strings. */
+export const indexSkills = (skills: readonly SkillSummary[]): SearchIndex => ({
+  skills,
+  texts: skills.map((skill) => searchableText(skill)),
+})
+
+/**
+ * Keeps the skills that contain every word of the query, in their original order. An empty query
+ * returns the same list, so nothing downstream sees a change.
+ */
+export const filterSkills = (index: SearchIndex, query: string): readonly SkillSummary[] => {
   const words = normalize(query)
     .split(/\s+/)
     .filter((word) => word.length > 0)
 
-  if (words.length === 0) return [...skills]
+  if (words.length === 0) return index.skills
 
-  return skills.filter((skill) => {
-    const text = searchableText(skill)
+  return index.skills.filter((_, position) => {
+    const text = index.texts[position] ?? ''
 
     return words.every((word) => text.includes(word))
   })

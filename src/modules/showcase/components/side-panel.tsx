@@ -12,7 +12,7 @@ type SidePanelProps = {
 const SideContent = ({ side, isAfter }: SidePanelProps) => {
   if (side.kind !== 'markdown') return null
 
-  if (isAfter) {
+  if (isAfter && side.text !== null) {
     return (
       <TypedMarkdown
         html={side.html}

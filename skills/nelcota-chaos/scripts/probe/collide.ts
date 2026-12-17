@@ -4,10 +4,11 @@
 
 import { escapeCause, layoutCause, spillCause, type CauseRef } from './cause.ts'
 import { clips, isRoot } from './clip.ts'
-import { elementBox, heightOf, intersectionOf, paddingBox, textBox, TOLERANCE, unionOf, widthOf } from './geometry.ts'
+import { elementBox, heightOf, intersectionOf, paddingBox, TOLERANCE, unionOf, widthOf } from './geometry.ts'
 import type { Finding } from './group.ts'
+import { foldDown, pushTo } from './memo.ts'
 import type { Box } from './types.ts'
-import { ancestorsOf, commonAncestor, composedParent, isPositioned, styleOf, type PageModel } from './walk.ts'
+import { ancestorsOf, boxOfText, commonAncestor, composedParent, isPositioned, styleOf, visibleMatching, type PageModel } from './walk.ts'
 
 type Ink = { el: Element; box: Box }
 
@@ -20,23 +21,25 @@ const MAX_FINDINGS = 40
 
 const UNCLIPPED: Box = { l: -Infinity, t: -Infinity, r: Infinity, b: Infinity }
 
-// What the overflow clips of the element and its ancestors leave visible; null when they hide it all.
-// The walk stops at body, like the clipping check: overflow there clips the viewport, and html's client box is
-// only the first screen, so it would drop everything below the fold.
-const visibleArea = (model: PageModel, el: Element): Box | null => {
-  let area: Box | null = UNCLIPPED
+// What the overflow clips of the element and its ancestors leave visible; null when they hide it all. Siblings
+// share their ancestors' answer: each element is folded once. body and html add nothing, like the clipping check:
+// overflow there clips the viewport, and html's client box is only the first screen, so it would drop everything
+// below the fold.
+const areaStep = (model: PageModel) => (el: Element, above: Box | null) => {
+  if (above === null || isRoot(el) || !clips(styleOf(model, el))) return above
 
-  for (let current: Element | null = el; current !== null && area !== null && !isRoot(current); current = composedParent(current)) {
-    if (clips(styleOf(model, current))) area = intersectionOf(area, paddingBox(current))
-  }
 
-  return area
+  return intersectionOf(above, paddingBox(el))
 }
 
+type Areas = { memo: Map<Element, Box | null>; fold: { root: Box | null; step: (el: Element, above: Box | null) => Box | null } }
+
+const visibleArea = (areas: Areas, el: Element) => foldDown(el, composedParent, areas.memo, areas.fold)
+
 // Text cut off by an overflow clip is a clipping finding, not a collision: only the ink that shows counts.
-const visibleInk = (model: PageModel, el: Element, boxes: readonly Box[]): Ink[] => {
+const visibleInk = (areas: Areas, el: Element, boxes: readonly Box[]): Ink[] => {
   const box = unionOf(boxes)
-  const area = box === null ? null : visibleArea(model, el)
+  const area = box === null ? null : visibleArea(areas, el)
   const shown = box === null || area === null ? null : intersectionOf(box, area)
 
   return shown === null ? [] : [{ el, box: shown }]
@@ -44,15 +47,16 @@ const visibleInk = (model: PageModel, el: Element, boxes: readonly Box[]): Ink[]
 
 const inkOf = (model: PageModel): Ink[] => {
   const byParent = new Map<Element, Box[]>()
+  const areas: Areas = { memo: new Map(), fold: { root: UNCLIPPED, step: areaStep(model) } }
 
   for (const node of model.texts) {
-    const box = textBox(node)
+    const box = boxOfText(model, node)
 
-    if (box !== null && node.parentElement !== null) byParent.set(node.parentElement, [...(byParent.get(node.parentElement) ?? []), box])
+    if (box !== null && node.parentElement !== null) pushTo(byParent, node.parentElement, box)
   }
 
-  const texts = [...byParent].flatMap(([el, boxes]) => visibleInk(model, el, boxes))
-  const media = [...model.visible].filter((el) => el.matches(MEDIA) && (el.parentElement?.closest('svg') ?? null) === null).map((el) => ({ el, box: elementBox(el) }))
+  const texts = [...byParent].flatMap(([el, boxes]) => visibleInk(areas, el, boxes))
+  const media = visibleMatching(model, MEDIA).filter((el) => (el.parentElement?.closest('svg') ?? null) === null).map((el) => ({ el, box: elementBox(el) }))
 
   return [...texts, ...media].filter((ink) => widthOf(ink.box) > 1 && heightOf(ink.box) > 1)
 }
@@ -117,19 +121,19 @@ const escaperOf = (el: Element, common: Element) => {
 
 type Blame = { invader: Element; cause: CauseRef }
 
-const spillBlame = (a: Ink, b: Ink): Blame | null => {
+const spillBlame = (model: PageModel, a: Ink, b: Ink): Blame | null => {
   const [spillA, spillB] = [spillOf(a), spillOf(b)]
   const invader = spillA.size >= spillB.size ? { ink: a, spill: spillA } : { ink: b, spill: spillB }
 
   if (invader.spill.size <= 1) return null
 
 
-  return { invader: invader.ink.el, cause: spillCause(invader.ink.el, invader.spill.x >= invader.spill.y ? 'x' : 'y') }
+  return { invader: invader.ink.el, cause: spillCause(model, invader.ink.el, invader.spill.x >= invader.spill.y ? 'x' : 'y') }
 }
 
 // The element whose ink left its own box invades; then a box that left its parent; else the layout overlaps them.
-const causeOf = (a: Ink, b: Ink): Blame => {
-  const spilled = spillBlame(a, b)
+const causeOf = (model: PageModel, a: Ink, b: Ink): Blame => {
+  const spilled = spillBlame(model, a, b)
 
   if (spilled !== null) return spilled
 
@@ -164,7 +168,7 @@ const collide = (model: PageModel, a: Ink, b: Ink): Finding | null => {
   if (box === null || isNested(a.el, b.el) || isDeliberate(model, a.el, b.el)) return null
 
 
-  const { invader, cause } = causeOf(a, b)
+  const { invader, cause } = causeOf(model, a, b)
 
   return { kind: 'collision', sev: 'major', el: invader, box, cause, metric: widthOf(box) }
 }

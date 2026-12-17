@@ -23,28 +23,55 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
+      # setup-bun only caches the Bun binary: this keeps the downloaded packages between runs.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
       - name: Verify the runtime and install dependencies
         run: |
           bun -e "if (Bun.version !== (await Bun.file('package.json').json()).engines.bun) process.exit(1)"
           bun ci
       - run: bun audit
-      # Lint first in GitHub's format, so each problem is marked on its line in the pull request.
+      # The three steps of `bun run check`, with the lint in GitHub's format, so each problem is
+      # marked on its line in the pull request. Oxfmt passing and Oxlint passing with no warning
+      # (denyWarnings) also mean `bun run fmt` would change nothing.
+      - run: bun run check:files
       - run: bun run lint --format github
-      - run: bun run check
-      - name: Verify formatting is stable
-        run: |
-          bun run fmt
-          git diff --exit-code
-      - run: bun run build
+      - run: bun run check:code
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # The site is built once, in the production image's build stage, with its layers cached
+      # between runs: an unchanged bun.lock skips the install and unchanged content the build.
+      - name: Build the site
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: infra/Dockerfile
+          target: build-output
+          outputs: type=local,dest=${{ runner.temp }}/build-output
+          cache-from: type=gha
       - name: Verify the generated route tree and the static output
+        env:
+          OUTPUT: ${{ runner.temp }}/build-output
         run: |
-          git diff --exit-code -- src/routeTree.gen.ts
-          test -s dist/client/index.html
-          test -s dist/client/404/index.html
-          test -d dist/client/assets
+          git diff --no-index --exit-code -- src/routeTree.gen.ts "$OUTPUT/src/routeTree.gen.ts"
+          test -s "$OUTPUT/dist/client/index.html"
+          test -s "$OUTPUT/dist/client/index.html.br"
+          test -s "$OUTPUT/dist/client/404/index.html"
+          test -d "$OUTPUT/dist/client/assets"
+      # Reuses the build stage above, so this only adds the Caddy layers.
+      - name: Build the production image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: infra/Dockerfile
+          load: true
+          tags: nelcota-skills:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
       - name: Test the production image
         run: |
-          docker build -f infra/Dockerfile -t nelcota-skills:ci .
           id="$(docker run --detach --publish 127.0.0.1:8080:80 nelcota-skills:ci)"
           trap 'docker rm -f "$id"' EXIT
           deadline=$((SECONDS + 60))
@@ -52,21 +79,36 @@ jobs:
             if (( SECONDS >= deadline )); then exit 1; fi
             sleep 2
           done
-          curl -fsS http://127.0.0.1:8080/ > /dev/null
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/nao-existe)" = 404
-          curl -s http://127.0.0.1:8080/nao-existe | grep -q 'id="not-found-title"'
-          test "$(curl -s -X POST -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/)" = 405
-          headers="$(curl -fsSI http://127.0.0.1:8080/)"
-          ! printf '%s\n' "$headers" | grep -qi '^server:'
-          printf '%s\n' "$headers" | grep -qi '^cache-control: no-cache'
-          printf '%s\n' "$headers" | grep -qi '^content-security-policy:.*frame-ancestors '\''none'\'''
-          printf '%s\n' "$headers" | grep -qi '^content-security-policy:.*script-src '\''self'\'' '\''sha256-'
-          ! printf '%s\n' "$headers" | grep -qi 'script-src[^;]*unsafe-inline'
-          printf '%s\n' "$headers" | grep -qi '^x-content-type-options: nosniff'
-          printf '%s\n' "$headers" | grep -qi '^x-frame-options: DENY'
-          printf '%s\n' "$headers" | grep -qi '^cross-origin-opener-policy: same-origin'
-          printf '%s\n' "$headers" | grep -qi '^cross-origin-resource-policy: same-origin'
-          printf '%s\n' "$headers" | grep -qi '^strict-transport-security: max-age=31536000'
+          site=http://127.0.0.1:8080
+          has() { grep -qi -- "$2" <<< "$1"; }
+          curl -fsS "$site/" > /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$site/nao-existe")" = 404
+          has "$(curl -s "$site/nao-existe")" 'id="not-found-title"'
+          test "$(curl -s -X POST -o /dev/null -w '%{http_code}' "$site/")" = 405
+          headers="$(curl -fsSI "$site/")"
+          if has "$headers" '^server:'; then exit 1; fi
+          has "$headers" '^cache-control: no-cache'
+          has "$headers" '^content-security-policy:.*frame-ancestors '\''none'\'''
+          has "$headers" '^content-security-policy:.*script-src '\''self'\'' '\''sha256-'
+          if has "$headers" 'script-src[^;]*unsafe-inline'; then exit 1; fi
+          has "$headers" '^x-content-type-options: nosniff'
+          has "$headers" '^x-frame-options: DENY'
+          has "$headers" '^cross-origin-opener-policy: same-origin'
+          has "$headers" '^cross-origin-resource-policy: same-origin'
+          has "$headers" '^strict-transport-security: max-age=31536000'
+          # Text is served from the build's precompressed copies, the 404 page included.
+          has "$(curl -fsSI -H 'Accept-Encoding: br' "$site/")" '^content-encoding: br'
+          has "$(curl -fsSI -H 'Accept-Encoding: zstd' "$site/")" '^content-encoding: zstd'
+          has "$(curl -fsSI -H 'Accept-Encoding: gzip' "$site/")" '^vary: .*accept-encoding'
+          has "$(curl -fsS --compressed "$site/")" '</html>'
+          missing="$(curl -s -D - -o /dev/null -H 'Accept-Encoding: br' "$site/nao-existe")"
+          has "$missing" '^HTTP/[0-9.]* 404'
+          has "$missing" '^content-encoding: br'
+          has "$missing" '^cache-control: no-cache'
+          has "$(curl -s --compressed "$site/nao-existe")" 'id="not-found-title"'
+          has "$(curl -fsSI "$site/stars.svg")" '^cache-control: public, max-age=86400, stale-while-revalidate=604800'
+          [[ "$(curl -fsS "$site/")" =~ /assets/[^\"]+\.js ]]
+          has "$(curl -fsSI "$site${BASH_REMATCH[0]}")" '^cache-control: public, max-age=31536000, immutable'
 
   # Production only gets a commit that passed every check above. Dokploy's own autodeploy is off.
   deploy:

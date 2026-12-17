@@ -1,5 +1,5 @@
-// Network chaos through the Fetch domain, the CDP side of Playwright's page.route(): every request pauses, and
-// the current mode answers it. Writes never reach the server (the guard stubs them), data requests can be
+// Network chaos through the Fetch domain, the CDP side of Playwright's page.route(): the requests a mode needs
+// pause, and the mode answers them. Writes never reach the server (the guard stubs them), data requests can be
 // emptied, blanked, delayed, failed with 500 or cut off, and images can fail. No backend changes.
 
 import { blankJsonBody } from '../net/json-blank.ts'
@@ -16,11 +16,25 @@ export const SLOW_DELAY = 2500
 // A stubbed write answers after a beat, as a real server would, so a double click lands while it is pending.
 const WRITE_DELAY = 300
 
-const PATTERNS = [
-  { urlPattern: '*', requestStage: 'Request' },
-  { urlPattern: '*', resourceType: 'XHR', requestStage: 'Response' },
-  { urlPattern: '*', resourceType: 'Fetch', requestStage: 'Response' },
-]
+// Every kind of request that can carry a write: fetch and XHR, form posts, beacons, reports. Scripts, styles,
+// fonts, images and media are only ever read, so they no longer pause when the mode leaves them alone.
+const WRITE_TYPES = ['Document', 'XHR', 'Fetch', 'Ping', 'CSPViolationReport', 'Other']
+const DATA_TYPES = ['XHR', 'Fetch']
+const DATA_MODES: ReadonlySet<NetMode> = new Set(['slow', 'error', 'offline'])
+const REWRITE_MODES: ReadonlySet<NetMode> = new Set(['empty', 'empty-fields'])
+
+export type Pattern = { urlPattern: '*'; resourceType: string; requestStage: 'Request' | 'Response' }
+
+const pattern = (resourceType: string, requestStage: Pattern['requestStage']): Pattern => ({ urlPattern: '*', resourceType, requestStage })
+
+// What pauses in a mode: the guard's request types, data requests when the mode changes them, images when they
+// must fail, and the responses of data requests only when their bodies are rewritten.
+export const patternsFor = (mode: NetMode, allowWrites: boolean): Pattern[] => {
+  const requests = new Set([...(allowWrites ? [] : WRITE_TYPES), ...(DATA_MODES.has(mode) ? DATA_TYPES : []), ...(mode === 'media' ? ['Image'] : [])])
+  const responses = REWRITE_MODES.has(mode) ? DATA_TYPES : []
+
+  return [...[...requests].map((type) => pattern(type, 'Request')), ...responses.map((type) => pattern(type, 'Response'))]
+}
 
 type Paused = {
   requestId: string
@@ -145,13 +159,26 @@ const onDataRequest = async (cdp: Cdp, paused: Paused, state: State) => {
 }
 
 export type Network = {
-  setMode: (mode: NetMode) => void
+  setMode: (mode: NetMode) => Promise<void>
   counts: () => NetCounts
   writesSince: (time: number) => number
 }
 
 export const installNetwork = async (cdp: Cdp, options: { seed: number; allowWrites: boolean }): Promise<Network> => {
   const state: State = { mode: 'none', seed: options.seed, allowWrites: options.allowWrites, counts: zeroCounts(), writes: [] }
+
+  const applied = { key: '' }
+
+  // Fetch.enable again replaces the patterns; with none left, interception stops.
+  const intercept = async (mode: NetMode) => {
+    const patterns = patternsFor(mode, options.allowWrites)
+    const key = JSON.stringify(patterns)
+
+    if (key === applied.key) return
+
+    applied.key = key
+    await (patterns.length === 0 ? cdp.send('Fetch.disable') : cdp.send('Fetch.enable', { patterns }))
+  }
 
   cdp.on('Fetch.requestPaused', (params) => {
     const paused = readPaused(params)
@@ -163,13 +190,14 @@ export const installNetwork = async (cdp: Cdp, options: { seed: number; allowWri
     // A request the page cancelled meanwhile cannot be answered; that is not an error of the audit.
     handle.catch(() => cdp.send('Fetch.continueRequest', { requestId: paused.requestId }).catch(() => undefined))
   })
-  await cdp.send('Fetch.enable', { patterns: PATTERNS })
+  await intercept(state.mode)
 
   return {
-    setMode: (mode) => {
+    setMode: async (mode) => {
       state.mode = mode
       state.counts = zeroCounts()
       state.writes = []
+      await intercept(mode)
     },
     counts: () => ({ ...state.counts }),
     writesSince: (time) => state.writes.filter((at) => at >= time).length,

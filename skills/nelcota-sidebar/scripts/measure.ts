@@ -6,10 +6,10 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-import { clickToggle, firstLine, launch, loadChromium, loadSnippets, measure, readSelectorKeys, settle, withPage, type Measure, type Page, type Session } from './measure-browser.ts'
+import { applyRow, clickToggle, firstLine, launch, loadChromium, loadSnippets, measure, readSelectorKeys, settle, withPage, type Measure, type Page, type Session } from './measure-browser.ts'
 import { findBugs, type ToggleState } from './measure-bugs.ts'
 import { runMap } from './measure-map.ts'
-import { runMobile, runPhoneShots } from './measure-mobile.ts'
+import { runMobile } from './measure-mobile.ts'
 import { readOptions, USAGE } from './measure-options.ts'
 import { runPersist, runReducedMotion, runShortcut, runShots, startsSlowly } from './measure-states.ts'
 
@@ -136,47 +136,72 @@ const runToggles = async (session: Session, page: Page, failures: string[]) => {
   return parts
 }
 
-const runDensity = (session: Session, row: string, all: string[]) =>
-  withPage(session, { row, settings: {} }, async (page) => {
+// The page has to use the skill's tokens before anything can be measured against them.
+const findTokenProblem = (session: Session, page: Page) =>
+  page.evaluate((shellSelector) => {
+    const shell = document.querySelector(shellSelector)
+
+    if (shell === null) return `no element matches the shell selector "${shellSelector}" (pass --set shell=<selector>, or run --map on a sidebar without tokens)`
+
+    if (getComputedStyle(shell).getPropertyValue('--sb-row').trim() === '') {
+      return 'the shell has no --sb-row token: run --map, then apply the tokens from SKILL.md (workflow step 2)'
+    }
+
+    return null
+  }, session.options.selectors['shell'] ?? '.app-shell')
+
+type Density = { line: string; tokenProblem: string | null }
+
+// The first density also checks the tokens, on the page as the app drew it: the forced
+// --sb-row would set the token on every element and hide a missing one. So that page
+// loads without a density and gets it once the check has passed.
+const runDensity = (session: Session, row: string, all: string[], shouldCheckTokens: boolean) =>
+  withPage(session, { row: shouldCheckTokens ? null : row, settings: {} }, async (page): Promise<Density> => {
+    const tokenProblem = shouldCheckTokens ? await findTokenProblem(session, page) : null
+
+    if (tokenProblem !== null) return { line: '', tokenProblem }
+
+    if (shouldCheckTokens) await applyRow(page, row)
+
+
     const failures: string[] = []
     const cycle = { page, toggle: session.options.toggle ?? '', columns: session.options.selectors['columns'] ?? COLUMNS, failures }
     const parts = [report('open', await measure(page), failures), await reportBugs(cycle, 'loaded'), ...(await runToggles(session, page, failures))]
 
     all.push(...failures.map((failure) => `--sb-row ${row} · ${failure}`))
 
-    return `--sb-row ${row}: ${parts.join('  ')}`
+    return { line: `--sb-row ${row}: ${parts.join('  ')}`, tokenProblem: null }
   })
 
-// The page has to use the skill's tokens before anything can be measured against them.
-const checkTokens = (session: Session) =>
-  withPage(session, { row: null, settings: {} }, (page) =>
-    page.evaluate((shellSelector) => {
-      const shell = document.querySelector(shellSelector)
+// One after another: each density times a transition, and a busy browser would slow it.
+const runDensities = async (session: Session, failures: string[]) => {
+  const lines: string[] = []
 
-      if (shell === null) return `no element matches the shell selector "${shellSelector}" (pass --set shell=<selector>, or run --map on a sidebar without tokens)`
+  for (const [index, row] of DENSITIES.entries()) {
+    const density = await runDensity(session, row, failures, index === 0)
 
-      if (getComputedStyle(shell).getPropertyValue('--sb-row').trim() === '') {
-        return 'the shell has no --sb-row token: run --map, then apply the tokens from SKILL.md (workflow step 2)'
-      }
+    if (density.tokenProblem !== null) return { lines, tokenProblem: density.tokenProblem }
 
-      return null
-    }, session.options.selectors['shell'] ?? '.app-shell'),
-  )
+    lines.push(density.line)
+  }
 
+  return { lines, tokenProblem: null }
+}
+
+// Every run has the browser to itself, even those that read only end states: a page run beside
+// another may be treated as a background tab, with slower timers. On an app that re-renders its
+// toggle on a timer, the shortcut check run beside the phone run stopped catching the bug.
 const measureAll = async (session: Session) => {
   const failures: string[] = []
-  const lines: string[] = []
-  const tokenProblem = await checkTokens(session)
+  const densities = await runDensities(session, failures)
 
-  if (tokenProblem !== null) return { lines: [`Cannot measure: ${tokenProblem}`], problems: [tokenProblem], code: 2 }
+  if (densities.tokenProblem !== null) return { lines: [`Cannot measure: ${densities.tokenProblem}`], problems: [densities.tokenProblem], code: 2 }
 
 
-  for (const row of DENSITIES) lines.push(await runDensity(session, row, failures))
-
-  lines.push(await runReducedMotion(session, failures), await runPersist(session, failures))
+  const lines = [...densities.lines, await runReducedMotion(session, failures), await runPersist(session, failures)]
   lines.push(...[await runShortcut(session, failures)].filter((part) => part !== null))
-  lines.push(await runMobile(session, failures))
-  lines.push(...(await runShots(session)), ...(await runPhoneShots(session)))
+  const phone = await runMobile(session, failures)
+  lines.push(phone.line, ...(await runShots(session)), ...phone.shots)
 
   const problems = [...new Set([...failures, ...session.errors])]
   lines.push(problems.length === 0 ? 'PASS' : `FAIL\n- ${problems.join('\n- ')}`)
