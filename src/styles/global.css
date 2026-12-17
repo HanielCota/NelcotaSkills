@@ -135,7 +135,7 @@
   left: 50%;
   width: min(100% - 1.5rem, var(--container-page) + 6rem);
   translate: -50% 0;
-  border-inline: 1px solid color-mix(in oklab, var(--color-primary) 9%, transparent);
+  border-inline: 1px solid color-mix(in oklab, var(--color-primary) 16%, transparent);
 }
 
 @utility rule-top {
@@ -149,7 +149,7 @@
     left: 50%;
     width: 100vw;
     translate: -50% 0;
-    border-top: 1px solid color-mix(in oklab, var(--color-primary) 9%, transparent);
+    border-top: 1px solid color-mix(in oklab, var(--color-primary) 16%, transparent);
   }
 }
 

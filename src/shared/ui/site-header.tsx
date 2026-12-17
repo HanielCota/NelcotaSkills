@@ -20,7 +20,7 @@ const SECTION_IDS = SECTIONS.map((section) => section.id)
 
 const MENU_ID = 'site-menu'
 
-const DIVIDER = 'border-primary/12'
+const DIVIDER = 'border-primary/16'
 
 const Brand = () => {
   return (
