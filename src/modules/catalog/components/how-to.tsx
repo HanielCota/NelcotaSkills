@@ -54,19 +54,21 @@ export const HowTo = () => {
         hint={t('howTo.hint')}
       />
 
-      <div className="mt-12 grid items-center gap-10 rounded-window border border-border bg-card/95 p-6 shadow-[0_24px_80px_-32px_var(--color-bg)] sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-14">
-        <ol>
-          {STEPS.map((step, index) => (
-            <StepItem
-              key={step.title}
-              step={step}
-              number={index + 1}
-            />
-          ))}
-        </ol>
+      <div className="mt-12 rounded-frame border border-primary/12 bg-primary/4 p-2 shadow-[0_24px_80px_-32px_var(--color-bg)] backdrop-blur-md">
+        <div className="grid items-center gap-10 rounded-window border border-border bg-card/95 p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-14">
+          <ol>
+            {STEPS.map((step, index) => (
+              <StepItem
+                key={step.title}
+                step={step}
+                number={index + 1}
+              />
+            ))}
+          </ol>
 
-        <div className="min-w-0 reveal">
-          <InstallWindow />
+          <div className="min-w-0 reveal">
+            <InstallWindow />
+          </div>
         </div>
       </div>
     </section>

@@ -7,13 +7,30 @@ type Agent = {
   label: TranslationKey
   /** The agent's skills folder, or null when skills are uploaded in an app. */
   folder: TranslationKey | null
+  /** The official logo, from public/brands. */
+  logo: string
 }
 
 const AGENTS: readonly Agent[] = [
-  { id: 'claude-code', label: 'howTo.agentClaudeCode', folder: 'howTo.folderClaudeCode' },
-  { id: 'codex', label: 'howTo.agentCodex', folder: 'howTo.folderCodex' },
-  { id: 'gemini', label: 'howTo.agentGemini', folder: 'howTo.folderGemini' },
-  { id: 'claude-app', label: 'howTo.agentClaudeApp', folder: null },
+  {
+    id: 'claude-code',
+    label: 'howTo.agentClaudeCode',
+    folder: 'howTo.folderClaudeCode',
+    logo: '/brands/claude.svg',
+  },
+  {
+    id: 'codex',
+    label: 'howTo.agentCodex',
+    folder: 'howTo.folderCodex',
+    logo: '/brands/codex.svg',
+  },
+  {
+    id: 'gemini',
+    label: 'howTo.agentGemini',
+    folder: 'howTo.folderGemini',
+    logo: '/brands/gemini.svg',
+  },
+  { id: 'claude-app', label: 'howTo.agentClaudeApp', folder: null, logo: '/brands/claude.svg' },
 ]
 
 type FolderSetupProps = {
@@ -96,8 +113,16 @@ export const InstallWindow = () => {
             tabIndex={index === selected ? 0 : -1}
             onClick={() => setSelected(index)}
             onKeyDown={onKeyDown}
-            className="h-8 shrink-0 rounded-field px-3 text-note whitespace-nowrap text-text-muted transition-colors hover:text-text aria-selected:bg-primary/8 aria-selected:text-text"
+            className="group inline-flex h-8 shrink-0 items-center gap-2 rounded-field px-3 text-note whitespace-nowrap text-text-muted transition-colors hover:text-text aria-selected:bg-primary/8 aria-selected:text-text"
           >
+            <img
+              src={item.logo}
+              alt=""
+              width={16}
+              height={16}
+              className="size-4 shrink-0 opacity-60 grayscale transition group-hover:opacity-100 group-hover:grayscale-0 group-aria-selected:opacity-100 group-aria-selected:grayscale-0"
+            />
+
             {t(item.label)}
           </button>
         ))}
