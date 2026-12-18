@@ -20,6 +20,8 @@ today's audit and breaks at the next breakpoint, theme or content change.
   with `left` or `top`, or `margin-top: -1px` to push an element into line.
   They hide the cause and stack: the next fix needs another nudge.
 - **`!important`** to win over the rule the report named. Change that rule.
+  (A global switch that turns motion off, such as a `prefers-reduced-motion`
+  reset, is not a fix for a finding and stays as it is.)
 - **Editing the report's reference** to match the deviant. The truth is the
   majority; move the minority.
 - **Changing a token** (`--space-3`, `--radius`) or a component shared with

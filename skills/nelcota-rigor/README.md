@@ -16,17 +16,19 @@ and nothing to install.
 npx skills add Nelcota/NelcotaSkills --skill nelcota-rigor
 ```
 
-Once installed, the agent loads it on its own when a task will change code: its
-description tells the agent to read it first, including for casual requests
-and pasted errors. To call it on purpose, ask in plain words ("fix this bug with
-rigor", "review this change for scope creep") or, in Claude Code, type
-`/nelcota-rigor`.
+Once installed, the agent loads it on its own for the tasks where it pays off:
+fixing a bug or a failing test, a pasted error, a change across several files,
+an unfamiliar codebase, a second attempt after a fix that did not work, risky
+areas such as data, auth or money, and reviews. It stays out of one-line edits
+and conversations with no code change. To call it on purpose, ask in plain words
+("fix this bug with rigor", "review this change for scope creep") or, in Claude
+Code, type `/nelcota-rigor`.
 
-## Always on
+## On every task
 
-Agents choose skills by their description, and no agent offers a switch to keep
-one skill loaded all the time. To make sure it is used on every coding task, add
-one line to the file your agent reads at the start of every session:
+To have it on every coding task anyway, add one line to the file your agent
+reads at the start of each session. It then loads its instructions (about 180
+lines) on every task that changes code, trivial ones included.
 
 ```md
 Before any task that changes code, read and follow the nelcota-rigor skill.
@@ -37,9 +39,6 @@ Before any task that changes code, read and follow the nelcota-rigor skill.
 | Claude Code | `CLAUDE.md` in the project, or `~/.claude/CLAUDE.md` for every project |
 | Codex, Cursor, GitHub Copilot coding agent and others listed at [agents.md](https://agents.md) | `AGENTS.md` in the project |
 | Gemini CLI | `AGENTS.md`, after setting `{ "context": { "fileName": "AGENTS.md" } }` in `.gemini/settings.json` |
-
-The line costs one sentence of context per session; the skill itself still loads
-only when a task needs it.
 
 ## What it covers
 

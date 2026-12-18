@@ -1,19 +1,14 @@
 ---
 name: nelcota-inkline
 description: >-
-  Audits and fixes the visual alignment of a web interface the way an eye sees
-  it: measures text glyph ink, icon frames, and SVG ink + visual centroids in a
-  real browser, finds what nearly lines up but misses by a few pixels, traces
-  each miss to the one CSS declaration that causes it, and fixes it at the
-  right level (token, component, container or local) without magic numbers.
-  Use whenever the user says a screen, sidebar, table, form, toolbar, card or
-  icon looks off, crooked, misaligned, not centered or "not quite right", asks
-  for a pixel-perfect or design QA pass, wants alignment checked before a
-  release or in CI, or wants an icon optically centered in its button, even if
-  they never say "alignment". Works on local files, dev servers and logged-in
-  apps through an open Chrome tab. Not for building navigation architecture or
-  sidebars from scratch, color, contrast, copy or layout redesigns. Ends with
-  the count of misses before and after, and screenshots.
+  Audits and fixes visual alignment the way the eye sees it: measures text ink,
+  icon frames and SVG centroids in a real browser, finds what misses a shared
+  line by a few pixels, traces each miss to the CSS declaration that causes it
+  and fixes it at the right level, without magic numbers. Use when a screen,
+  table, form, toolbar, card or icon looks off, crooked or not centered, for a
+  pixel-perfect or design QA pass, alignment checks in CI, or optically
+  centering an icon in its button. For a sidebar, use nelcota-sidebar when it is
+  installed. Not for color, contrast, copy or redesigns.
 license: MIT
 ---
 
@@ -167,7 +162,8 @@ than stacking overrides.
 
 End with a short message: the line from `compare` (`desktop: miss 12 → 0`),
 one sentence per cluster on what was changed and where, and the
-`compare-<run>.png` screenshot. No long report. Once the user has seen the
+`compare-<run>.png` screenshot. No long report, but one line on anything left
+unchecked (a breakpoint or state not audited, a page behind a login). Once the user has seen the
 result, clean up `.inkline/` (or ensure it is ignored in `.gitignore`) so
 temporary reports and screenshots do not pollute the repository.
 
@@ -178,9 +174,20 @@ For a page behind a login, audit the tab the user already has open. Chrome
 separate Chrome with its own profile, sign in there once, then attach:
 
 ```sh
-# macOS: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-# Linux: google-chrome  |  Windows: chrome.exe
-chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.inkline-chrome"
+# macOS
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 --user-data-dir="$HOME/.inkline-chrome"
+# Linux
+google-chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.inkline-chrome"
+```
+
+```powershell
+# Windows (PowerShell); Edge works too: "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+& "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9222 --user-data-dir="$env:LOCALAPPDATA\inkline-chrome"
+```
+
+Then, from the project folder:
+
+```sh
 node <skill>/scripts/inkline.ts audit --cdp http://127.0.0.1:9222 --tab dashboard
 ```
 

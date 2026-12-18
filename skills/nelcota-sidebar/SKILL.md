@@ -2,17 +2,13 @@
 name: nelcota-sidebar
 description: >-
   Builds and polishes app sidebars so every icon, label, count and control sits
-  on shared axes derived from five CSS tokens. Covers a single sidebar, an app
-  rail of icons beside a switching panel (Slack, Discord, VS Code, Linear),
-  collapsing to an icon rail without icon drift, persisting state with no flash
-  on reload, resizable width, the mobile drawer, RTL layouts, and Tailwind,
-  React or shadcn/ui sidebars. Use whenever the user creates, refactors, audits
-  or fixes a sidebar, side nav, left menu, navigation drawer, icon rail,
-  workspace switcher or rail-plus-panel layout, or says a sidebar looks
-  misaligned, cramped or jumpy, flickers on reload, or breaks on mobile or RTL.
-  Not for top nav bars, tabs, footers, tables of contents, or general
-  full-screen alignment across tables, forms and cards. Ends with screenshots
-  (before and after when polishing).
+  on shared axes derived from five CSS tokens: a single sidebar or an app rail
+  with a panel, collapse to icons without drift, state kept on reload with no
+  flash, resizable width, the mobile drawer, RTL, Tailwind, React or shadcn/ui.
+  Use when the user creates, refactors, audits or fixes a sidebar, side nav,
+  left menu, navigation drawer or icon rail, or says one looks misaligned,
+  cramped or jumpy, flickers on reload, or breaks on mobile or RTL. Not for top
+  nav bars, tabs, footers, or alignment across whole screens of tables and forms.
 license: MIT
 ---
 
@@ -155,8 +151,11 @@ Polishing: run the script with `--map` (or the map snippet in
 [references/measure.md](references/measure.md)). It reads the sidebar as it
 is, before any token exists, and prints what each value is now, how many rows
 disagree, and the five knobs that fit best. Put those knobs on the shell, then
-replace every raw number with its token. Keep the app's existing colors and
-fonts. This skill only owns geometry and motion.
+replace every raw number with its token. The app's own width, density and
+radius come out of the map: keep them, and never swap them for the defaults
+above unless the user asks for a new look. The same goes for its colors, fonts
+and structure (pills or plain rows, where the collapse button sits). This
+skill makes the existing design consistent; it does not restyle it.
 
 **3. Regions.** Follow [references/regions.md](references/regions.md), and
 [references/app-rail.md](references/app-rail.md) for a rail. When a token can
@@ -183,7 +182,9 @@ when the density changes.
   `transition: none !important` on `.app-shell` and everything inside it, and
   show the final state. On the shell, not the sidebar: a panel beside a rail
   is animated by the shell's grid. `!important`, because the recipes'
-  transitions are more specific than `.app-shell *`.
+  transitions are more specific than `.app-shell *`. That reset and the one
+  during a drag resize (collapse.md) are the only `!important` in this skill:
+  switches that turn all motion off. Never use it to fix a geometry value.
 
 **5. Measure.** Run `<skill>/scripts/measure.ts` with Node 22.18+ or Bun
 (details in [references/measure.md](references/measure.md)):
@@ -220,7 +221,9 @@ measure.md in DevTools and switch `--sb-row` to each density by hand.
 drawer open on a phone); `--shots <folder>` on the script saves them all.
 Show the images in the reply with one or two lines on what changed. Do not write a
 measurement report: the user judges this work by looking at it, and the
-numbers already did their job in step 5.
+numbers already did their job in step 5. Do say, in one line, anything the
+script could not check (no Chromium, a state it could not reach) and any
+knob you chose that the user did not ask for.
 
 When building from scratch there is no "before". Deliver the open state and
 each extra state.
