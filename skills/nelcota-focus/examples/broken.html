@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projeto · Configurações</title>
+<style>
+  :root { --bg: #f6f6f8; --card: #fff; --ink: #18181b; --muted: #5f5f6b; --line: #e3e3e8; --accent: #4f46e5; --danger: #c0262d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  /* Planted: the ring is removed everywhere. */
+  :focus { outline: none; }
+  a { color: var(--accent); }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--card); padding: 8px 14px; }
+  .topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .topbar nav { display: flex; gap: 16px; margin-right: auto; }
+  .icon-button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; }
+  .account { position: relative; }
+  .menu { position: absolute; right: 0; top: 48px; display: none; min-width: 180px; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); }
+  .menu.open { display: grid; }
+  .menu button { border: 0; text-align: left; }
+  /* Planted: a closed drawer slid off screen, its links still in the tab order. */
+  .drawer { position: fixed; inset: 0 auto 0 0; width: 280px; padding: 24px; background: var(--card); transform: translateX(-100%); display: grid; align-content: start; gap: 12px; }
+  main { max-width: 760px; margin: 32px auto; padding: 0 24px; display: grid; gap: 24px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+  h1 { font-size: 28px; margin: 0; } h2 { font-size: 18px; margin: 0 0 16px; }
+  label { display: grid; gap: 6px; margin-bottom: 16px; color: var(--muted); }
+  input, select { font: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); }
+  .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .plan { border: 1px solid var(--line); border-radius: 10px; padding: 16px; cursor: pointer; }
+  .plan.selected { border-color: var(--accent); }
+  /* Planted: the buttons are drawn in the opposite order of the DOM. */
+  .actions { display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 8px; }
+  .primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .danger { color: var(--danger); }
+  .modal { position: fixed; inset: 0; display: none; place-items: center; background: rgb(0 0 0 / 0.4); }
+  .modal.open { display: grid; }
+  .modal-card { width: min(420px, 90vw); background: var(--card); border-radius: 12px; padding: 24px; }
+  footer { max-width: 760px; margin: 0 auto 24px; padding: 0 24px; display: flex; gap: 16px; }
+  /* Planted: a fixed bar with no room reserved under it. */
+  .cookies { position: fixed; inset: auto 0 0 0; height: 80px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background: #18181b; color: #fff; }
+  @media (max-width: 600px) { .plans { grid-template-columns: 1fr; } .topbar nav { display: none; } }
+  .faq .answer { max-height: 0; overflow: hidden; }
+  .faq.open .answer { max-height: 80px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a href="#">Nelcota</a>
+  <nav><a href="#">Projetos</a><a href="#">Equipe</a><a href="#">Faturamento</a></nav>
+  <!-- Planted: an icon-only button with no name. -->
+  <button class="icon-button" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></button>
+  <div class="account">
+    <!-- Planted: a hand-made menu: focus stays on the button, no arrows, no Esc. -->
+    <button type="button" id="account-button" aria-haspopup="menu" aria-expanded="false">Conta</button>
+    <div class="menu" id="account-menu" role="menu">
+      <button type="button" role="menuitem">Perfil</button>
+      <button type="button" role="menuitem">Preferências</button>
+      <button type="button" role="menuitem">Sair</button>
+    </div>
+  </div>
+</header>
+
+<nav class="drawer" aria-label="Menu">
+  <a href="#">Início</a><a href="#">Projetos</a><a href="#">Equipe</a><a href="#">Faturamento</a>
+</nav>
+
+<main>
+  <h1>Configurações do projeto</h1>
+  <section>
+    <h2>Geral</h2>
+    <label>Nome do projeto <input value="Painel de vendas"></label>
+    <label>Fuso horário <select><option>América/São Paulo</option><option>UTC</option></select></label>
+    <div class="actions">
+      <button type="button" class="primary">Salvar</button>
+      <button type="button">Cancelar</button>
+    </div>
+  </section>
+  <section>
+    <h2>Plano</h2>
+    <!-- Planted: cards that only a mouse can choose. -->
+    <div class="plans">
+      <div class="plan" onclick="choose(this)"><strong>Grátis</strong><br>3 projetos</div>
+      <div class="plan selected" onclick="choose(this)"><strong>Pro</strong><br>Projetos ilimitados</div>
+      <div class="plan" onclick="choose(this)"><strong>Empresa</strong><br>SSO e auditoria</div>
+    </div>
+  </section>
+  <section>
+    <h2>Zona de perigo</h2>
+    <p>Excluir o projeto apaga todos os painéis e relatórios.</p>
+    <button type="button" class="danger" id="delete-button" aria-haspopup="dialog">Excluir projeto</button>
+  </section>
+  <section class="faq"><button type="button" aria-expanded="false" onclick="this.setAttribute('aria-expanded', String(this.parentElement.classList.toggle('open')))">Como cancelo?</button><div class="answer"><p>Veja a <a href="#">política de cancelamento</a>.</p></div></section>
+</main>
+
+<footer><a href="#">Ajuda</a><a href="#">Privacidade</a><a href="#">Status</a></footer>
+
+<!-- Planted: a hand-made modal: focus is not moved in, Tab leaves it, Esc does nothing. -->
+<div class="modal" id="delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+  <div class="modal-card">
+    <h2 id="delete-title">Excluir projeto?</h2>
+    <p>Essa ação não pode ser desfeita.</p>
+    <div class="actions">
+      <button type="button" class="primary" onclick="closeModal()">Excluir</button>
+      <button type="button" onclick="closeModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="cookies"><span>Usamos cookies para lembrar suas preferências.</span><button type="button">Aceitar</button></div>
+
+<script>
+  const accountButton = document.getElementById('account-button')
+  const accountMenu = document.getElementById('account-menu')
+  accountButton.addEventListener('click', () => {
+    const open = accountMenu.classList.toggle('open')
+    accountButton.setAttribute('aria-expanded', String(open))
+  })
+  const modal = document.getElementById('delete-modal')
+  document.getElementById('delete-button').addEventListener('click', () => modal.classList.add('open'))
+  const closeModal = () => modal.classList.remove('open')
+  const choose = (plan) => {
+    document.querySelectorAll('.plan').forEach((each) => each.classList.toggle('selected', each === plan))
+  }
+</script>
+</body>
+</html>
