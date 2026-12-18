@@ -8,6 +8,10 @@ import { describeWidths, findPresent, pickChanged, readWidths } from './measure-
 
 const SAME = 0.5
 const NO_COLUMN = 'no column to follow'
+// Chromium carries a localStorage write and a reload to the browser process over separate channels, so a reload
+// sent the same instant as the click can overtake the write. A person never reloads that fast, so the check
+// waits a beat first; a page that saves later than that, or never, still fails.
+const SAVE_GRACE_MS = 300
 
 // The curve covers about a third one frame into the transition. Under 15% there means it idles first.
 // The time is counted from the frame that starts the transition. A reading earlier than one frame
@@ -172,6 +176,7 @@ export const runPersist = async (session: Session, failures: string[]) => {
 
     const closed = widths[moved] ?? 0
 
+    await new Promise((resolve) => setTimeout(resolve, SAVE_GRACE_MS))
     await page.addInitScript(recordWidths, target)
     await page.reload({ waitUntil: 'load' })
     await waitForShell(page, selectors)
