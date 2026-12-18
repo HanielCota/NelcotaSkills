@@ -6,15 +6,15 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { openPage, type Page } from '#skills/nelcota-inkline/scripts/cli/page.ts'
+import { restoreTab } from '#skills/nelcota-inkline/scripts/cli/run.ts'
+import { buildSnippet } from '#skills/nelcota-inkline/scripts/cli/snippet.ts'
 import {
   findBrowser,
   launchBrowser,
   listTargets,
   pickTarget,
-} from '#skills/nelcota-inkline/scripts/cli/browser.ts'
-import { openPage, type Page } from '#skills/nelcota-inkline/scripts/cli/page.ts'
-import { restoreTab } from '#skills/nelcota-inkline/scripts/cli/run.ts'
-import { buildSnippet } from '#skills/nelcota-inkline/scripts/cli/snippet.ts'
+} from '#skills/nelcota-inkline/scripts/kit/browser.ts'
 import { connectCdp } from '#skills/nelcota-inkline/scripts/kit/cdp.ts'
 import { isRecord } from '#skills/nelcota-inkline/scripts/kit/result.ts'
 import { PROBE_DEFAULTS } from '#skills/nelcota-inkline/scripts/probe/probe.ts'
@@ -89,7 +89,7 @@ const main = async (casesFile: string) => {
 
   if (executable === null) throw new Error('no Chromium')
 
-  const browser = await launchBrowser(executable)
+  const browser = await launchBrowser(executable, 'nelcota-inkline-')
   const results: Record<string, unknown> = {}
 
   try {
@@ -106,7 +106,7 @@ const main = async (casesFile: string) => {
 
     cdp.close()
   } finally {
-    browser.close()
+    await browser.close()
   }
 
   console.log(JSON.stringify(results))

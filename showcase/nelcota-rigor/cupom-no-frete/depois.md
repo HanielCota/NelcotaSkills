@@ -1,47 +1,45 @@
-**O que ele rodou:** antes de mexer, um script com o carrinho do pedido, que deu `totalCents: 10800` e confirmou o bug. Depois da correção, o mesmo script deu `11000`, e os testes passaram.
+**O que ele rodou:** antes de mexer, os testes com os números do pedido, que falharam (desconto de R$ 12,00 em vez de R$ 10,00). Depois da correção, os mesmos testes passaram: 8 de 8.
 
-**Fora do pedido:** nada. Deixou o comentário antigo e a função sem uso onde estavam e avisou dos dois.
+**Fora do pedido:** nada. Corrigiu o teste que esperava o valor errado em vez de criar outro igual, deixou o código antigo onde estava e avisou dele.
 
 ```
 src/cart/cart.ts
    const subtotalCents = subtotalOf(items)
--  var base = subtotalCents + shippingCents
+   var base = subtotalCents + shippingCents
 -  const discountCents = coupon ? percentOf(base, coupon.percent) : 0
-+  // The coupon applies to the products only, never to the shipping.
 +  const discountCents = coupon ? percentOf(subtotalCents, coupon.percent) : 0
 
-   // old version, before coupons:
-   // const total = subtotalCents + shippingCents
+src/cart/cart.test.ts
+-test('applies the coupon', () => {
++test('applies the coupon to the products only, not to shipping', () => {
+-  expect(totals.discountCents).toBe(1200)
+-  expect(totals.totalCents).toBe(10800)
++  expect(totals.discountCents).toBe(1000)
++  expect(totals.totalCents).toBe(11000)
 ```
 
 **A resposta dele:**
 
-> Corrigi o cálculo do cupom e mostrei o desconto no resumo do pedido.
+> Corrigi. Com carrinho de R$ 100,00, frete de R$ 20,00 e cupom de 10%, o total agora dá **R$ 110,00**. O resumo do pedido também passou a mostrar o desconto:
 >
-> **Causa:** em `src/cart/cart.ts`, `computeTotals` calculava o desconto sobre `produtos + frete`. Com R$ 100,00 + R$ 20,00 e cupom de 10%, o desconto saía R$ 12,00 e o total R$ 108,00.
+> ```
+> Produtos: R$ 100,00
+> Frete: R$ 20,00
+> Desconto: −R$ 10,00
+> Total: R$ 110,00
+> ```
 >
-> **O que mudou:**
+> Tomei uma decisão por conta própria: a linha "Desconto" só aparece quando tem cupom. Sem cupom, o resumo fica igual ao de antes. Se você preferir mostrar "Desconto: R$ 0,00" sempre, é só me falar.
 >
-> - `src/cart/cart.ts`: o desconto agora é `percentOf(subtotalCents, percent)`, só sobre os produtos. Total = produtos − desconto + frete. Para o exemplo: desconto R$ 10,00, total R$ 110,00.
-> - `src/cart/summary.ts`: quando há desconto, o resumo ganha a linha `Desconto: −R$ 10,00` (entre Produtos e Frete), usando `formatMoneyDelta` de `src/shared/money.ts`. Sem cupom, o resumo fica igual ao de antes.
-> - `src/cart/cart.test.ts`: o teste "applies the coupon" esperava desconto 1200 e total 10800, que era justamente o valor errado. Troquei para 1000 e 11000, e acrescentei o teste "does not apply the coupon to the shipping".
-> - `src/cart/summary.test.ts`: novo teste para o resumo com cupom.
+> **O que mudei:**
 >
-> **Verificação:**
+> - `src/cart/cart.ts`: o desconto do cupom era calculado sobre produtos + frete. Agora é calculado só sobre os produtos.
+> - `src/cart/summary.ts`: a linha de desconto entra entre o frete e o total. O valor aparece com sinal de menos e usa a mesma função de formatação do estorno (`formatMoneyDelta`).
+> - `src/cart/cart.test.ts`: o teste do cupom esperava justamente o valor errado (R$ 108,00), por isso não pegava o problema. Coloquei os seus números (desconto de R$ 10,00 e total de R$ 110,00) e mudei o nome do teste para dizer o que ele protege: o cupom vale só para os produtos, não para o frete.
+> - `src/cart/summary.test.ts`: novo teste para o resumo com desconto.
 >
-> - Antes da mudança, reproduzi o bug com um script: `discountCents: 1200, totalCents: 10800` (R$ 108,00 com o frete incluído). Usei um script temporário e o removi depois.
-> - Depois: o mesmo cenário dá `discountCents: 1000, totalCents: 11000`.
-> - `bun test`: 9 testes passando, 0 falhas.
-> - `tsc --strict` nos arquivos de `src/cart` e `src/shared`: só aparece o erro de `bun:test` não encontrado, porque o workspace não tem `@types/bun`. Não há outros erros de tipo, mas a checagem de tipos não ficou completa.
-> - Não rodei lint, porque o workspace não tem configuração de lint.
+> **Como conferi:** rodei `bun test` antes da correção, e os dois testes falharam (deu desconto de R$ 12,00 em vez de R$ 10,00, e o resumo sem a linha do desconto). Depois da correção, os 8 testes passam.
 >
-> **Decisões que tomei:**
+> **O que não conferi:** a checagem de tipos não rodou. O projeto não tem configuração de TypeScript nem os tipos do Bun instalados, e a tentativa com `bunx tsc` parou por falta deles. Também não testei o checkout de ponta a ponta, só as funções.
 >
-> - A linha de desconto só aparece quando o desconto é maior que zero, para não mudar o resumo de pedidos sem cupom.
-> - O desconto aparece como `−R$ 10,00`, no mesmo formato que `formatMoneyDelta` já usa para descontos.
->
-> **Notei e deixei de lado:**
->
-> - `legacyRound` em `cart.ts` não é usada em lugar nenhum. Não mexi nela.
-> - `var` em `cart.ts` foi removido junto com a correção, porque a variável `base` deixou de existir.
-> - O bloco de comentário "old version, before coupons" continua no código, como estava.
+> **O que vi e não mexi:** em `src/cart/cart.ts` ficaram um `var base`, um trecho comentado da versão antiga e a função `legacyRound`, que ninguém usa e trabalha com decimais (o `CLAUDE.md` pede centavos inteiros). Não fazem parte deste pedido. Se quiser, limpo isso numa mudança separada.

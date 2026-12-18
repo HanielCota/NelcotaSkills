@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { findBrowser } from '#skills/nelcota-inkline/scripts/cli/browser.ts'
+import { findBrowser } from '#skills/nelcota-inkline/scripts/kit/browser.ts'
 import { isRecord } from '#skills/nelcota-inkline/scripts/kit/result.ts'
 import type { Cluster, ProbeResult } from '#skills/nelcota-inkline/scripts/probe/types.ts'
 

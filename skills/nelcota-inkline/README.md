@@ -119,7 +119,20 @@ Chrome 136 and later only open the remote debugging port on a profile of its
 own. Start one, sign in there, then attach:
 
 ```sh
-chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.inkline-chrome"
+# macOS
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 --user-data-dir="$HOME/.inkline-chrome"
+# Linux
+google-chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.inkline-chrome"
+```
+
+```powershell
+# Windows (PowerShell); Edge works too: "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+& "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9222 --user-data-dir="$env:LOCALAPPDATA\inkline-chrome"
+```
+
+Then, from the project folder:
+
+```sh
 node scripts/inkline.ts audit --cdp http://127.0.0.1:9222 --tab dashboard --overlay
 ```
 

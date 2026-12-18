@@ -6,13 +6,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { openPage, type Page } from '#skills/nelcota-chaos/scripts/cli/page.ts'
 import {
   findBrowser,
   launchBrowser,
   listTargets,
   pickTarget,
-} from '#skills/nelcota-chaos/scripts/cli/browser.ts'
-import { openPage, type Page } from '#skills/nelcota-chaos/scripts/cli/page.ts'
+} from '#skills/nelcota-chaos/scripts/kit/browser.ts'
 import { connectCdp } from '#skills/nelcota-chaos/scripts/kit/cdp.ts'
 
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Keys</title></head><body>
@@ -53,7 +53,7 @@ const main = async () => {
   if (executable === null) throw new Error('no Chromium')
 
   const dir = mkdtempSync(join(tmpdir(), 'chaos-keys-'))
-  const browser = await launchBrowser(executable)
+  const browser = await launchBrowser(executable, 'nelcota-chaos-')
 
   try {
     const target = pickTarget(await listTargets(browser.http), null, null)
@@ -70,7 +70,7 @@ const main = async () => {
     process.stdout.write(JSON.stringify(await pressAll(page)))
     cdp.close()
   } finally {
-    browser.close()
+    await browser.close()
     rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
   }
 }

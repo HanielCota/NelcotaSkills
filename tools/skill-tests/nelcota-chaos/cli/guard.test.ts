@@ -69,6 +69,7 @@ const crossSiteFramesGetTheGuard = async () => {
 
   // The frame is intercepted before it runs, watched for frames of its own, then let go.
   expect(methodsOf(calls, 'frame-1')).toEqual([
+    'Page.addScriptToEvaluateOnNewDocument',
     'Fetch.enable',
     'Target.setAutoAttach',
     'Runtime.runIfWaitingForDebugger',

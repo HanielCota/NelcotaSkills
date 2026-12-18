@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { findBrowser, launchBrowser, listTargets, pickTarget } from './browser.ts'
+import { findBrowser, launchBrowser, listTargets, pickTarget } from '../kit/browser.ts'
 import { isClean, type Diff } from './compare.ts'
 import { connectCdp } from '../kit/cdp.ts'
 import { fileStem } from './names.ts'
@@ -99,7 +99,7 @@ export const composeShots = async (diffs: readonly Diff[], dirs: { before: strin
   if (pairs.length === 0 || executable === null) return []
 
 
-  const browser = await launchBrowser(executable)
+  const browser = await launchBrowser(executable, 'nelcota-chaos-')
   const written: string[] = []
 
   try {
@@ -115,7 +115,7 @@ export const composeShots = async (diffs: readonly Diff[], dirs: { before: strin
 
     cdp.close()
   } finally {
-    browser.close()
+    await browser.close()
   }
 
   return written

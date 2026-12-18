@@ -7,7 +7,7 @@ import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { findBrowser } from '#skills/nelcota-sidebar/scripts/measure-chrome.ts'
+import { findBrowser } from '#skills/nelcota-sidebar/scripts/kit/browser.ts'
 
 // measure.ts in a real browser, on the pages that used to fool it.
 const SCRIPT = fileURLToPath(

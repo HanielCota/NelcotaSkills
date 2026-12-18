@@ -1,7 +1,7 @@
 // One browser session for the whole audit: a headless Chromium launched here, or a new tab in a running Chrome
 // (--cdp). The tab gets the network interceptor, the runtime watcher and the stylesheet index before any run.
 
-import { closeTab, findBrowser, launchBrowser, listTargets, openTab, pickTarget, type Target } from './browser.ts'
+import { closeTab, findBrowser, launchBrowser, listTargets, openTab, pickTarget, type Target } from '../kit/browser.ts'
 import { connectCdp, type Cdp } from '../kit/cdp.ts'
 import { installNetwork, type Network } from './network.ts'
 import { openPage, type Page } from './page.ts'
@@ -41,16 +41,16 @@ const launched = async (plan: Plan): Promise<Result<Opened>> => {
   if (executable === null) return fail(noBrowserMessage(plan.browser))
 
 
-  const browser = await launchBrowser(executable)
+  const browser = await launchBrowser(executable, 'nelcota-chaos-')
   const target = pickTarget(await listTargets(browser.http), null, null)
 
   if (target === null) {
-    browser.close()
+    await browser.close()
 
     return fail('the launched browser has no tab')
   }
 
-  return ok({ target, url: null, stop: () => Promise.resolve(browser.close()) })
+  return ok({ target, url: null, stop: browser.close })
 }
 
 const isWebPage = (target: Target) => /^(?:https?|file):/i.test(target.url)

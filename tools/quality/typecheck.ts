@@ -8,6 +8,7 @@ const projects = [
   'tsconfig.json',
   'tsconfig.client.json',
   'skills/tsconfig.json',
+  'kit/tsconfig.json',
   'tools/tsconfig.json',
 ]
 

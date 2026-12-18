@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type { ProbeResult } from '../probe/types.ts'
-import { findBrowser, launchBrowser, listTargets, pickTarget } from './browser.ts'
+import { findBrowser, launchBrowser, listTargets, pickTarget } from '../kit/browser.ts'
 import { connectCdp, type Cdp } from '../kit/cdp.ts'
 import type { Breakpoint, Scenario } from './config.ts'
 import { openPage, type Page } from './page.ts'
@@ -59,12 +59,12 @@ export const restoreTab = async (page: Page, probe: Plan['probe'], overlay: bool
   await page.evaluate(`globalThis.__inkline.run(${JSON.stringify({ ...probe, overlay: true })})`)
 }
 
-const attach = async (http: string, plan: Plan, attached: boolean, stop: () => void): Promise<Result<Session>> => {
+const attach = async (http: string, plan: Plan, attached: boolean, stop: () => Promise<void>): Promise<Result<Session>> => {
   // A launched browser has one blank tab to use; an attached one has the user's tabs to choose from.
   const target = pickTarget(await listTargets(http), plan.tab, attached ? plan.target : null)
 
   if (target === null) {
-    stop()
+    await stop()
 
     return fail(noTabMessage(http, plan))
   }
@@ -74,7 +74,7 @@ const attach = async (http: string, plan: Plan, attached: boolean, stop: () => v
   const unresolved = unresolvedScenario(plan.scenarios, base)
 
   if (unresolved !== null) {
-    stop()
+    await stop()
 
     return fail(`scenario "${unresolved.name}" has the relative url "${unresolved.url ?? ''}" and ${base} is no page to resolve it against: give a full URL or the page to audit`)
   }
@@ -94,7 +94,7 @@ const attach = async (http: string, plan: Plan, attached: boolean, stop: () => v
     if (attached) await restoreTab(page, plan.probe, plan.overlay).catch(() => undefined)
 
     cdp.close()
-    stop()
+    await stop()
   }
 
   return ok({ page, cdp, sheets, attached, base, dirty: false, close })
@@ -117,7 +117,7 @@ const openSession = async (plan: Plan): Promise<Result<Session>> => {
     if (!reachable) return fail(`nothing answers at ${http}: start Chrome with --remote-debugging-port=9222 and its own --user-data-dir`)
 
 
-    return attach(http, plan, true, () => undefined)
+    return attach(http, plan, true, () => Promise.resolve())
   }
 
   const executable = findBrowser(plan.browser)
@@ -125,11 +125,11 @@ const openSession = async (plan: Plan): Promise<Result<Session>> => {
   if (executable === null) return fail(noBrowserMessage(plan.browser))
 
 
-  const browser = await launchBrowser(executable)
+  const browser = await launchBrowser(executable, 'nelcota-inkline-')
 
   // A launched browser that cannot be driven is closed here, or its process would keep the run alive.
-  return attach(browser.http, plan, false, browser.close).catch((error: unknown) => {
-    browser.close()
+  return attach(browser.http, plan, false, browser.close).catch(async (error: unknown) => {
+    await browser.close()
 
     throw error
   })

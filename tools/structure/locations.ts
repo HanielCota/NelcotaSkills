@@ -46,7 +46,7 @@ const areas = [
   ['src/shared', /^src\/shared\/[^/]+\/.+$/, 'src/shared/<responsibility>/'],
   ['src/routes', /^src\/routes\/.+\.tsx?$/, 'a TanStack route'],
   ['src/styles', /^src\/styles\/[\w-]+\.css$/, 'src/styles/<sheet>.css'],
-  ['kit', /^kit\/[\w-]+\.ts$/, 'kit/<shared script>.ts'],
+  ['kit', /^kit\/(?:[\w-]+\.ts|tsconfig\.json)$/, 'kit/<shared script>.ts or its tsconfig'],
   ['skills', /^skills\/(?:\.gitkeep|[^/]+\/.+)$/, 'skills/<name>/'],
   ['showcase', /^showcase\/[^/]+\/.+$/, 'showcase/<skill>/'],
   ['tools', /^tools\/[^/]+\/.+$/, 'tools/<purpose>/'],

@@ -5,7 +5,7 @@ import { expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
-import { findBrowser } from '#skills/nelcota-chaos/scripts/cli/browser.ts'
+import { findBrowser } from '#skills/nelcota-chaos/scripts/kit/browser.ts'
 
 const RUNNER = fileURLToPath(new URL('keys-runner.ts', import.meta.url))
 const BROWSER_TIMEOUT = 60_000

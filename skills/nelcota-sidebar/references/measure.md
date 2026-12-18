@@ -11,7 +11,9 @@ Before the tokens exist, the map snippet (and the script's `--map`) reads an
 existing sidebar and says which knobs it was aiming at.
 
 The script reads its checks from the snippets in this file, so the two always
-agree.
+agree. That is why the file is long: to run the script, read only "Running the
+script", "Reading the result" and, when polishing, the table in "Mapping a
+sidebar without tokens". The code blocks are for checking by hand.
 
 ## Contents
 

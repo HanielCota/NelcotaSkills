@@ -1,6 +1,5 @@
-// Finds a Chromium on this machine and starts it headless, or attaches to one already running (--cdp).
+// Finds a Chromium on this machine and starts it headless, or lists the tabs of one already running.
 // Order: --browser, CHROME_PATH, Playwright's browser cache (newest first), then Chrome, Edge or Chromium installs.
-// Against a running Chrome the audit opens its own tab (same cookies, so still signed in) and closes it at the end.
 
 import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, globSync, mkdtempSync, readdirSync, statSync } from 'node:fs'
@@ -8,14 +7,34 @@ import { rm } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { isRecord } from '../kit/result.ts'
+import { isRecord } from './result.ts'
 
 export type Target = { url: string; type: string; webSocketDebuggerUrl: string }
-export type Launched = { http: string; close: () => void }
+// http: the DevTools HTTP endpoint; wsUrl: the browser's own socket. close() resolves once the profile is gone.
+export type Launched = { http: string; wsUrl: string; close: () => Promise<void> }
 
 // Chrome prints its DevTools address on start. Its first start on a cold machine (a CI runner, a slow disk)
 // has taken over 20 s, so the wait is long; a browser that never starts still fails with a clear message.
 const LAUNCH_TIMEOUT = 60_000
+const EXIT_TIMEOUT = 2000
+const STALE_PROFILE = 60 * 60 * 1000
+
+// A folder such as "Google Chrome.app" is not the executable inside it.
+const isFile = (path: string) => {
+  try {
+    return statSync(path, { throwIfNoEntry: false })?.isFile() === true
+  } catch {
+    return false
+  }
+}
+
+const listDir = (root: string) => {
+  try {
+    return readdirSync(root)
+  } catch {
+    return []
+  }
+}
 
 const playwrightCache = () => {
   const custom = process.env['PLAYWRIGHT_BROWSERS_PATH']
@@ -48,15 +67,18 @@ const playwrightBrowsers = () => {
   if (!existsSync(cache)) return []
 
 
-  return PLAYWRIGHT_EXECUTABLES.flatMap((pattern) => globSync(pattern, { cwd: cache }))
-    .sort((a, b) => revision(b) - revision(a))
-    .map((file) => join(cache, file))
+
+  return PLAYWRIGHT_EXECUTABLES.flatMap((pattern) => globSync(pattern, { cwd: cache }).map((file) => join(cache, file))).toSorted(
+    (a, b) => revision(b) - revision(a),
+  )
 }
+
+const LINUX_NAMES = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'microsoft-edge-stable']
 
 const linuxDirs = () => {
   const fromPath = (process.env['PATH'] ?? '').split(':').filter((dir) => dir !== '')
 
-  return [...new Set([...fromPath, '/usr/bin', '/usr/local/bin', '/snap/bin'])]
+  return [...new Set([...fromPath, '/usr/bin', '/usr/local/bin', '/snap/bin', '/opt/google/chrome'])]
 }
 
 const systemBrowsers = () => {
@@ -72,15 +94,11 @@ const systemBrowsers = () => {
     return ['/Applications', join(homedir(), 'Applications')].flatMap((root) => apps.map((app) => join(root, app)))
   }
 
-  const names = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge']
 
-  return linuxDirs().flatMap((root) => names.map((name) => join(root, name)))
+  return linuxDirs().flatMap((root) => LINUX_NAMES.map((name) => join(root, name)))
 }
 
-// A folder such as "Google Chrome.app" is not the executable inside it.
-const isFile = (path: string) => existsSync(path) && statSync(path).isFile()
-
-// A browser the user named must exist: falling back to another one would audit with a browser they did not choose.
+// A browser the user named must exist: falling back to another one would run with a browser they did not choose.
 export const findBrowser = (explicit: string | null): string | null => {
   const named = explicit ?? process.env['CHROME_PATH'] ?? ''
 
@@ -101,6 +119,12 @@ const LAUNCH_FLAGS = [
   '--force-color-profile=srgb',
 ]
 
+const launchFlags = () => {
+  const isLinuxRoot = process.platform === 'linux' && typeof process.getuid === 'function' && process.getuid() === 0
+
+  return isLinuxRoot ? [...LAUNCH_FLAGS, '--no-sandbox'] : LAUNCH_FLAGS
+}
+
 const waitForDevTools = (child: ChildProcess) =>
   new Promise<string>((resolve, reject) => {
     let output = ''
@@ -109,12 +133,12 @@ const waitForDevTools = (child: ChildProcess) =>
     child.stderr?.on('data', (chunk: Buffer) => {
       output += chunk.toString()
 
-      const match = /DevTools listening on ws:\/\/([^/\s]+)\//.exec(output)
+      const match = /DevTools listening on (ws:\/\/\S+)/.exec(output)
 
       if (match === null) return
 
       clearTimeout(timer)
-      resolve(`http://${match[1] ?? ''}`)
+      resolve(match[1] ?? '')
     })
     child.once('error', (error) => {
       clearTimeout(timer)
@@ -126,16 +150,24 @@ const waitForDevTools = (child: ChildProcess) =>
     })
   })
 
-const PROFILE_PREFIX = 'nelcota-chaos-'
-const STALE_PROFILE = 60 * 60 * 1000
+const waitForExit = (child: ChildProcess) =>
+  new Promise<void>((resolve) => {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      resolve()
 
-const launchFlags = () => {
-  const isRoot = process.platform === 'linux' && typeof process.getuid === 'function' && process.getuid() === 0
+      return
+    }
 
-  return isRoot ? [...LAUNCH_FLAGS, '--no-sandbox'] : LAUNCH_FLAGS
-}
+    const timer = setTimeout(resolve, EXIT_TIMEOUT)
 
-const activeClosers = new Set<() => void>()
+    child.once('exit', () => {
+      clearTimeout(timer)
+      resolve()
+    })
+  })
+
+// Every browser still open is killed on Ctrl+C, then the process ends with the signal's usual code.
+const activeClosers = new Set<() => unknown>()
 const signals = { bound: false }
 
 const bindSignals = () => {
@@ -152,9 +184,12 @@ const bindSignals = () => {
   }
 }
 
-const isStale = (path: string) => {
+const isStale = (root: string, name: string, prefix: string) => {
+  if (!name.startsWith(prefix)) return false
+
+
   try {
-    const info = statSync(path, { throwIfNoEntry: false })
+    const info = statSync(join(root, name), { throwIfNoEntry: false })
 
     return info !== undefined && Date.now() - info.mtimeMs > STALE_PROFILE
   } catch {
@@ -163,48 +198,45 @@ const isStale = (path: string) => {
 }
 
 // Profiles Windows kept locked when an earlier run ended; an hour later nothing uses them.
-const removeStaleProfiles = () => {
+const removeStaleProfiles = (prefix: string) => {
   const root = tmpdir()
-  let entries: string[] = []
 
-  try {
-    entries = readdirSync(root)
-  } catch {
-    return
+  for (const name of listDir(root).filter((entry) => isStale(root, entry, prefix))) {
+    void rm(join(root, name), { recursive: true, force: true }).catch(() => undefined)
   }
-
-  const stale = entries.filter((name) => name.startsWith(PROFILE_PREFIX) && isStale(join(root, name)))
-
-  for (const name of stale) void rm(join(root, name), { recursive: true, force: true }).catch(() => undefined)
 }
 
-export const launchBrowser = async (executable: string): Promise<Launched> => {
-  removeStaleProfiles()
+// profilePrefix names the skill's temp profiles, so one skill never sweeps away another's.
+export const launchBrowser = async (executable: string, profilePrefix: string): Promise<Launched> => {
+  removeStaleProfiles(profilePrefix)
   bindSignals()
 
-  const profile = mkdtempSync(join(tmpdir(), PROFILE_PREFIX))
+  const profile = mkdtempSync(join(tmpdir(), profilePrefix))
   const child = spawn(executable, [...launchFlags(), `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+  const state: { closing: Promise<void> | null } = { closing: null }
 
   // Windows keeps the profile locked for a moment after the kill; a leftover temp folder is harmless.
-  const removeProfile = () => rm(profile, { recursive: true, force: true, maxRetries: 5 }).catch(() => undefined)
-
-  const state = { closed: false }
+  const stop = async () => {
+    child.kill()
+    await waitForExit(child)
+    await rm(profile, { recursive: true, force: true, maxRetries: 5 }).catch(() => undefined)
+  }
 
   const close = () => {
-    if (state.closed) return
-
-    state.closed = true
     activeClosers.delete(close)
-    child.once('exit', () => void removeProfile())
-    child.kill()
+    state.closing ??= stop()
+
+    return state.closing
   }
 
   activeClosers.add(close)
 
   try {
-    return { http: await waitForDevTools(child), close }
+    const wsUrl = await waitForDevTools(child)
+
+    return { http: `http://${new URL(wsUrl).host}`, wsUrl, close }
   } catch (error) {
-    close()
+    await close()
 
     throw error
   }
@@ -215,12 +247,19 @@ const isTarget = (value: unknown): value is Target =>
 
 export const listTargets = async (http: string): Promise<Target[]> => {
   const response = await fetch(`${http}/json/list`)
+
+  if (!response.ok) return []
+
+
   const body: unknown = await response.json()
 
   return Array.isArray(body) ? body.filter(isTarget) : []
 }
 
-const isUserPage = (target: Target) => target.type === 'page' && !/^(?:devtools|chrome-extension|chrome):\/\//.test(target.url)
+// The browser's own pages (new tab, settings, extensions) in Chrome, Edge and the other Chromium builds.
+const BROWSER_PAGE = /^(?:devtools|chrome-extension|chrome|edge|brave|opera|vivaldi|extension):\/\//
+
+const isUserPage = (target: Target) => target.type === 'page' && !BROWSER_PAGE.test(target.url)
 
 const hostOf = (url: string | null) => {
   if (url === null || !URL.canParse(url)) return null
@@ -240,7 +279,7 @@ const isSamePlace = (open: string, wanted: string) => {
   return host === null ? withoutHash(open) === withoutHash(wanted) : hostOf(open) === host
 }
 
-// The tab whose URL contains --tab, else the one on the audited URL's host. Without a URL, the first page.
+// The tab whose URL contains `tab`, else the one on the wanted URL's host. Without a URL, the first page.
 // A URL with no tab on its host picks none: navigating some other tab of the user's would lose their work.
 export const pickTarget = (targets: Target[], tab: string | null, url: string | null): Target | null => {
   const pages = targets.filter(isUserPage)
@@ -254,8 +293,8 @@ export const pickTarget = (targets: Target[], tab: string | null, url: string | 
   return pages.find((target) => isSamePlace(target.url, url)) ?? null
 }
 
-// A new tab in the user's browser: it shares the profile's cookies, so a signed-in app stays signed in,
-// and the chaos never touches a tab the user is working in.
+// A new tab in the user's browser: it shares the profile's cookies, so a signed-in app stays signed in, and a
+// tab the user is working in is never touched.
 export const openTab = async (http: string): Promise<Target | null> => {
   const response = await fetch(`${http}/json/new?about:blank`, { method: 'PUT' })
   const body: unknown = response.ok ? await response.json() : null

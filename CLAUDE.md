@@ -18,7 +18,7 @@ The site is generated **statically** (every route is prerendered at build time) 
   - **Oxlint** for linting, with type-aware rules and React plugins (`oxlint.config.ts`), and **better-tailwindcss** through `jsPlugins` for Tailwind classes: Tailwind's own canonical form, unknown, conflicting, duplicate or deprecated classes, fixed by `lint:fix`
   - **Oxfmt** for formatting, import sorting and Tailwind class sorting (`oxfmt.config.ts`)
 - **Bun Test** + Testing Library (happy-dom DOM) for tests
-- Quality tooling inherited from NelcotaEnterprise in `tools/`: our own Oxlint plugin (`tools/quality`), structure checker + Knip (`tools/structure`), React Doctor and typecheck with **tsrs** and **tsc** across the four TypeScript profiles (site, browser, skills, tools)
+- Quality tooling inherited from NelcotaEnterprise in `tools/`: our own Oxlint plugin (`tools/quality`), structure checker + Knip (`tools/structure`), React Doctor and typecheck with **tsrs** and **tsc** across the five TypeScript profiles (site, browser, skills, kit, tools)
 - **Solar Icons** (`@solar-icons/react`, linear style, one import per icon) only through the `Icon` component in `src/shared/ui`
 - **Caddy** serving the build in production
 
@@ -66,7 +66,7 @@ skills/                       ← content only; each folder is installed whole
     references/ …
     scripts/kit/              ← optional: copies of kit/, written by `bun run sync:kit`
 
-kit/                          ← scripts shared by several skills (CDP client, Result), the single source
+kit/                          ← scripts shared by several skills (CDP client, browser launcher, Result), the single source
 
 showcase/                     ← optional, read only by the site, never installed
   <skill-name>/
@@ -467,7 +467,7 @@ bun run lint               # oxlint (type-aware, TypeScript errors + quality plu
 bun run lint:fix           # oxlint with auto-fix
 bun run fmt                # oxfmt + lint:fix (also fixes Tailwind classes) + oxfmt
 bun run fmt:check          # oxfmt --check
-bun run typecheck          # tsrs and tsc across the four profiles
+bun run typecheck          # tsrs and tsc across the five profiles
 bun run test               # bun test
 bun run test:rules         # checks that each lint rule fires
 bun run check:structure    # file locations + Knip

@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs'
 
 import { connectCdp, type Cdp } from './kit/cdp.ts'
 import { isRecord } from './kit/result.ts'
-import { launchChrome } from './measure-chrome.ts'
+import { launchBrowser } from './kit/browser.ts'
 import { dispatchKeyPress } from './measure-keys.ts'
 
 export type ContextSettings = {
@@ -249,7 +249,7 @@ const readId = (response: unknown, key: string) => {
 }
 
 export const openBrowser = async (executable: string): Promise<Browser> => {
-  const chrome = await launchChrome(executable)
+  const chrome = await launchBrowser(executable, 'nelcota-sidebar-')
 
   try {
     const root = await connectCdp(chrome.wsUrl)

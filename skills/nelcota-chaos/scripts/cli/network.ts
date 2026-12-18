@@ -1,6 +1,7 @@
 // Network chaos through the Fetch domain, the CDP side of Playwright's page.route(): the requests a mode needs
-// pause, and the mode answers them. Writes never reach the server (the guard stubs them), data requests can be
-// emptied, blanked, delayed, failed with 500 or cut off, and images can fail. No backend changes.
+// pause, and the mode answers them. HTTP writes never reach the server (the guard stubs them, and sockets.ts
+// mutes what a page sends over a WebSocket), data requests can be emptied, blanked, delayed, failed with 500 or
+// cut off, and images can fail. No backend changes.
 
 import { blankJsonBody } from '../net/json-blank.ts'
 import { emptyJsonBody } from '../net/json-empty.ts'
@@ -8,6 +9,7 @@ import { isDataRequest, isJsonResponse, isSuccess, isWrite, jsonHeaders, rewritt
 import type { Cdp } from '../kit/cdp.ts'
 import { isRecord } from '../kit/result.ts'
 import { watchFrames } from './frames.ts'
+import { guardSockets } from './sockets.ts'
 import type { NetMode } from './scenarios.ts'
 
 export type NetCounts = { data: number; rewritten: number; failed: number; delayed: number; stubbed: number }
@@ -258,10 +260,16 @@ export const installNetwork = async (cdp: Cdp, options: { seed: number; allowWri
   const intercept = interceptor.setMode
 
   listen(cdp, state)
+
+  if (!options.allowWrites) await guardSockets(cdp)
+
   await intercept(state.mode)
   // A cross-site frame is its own target: the page's Fetch domain never sees its requests, so it gets the guard too.
   await watchFrames(cdp, async (frame) => {
     listen(frame, state)
+
+    if (!options.allowWrites) await guardSockets(frame)
+
     await interceptor.addFrame(frame)
   })
 
