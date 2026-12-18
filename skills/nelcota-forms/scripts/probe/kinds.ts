@@ -64,7 +64,7 @@ export const KINDS: Record<Kind, KindInfo> = {
   'given-name': { tokens: ['given-name'], family: 'given-name', keyboard: null, sample: null },
   'family-name': { tokens: ['family-name'], family: 'family-name', keyboard: null, sample: null },
   email: { tokens: ['email', 'username'], family: 'email', keyboard: 'email', sample: null },
-  tel: { tokens: ['tel', 'tel-national'], family: 'tel', keyboard: 'tel', sample: '(11) 98765-4321' },
+  tel: { tokens: ['tel-national', 'tel'], family: 'tel', keyboard: 'tel', sample: '(11) 98765-4321' },
   'postal-code': { tokens: ['postal-code'], family: 'postal-code', keyboard: 'numeric', sample: '01310-100' },
   street: { tokens: ['address-line1', 'street-address'], family: 'street', keyboard: null, sample: null },
   line2: { tokens: ['address-line2'], family: 'line2', keyboard: null, sample: null },
@@ -77,10 +77,10 @@ export const KINDS: Record<Kind, KindInfo> = {
   organization: { tokens: ['organization'], family: 'organization', keyboard: null, sample: null },
   cpf: { tokens: [], family: null, keyboard: 'numeric', sample: '123.456.789-09' },
   cnpj: { tokens: [], family: null, keyboard: 'numeric', sample: '12.345.678/0001-95' },
-  bday: { tokens: ['bday'], family: null, keyboard: null, sample: null },
+  bday: { tokens: ['bday', 'bday-day', 'bday-month', 'bday-year'], family: null, keyboard: null, sample: null },
   'cc-number': { tokens: ['cc-number'], family: null, keyboard: 'numeric', sample: '4111 1111 1111 1111' },
-  'cc-name': { tokens: ['cc-name'], family: null, keyboard: null, sample: null },
-  'cc-exp': { tokens: ['cc-exp'], family: null, keyboard: 'numeric', sample: '12/30' },
+  'cc-name': { tokens: ['cc-name', 'cc-given-name', 'cc-family-name'], family: null, keyboard: null, sample: null },
+  'cc-exp': { tokens: ['cc-exp', 'cc-exp-month', 'cc-exp-year'], family: null, keyboard: 'numeric', sample: '12/30' },
   'cc-csc': { tokens: ['cc-csc'], family: null, keyboard: 'numeric', sample: '123' },
   otp: { tokens: ['one-time-code'], family: null, keyboard: 'numeric', sample: '123456' },
   username: { tokens: ['username', 'email'], family: null, keyboard: null, sample: null },
@@ -88,79 +88,146 @@ export const KINDS: Record<Kind, KindInfo> = {
   'current-password': { tokens: ['current-password'], family: null, keyboard: null, sample: null },
 }
 
-// Order matters: the first pattern that matches wins, so "número do cartão" is a card before it is a house number
-// and "e-mail" is an e-mail before "endereço de e-mail" can read as a street.
-const PATTERNS: [RegExp, Kind | null][] = [
-  [/estado civil|marital/, null],
-  [/(numero|n[o°º]) do cartao|card ?number|cc ?num|^cartao$/, 'cc-number'],
-  [/(nome|impresso).*cartao|titular|name on card|cardholder/, 'cc-name'],
-  [/validade|vencimento|expira|expiry|expiration|mm ?\/ ?aa/, 'cc-exp'],
+// What a label reads as: a kind, OTHER for a label that clearly asks for something no profile holds (the mother's
+// name, a gift card), or null when nothing in it is known.
+const OTHER = 'other'
+
+type Reading = Kind | typeof OTHER | null
+
+// Order matters: the first pattern that matches wins, so "número do cartão" is a card before it is a house number,
+// "e-mail" is an e-mail before "endereço de e-mail" can read as a street, and "nome da mãe" is someone else's name
+// before it can read as the person's own.
+const PATTERNS: [RegExp, Reading][] = [
+  [/estado civil|marital|nacionalidade|nationality|naturalidade/, OTHER],
+  [/(pais|cidade|local|estado|uf) de nascimento|(place|country|city) of birth/, OTHER],
+  [/cartao (presente|sus|de presente)|gift ?card|vale.?presente/, OTHER],
+  [/codigo (do|de) pais|country code|\bddi\b/, OTHER],
+  [/nome do meio|segundo nome|middle name/, OTHER],
+  [/endereco (do site|web|ip)|\bweb ?site\b|\bsite\b|\burl\b|web address|ip address|homepage/, OTHER],
+  [/(numero|n[o°º]) do cartao|card ?number|cc ?num|^cartao( de credito)?$/, 'cc-number'],
+  [/(nome|impresso).*cartao|titular do cartao|name on (the )?card|cardholder/, 'cc-name'],
+  [/validade|vencimento|expira|expiry|expiration|mm ?\/ ?(aa|yy)/, 'cc-exp'],
   [/\bcvv\b|\bcvc\b|codigo de seguranca|security code/, 'cc-csc'],
   [/codigo (de verificacao|enviado|sms|recebido)|one.?time|\botp\b|verification code/, 'otp'],
   [/\bcnpj\b/, 'cnpj'],
   [/\bcpf\b/, 'cpf'],
   [/nascimento|birth|aniversario/, 'bday'],
-  [/e-?mail/, 'email'],
-  [/(nova|crie|criar|repita|confirm\w*) (a |sua |uma )?senha|new password|create password|confirm password/, 'new-password'],
+  [/e-?mail|endereco eletronico/, 'email'],
+  [/(nova|crie|criar|repita|repetir|confirm\w*)( a| de| sua| uma)? senha|new password|create password|confirm password|repeat password/, 'new-password'],
   [/senha|password/, 'current-password'],
   [/usuario|username|user name|\blogin\b/, 'username'],
   [/telefone|celular|whats\s?app|\bfone\b|phone|mobile|\btel\b/, 'tel'],
   [/\bcep\b|\bzip\b|postal/, 'postal-code'],
   [/complemento|apartamento|\bapto\b|address line 2|line 2/, 'line2'],
-  [/^(numero|n[o°º]\.?|nro\.?|num\.?|number|house number)$/, 'house-number'],
+  [/^(numero|n\.?[o°º]\.?|nro\.?|num\.?|number|house number)( d[aeo] (casa|imovel|endereco|residencia|predio))?$|^numero residencial$/, 'house-number'],
   [/bairro|neighbou?rhood|district/, 'neighborhood'],
   [/cidade|municipio|\bcity\b|\btown\b/, 'city'],
   [/\bestado\b|\buf\b|\bstate\b|province/, 'state'],
-  [/\bpais\b|country/, 'country'],
-  [/empresa|razao social|company|organi[sz]ation|organizacao/, 'organization'],
+  [/^pais\b|country/, 'country'],
+  [/^(nome da )?(empresa|organizacao)$|razao social|nome fantasia|^company( name)?$|^organi[sz]ation( name)?$|business name/, 'organization'],
   [/endereco|logradouro|\brua\b|avenida|street|address/, 'street'],
+  [/nome e sobrenome|first and last name|nome completo|full ?name/, 'full-name'],
   [/sobrenome|last ?name|surname|family name/, 'family-name'],
   [/primeiro nome|first ?name|given name/, 'given-name'],
-  [/nome completo|full ?name/, 'full-name'],
+  [/\bnome (d[aeo]s?|de) \w+|\b(display|product|store|shop|pet|project|file|nick) ?name|apelido/, OTHER],
   [/\bnome\b|\bname\b/, 'person'],
 ]
 
-// Lowercase, no accents, no required marks, and camelCase or snake_case names split into words.
+// Lowercase, no accents, no required marks or other notes in parentheses, and camelCase or snake_case names split
+// into words: "Celular (enviaremos um código SMS)" asks for a phone.
 export const normalizeLabel = (text: string) =>
   text
     .replaceAll(/([a-z])([A-Z])/g, '$1 $2')
     .normalize('NFD')
     .replaceAll(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replaceAll(/[_*:]+|\(obrigatorio\)|\(opcional\)|\(required\)|\(optional\)/g, ' ')
+    .replaceAll(/\([^)]*\)/g, ' ')
+    .replaceAll(/[_*:]+/g, ' ')
     .replaceAll(/\s+/g, ' ')
     .trim()
 
-export const kindOf = (text: string): Kind | null => {
+const readPart = (label: string): Reading => {
+  for (const [pattern, reading] of PATTERNS) {
+    if (pattern.test(label)) return reading
+  }
+
+  return null
+}
+
+const keyboardOf = (reading: Reading) => (reading === null || reading === OTHER ? undefined : KINDS[reading].keyboard)
+
+// "E-mail ou telefone" takes either: no one keyboard or token is right for it. "CPF ou CNPJ" takes two values typed
+// the same way, so it keeps the keyboard both need.
+const readAlternatives = (parts: string[]): Reading => {
+  const readings = parts.map(readPart)
+  const first = readings[0] ?? null
+
+  if (readings.some((reading) => reading === null || reading === OTHER)) return OTHER
+
+  if (readings.every((reading) => keyboardOf(reading) === keyboardOf(first))) return first
+
+
+  return OTHER
+}
+
+const readLabel = (text: string): Reading => {
   const label = normalizeLabel(text)
 
   if (label === '') return null
 
 
-  for (const [pattern, kind] of PATTERNS) {
-    if (pattern.test(label)) return kind
-  }
+  const parts = label.split(/ ou | or /)
 
-  return null
+  return parts.length > 1 ? readAlternatives(parts) : readPart(label)
+}
+
+export const kindOf = (text: string): Kind | null => {
+  const reading = readLabel(text)
+
+  return reading === OTHER ? null : reading
 }
 
 // The first source that names a kind: the label people read, then the name and id developers wrote.
+// A label that clearly asks for something else ends the search: "Nome da mãe" with name="nome" is not the person's name.
 export const kindFromSources = (sources: string[]): Kind | null => {
   for (const source of sources) {
-    const kind = kindOf(source)
+    const reading = readLabel(source)
 
-    if (kind !== null) return kind
+    if (reading === OTHER) return null
+
+    if (reading !== null) return reading
   }
 
   return null
 }
 
-// A bare "Nome" is the first name when the same form asks for the surname apart, and the full name otherwise.
 export const resolvePerson = (kind: Kind | null, hasFamilyName: boolean): Kind | null => {
   if (kind !== 'person') return kind
 
 
   return hasFamilyName ? 'given-name' : 'full-name'
+}
+
+const CARD_DETAILS = new Set<Kind | null>(['cc-exp', 'cc-csc', 'cc-name'])
+
+// A field read on its own can mean two things; the form it sits in decides.
+// - A bare "Nome" is the first name when the form asks for the surname apart, and the full name otherwise.
+// - An expiry date, a security code or a cardholder only count as card fields in a form that asks for a card number;
+//   "Data de validade" in a coupon form is not a card's.
+// - A bare "Número" next to an expiry and a security code, with no street, is the card number (Number / Expiry / CVC).
+export const resolveForm = (kinds: (Kind | null)[]): (Kind | null)[] => {
+  const cardPair = kinds.includes('cc-exp') && kinds.includes('cc-csc')
+  const isCardForm = kinds.includes('cc-number') || cardPair
+  const numberIsCard = cardPair && !kinds.includes('street')
+
+  return kinds.map((kind) => {
+    if (kind === 'person') return resolvePerson(kind, kinds.includes('family-name'))
+
+    if (CARD_DETAILS.has(kind)) return isCardForm ? kind : null
+
+
+    return kind === 'house-number' && numberIsCard ? 'cc-number' : kind
+  })
 }
 
 const CHROME_FAMILIES: [RegExp, Family][] = [

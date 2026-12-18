@@ -2,13 +2,15 @@
 
 import { afterAll, describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { isReport } from '#skills/nelcota-forms/scripts/cli/report.ts'
 import { findFullBrowser } from '#skills/nelcota-forms/scripts/kit/browser.ts'
+
+import { removeDir } from '../remove-dir.ts'
 
 const CLI = fileURLToPath(
   new URL('../../../skills/nelcota-forms/scripts/forms.ts', import.meta.url),
@@ -47,11 +49,19 @@ const audit = (example: string, out: string, ...flags: string[]) => {
   return { ...result, report, findings: report.runs[0]?.findings ?? [] }
 }
 
+// Both tests read the broken page's report: it is audited once, by whichever test runs first.
+const cached: { broken?: ReturnType<typeof audit> } = {}
+
+const brokenAudit = () =>
+  (cached.broken ??= audit('broken.html', 'before', '--fail-on', 'issue'))
+
 const findsEveryPlantedFailure = () => {
-  const { code, findings } = audit('broken.html', 'before', '--fail-on', 'issue')
+  const { code, findings } = brokenAudit()
   const seen = findings.map((finding) => `${finding.sev} ${finding.rule}`)
 
   expect(code).toBe(1)
+  // The exact list on purpose: it also watches Chrome's autofill heuristics, so a Chrome that starts to recognize
+  // "Celular" on its own shows up here first.
   expect(seen).toEqual([
     'issue autofill-miss',
     'issue autofill-mangled',
@@ -83,6 +93,8 @@ const findsEveryPlantedFailure = () => {
 }
 
 const fixedPagePasses = () => {
+  brokenAudit()
+
   const fixed = audit('fixed.html', 'after', '--fail-on', 'warn', '--no-shots')
 
   expect(fixed.code).toBe(0)
@@ -113,4 +125,4 @@ test('a page that does not exist is a usage error, not a pass', () => {
   expect(cli('audit', 'no-such-page.html').code).toBe(2)
 })
 
-afterAll(() => rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))
+afterAll(() => removeDir(work))

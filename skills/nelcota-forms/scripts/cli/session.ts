@@ -1,7 +1,7 @@
-// One browser tab for the whole audit: a launched full Chromium, or a tab of the user's Chrome; a local file served
-// over HTTP; the guard that answers every write request; and the probe injected after each load.
+// One browser tab for the whole audit: a launched full Chromium, or a new tab in the user's running Chrome; a local
+// file served over HTTP; the guard that answers every write request; and the probe injected after each load.
 
-import { findFullBrowser, launchBrowser, listTargets, pickTarget, type Target } from '../kit/browser.ts'
+import { closeTab, findFullBrowser, launchBrowser, listTargets, openTab, pickTarget, type Target } from '../kit/browser.ts'
 import { connectCdp } from '../kit/cdp.ts'
 import { fail, firstLine, ok, type Result } from '../kit/result.ts'
 import { serveLocal } from '../kit/serve.ts'
@@ -14,10 +14,11 @@ export type Session = { page: Page; guard: Guard; url: string; load: () => Promi
 
 type Stop = () => Promise<void>
 
-const noTabMessage = (http: string, tab: string | null) => (tab === null ? `no tab to audit at ${http}` : `no tab whose URL contains "${tab}"`)
+const SIGNALS: NodeJS.Signals[] = ['SIGINT', 'SIGTERM']
+const INTERRUPTED = 130
 
-const servedUrl = async (plan: Plan): Promise<{ url: string | null; stop: Stop }> => {
-  if (plan.target.local === null) return { url: plan.target.url, stop: () => Promise.resolve() }
+const servedUrl = async (plan: Plan, fallback: string | null): Promise<{ url: string | null; stop: Stop }> => {
+  if (plan.target.local === null) return { url: plan.target.url ?? fallback, stop: () => Promise.resolve() }
 
 
   const served = await serveLocal(plan.target.local)
@@ -25,52 +26,105 @@ const servedUrl = async (plan: Plan): Promise<{ url: string | null; stop: Stop }
   return { url: served.url, stop: served.close }
 }
 
-// The user's own tab is brought to the front, and given back at the end with its viewport restored.
-const drive = async (target: Target, url: string, attached: boolean, stop: Stop): Promise<Session> => {
+// Ctrl+C in the middle of a run still answers the held requests and closes the tab and the local server.
+const closeOnSignal = (close: Stop) => {
+  const onSignal = () => {
+    const exit = () => process.exit(INTERRUPTED)
+
+    close().then(exit, exit)
+  }
+
+  for (const signal of SIGNALS) process.once(signal, onSignal)
+
+
+  return () => {
+    for (const signal of SIGNALS) process.off(signal, onSignal)
+  }
+}
+
+const drive = async (target: Target, url: string, stop: Stop): Promise<Session> => {
   const cdp = await connectCdp(target.webSocketDebuggerUrl)
   const page = await openPage(cdp)
   const guard = await startGuard(cdp)
 
-  if (attached) await cdp.send('Page.bringToFront')
-
+  // A tab that loses focus stops drawing frames and slows its timers: the audit's waits would no longer hold.
+  await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true })
 
   const load = async () => {
     await page.navigate(url)
     await page.evaluate(buildSnippet())
   }
 
+  const state = { closed: false }
+
   const close = async () => {
+    if (state.closed) return
+
+    state.closed = true
     await guard.stop()
-
-    if (attached) await page.reset().catch(() => undefined)
-
     cdp.close()
     await stop()
   }
 
-  return { page, guard, url, load, close }
+  const release = closeOnSignal(close)
+
+  return {
+    page,
+    guard,
+    url,
+    load,
+    close: async () => {
+      release()
+      await close()
+    },
+  }
 }
 
-const attach = async (http: string, plan: Plan, stop: Stop, attached: boolean): Promise<Result<Session>> => {
-  const served = await servedUrl(plan)
+// The tab to audit: the one --tab names, or the first page of a launched browser.
+const sourceOf = async (http: string, plan: Plan): Promise<Result<Target | null>> => {
+  const targets = await listTargets(http)
+
+  if (plan.tab === null) return ok(pickTarget(targets, null, null))
+
+
+  const tab = pickTarget(targets, plan.tab, null)
+
+  return tab === null ? fail(`no tab whose URL contains "${plan.tab}"`) : ok(tab)
+}
+
+const start = async (http: string, plan: Plan, target: Target, stopTarget: Stop): Promise<Result<Session>> => {
+  const source = await sourceOf(http, plan)
+
+  if (!source.ok) {
+    await stopTarget()
+
+    return fail(source.error)
+  }
+
+
+  const served = await servedUrl(plan, source.value?.url ?? null)
 
   const stopAll = async () => {
     await served.stop()
-    await stop()
+    await stopTarget()
   }
 
-  const target = pickTarget(await listTargets(http), plan.tab, attached ? served.url : null)
-  const url = served.url ?? target?.url ?? null
-
-  if (target === null || url === null) {
+  if (served.url === null) {
     await stopAll()
 
-    return fail(noTabMessage(http, plan.tab))
+    return fail('audit needs a URL, a file or --tab')
   }
 
-  return ok(await drive(target, url, attached, stopAll))
+  // A failure past this point must still stop the local server, or it keeps the process alive.
+  return drive(target, served.url, stopAll).then(ok, async (error: unknown) => {
+    await stopAll()
+
+    return fail<Session>(firstLine(error))
+  })
 }
 
+// The user's Chrome: the audit works in a new tab of the same profile (signed in like the user), reached at the URL
+// given or the URL of the tab --tab names, and closes it at the end. The user's own tabs are never touched.
 const attachRunning = async (cdpUrl: string, plan: Plan): Promise<Result<Session>> => {
   const http = cdpUrl.replace(/\/+$/, '')
   const reachable = await fetch(`${http}/json/version`).then((response) => response.ok, () => false)
@@ -78,7 +132,25 @@ const attachRunning = async (cdpUrl: string, plan: Plan): Promise<Result<Session
   if (!reachable) return fail(`nothing answers at ${http}: start Chrome with --remote-debugging-port=9222 and its own --user-data-dir`)
 
 
-  return attach(http, plan, () => Promise.resolve(), true)
+  const target = await openTab(http)
+
+  if (target === null) return fail(`${http} did not open a new tab (PUT /json/new)`)
+
+
+  return start(http, plan, target, () => closeTab(http, target))
+}
+
+const launched = async (http: string, plan: Plan, close: Stop): Promise<Result<Session>> => {
+  const target = pickTarget(await listTargets(http), null, null)
+
+  if (target === null) {
+    await close()
+
+    return fail('the launched browser has no tab')
+  }
+
+
+  return start(http, plan, target, close)
 }
 
 export const openSession = async (plan: Plan): Promise<Result<Session>> => {
@@ -92,7 +164,8 @@ export const openSession = async (plan: Plan): Promise<Result<Session>> => {
 
   const browser = await launchBrowser(executable, 'nelcota-forms-')
 
-  return attach(browser.http, plan, browser.close, false).catch(async (error: unknown) => {
+  // Every failure inside closes the browser itself; one that escapes as an error closes it here.
+  return launched(browser.http, plan, browser.close).catch(async (error: unknown) => {
     await browser.close()
 
     return fail<Session>(firstLine(error))

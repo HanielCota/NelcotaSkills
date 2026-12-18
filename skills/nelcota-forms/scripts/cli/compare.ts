@@ -19,7 +19,9 @@ export const readReport = (dir: string): Result<Report> => {
   }
 }
 
-const findingKey = (finding: Finding) => `${finding.rule}|${finding.cause ?? finding.els.join(',')}`
+// A finding is the same rule on the same elements: its cause quotes values (what a mask kept, a request's path) that
+// a partial fix may change, and that must not read as a new finding.
+const findingKey = (finding: Finding) => `${finding.rule}|${[...finding.els].sort().join(',')}`
 
 export const diffReports = (before: Report, after: Report): Diff[] => {
   const names = [...new Set([...before.runs, ...after.runs].map((run) => run.run))]

@@ -24,12 +24,12 @@ default, or text with `--format text`.
           "ref": "WCAG 1.3.5",
           "n": 1,
           "els": ["#celular"],
-          "cause": "Chrome did not recognize \"Celular\": autocomplete=\"tel\"",
+          "cause": "Chrome did not recognize \"Celular\": autocomplete=\"tel-national\"",
           "fix": "Give the field the autocomplete token …"
         }
       ],
       "notes": [],
-      "shot": ".forms/desktop.png"
+      "shot": "/home/me/shop/.forms/desktop.png"
     }
   ]
 }
@@ -49,10 +49,12 @@ default, or text with `--format text`.
 | `findings[].cause` | what to change |
 | `findings[].fix` | the fix for the rule |
 | `notes` | checks that could not run here, and why: not a pass |
-| `shot` | the form as autofill left it: numbered fields, pink for issues, amber for warnings |
+| `shot` | absolute path of the form as autofill left it: each field outlined, pink for issues, amber for warnings, with its worst finding's id on a badge |
 | `error` | the run failed and measured nothing: fix this first |
 
-Findings with the same rule and the same cause are one finding.
+Findings with the same rule and the same cause are one finding. `compare` takes a
+finding as the same when it has the same rule on the same elements, so a fix
+that only changes what the cause quotes is not a new finding.
 
 `compare <before> <after>` prints, per run:
 

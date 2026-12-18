@@ -22,6 +22,8 @@ export type Field = {
   maxLength: number
   // Sits in the viewport's layout: drawn, not hidden. Hidden fields (honeypots, steps not shown) are left alone.
   shown: boolean
+  // The page's language where the field sits (its closest lang attribute): masks and samples differ by country.
+  lang: string
   box: Box
 }
 
@@ -38,7 +40,8 @@ export type Form = {
 
 export type FieldState = { key: number; value: string; invalid: boolean; description: string; message: string }
 
-// Text that appeared after an action, and the field it sits next to, if any.
-export type NewText = { key: number; text: string; field: number | null }
+// Text that appeared after an action, the field it belongs to, if any, and whether that field names it (its label,
+// aria-describedby or aria-errormessage), so a screen reader reads it there.
+export type NewText = { key: number; text: string; field: number | null; linked: boolean }
 
 export type Watched = { submits: number; navigations: number; invalids: string[] }

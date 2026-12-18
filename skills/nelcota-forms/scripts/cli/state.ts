@@ -12,7 +12,7 @@ const isForm = (value: unknown): value is Form => isRecord(value) && typeof valu
 
 const isState = (value: unknown): value is FieldState => isRecord(value) && typeof value['key'] === 'number' && typeof value['value'] === 'string' && typeof value['description'] === 'string'
 
-const isNewText = (value: unknown): value is NewText => isRecord(value) && typeof value['key'] === 'number' && typeof value['text'] === 'string'
+const isNewText = (value: unknown): value is NewText => isRecord(value) && typeof value['key'] === 'number' && typeof value['text'] === 'string' && typeof value['linked'] === 'boolean'
 
 const isWatched = (value: unknown): value is Watched => isRecord(value) && typeof value['submits'] === 'number' && typeof value['navigations'] === 'number' && Array.isArray(value['invalids'])
 
@@ -38,8 +38,8 @@ export const readStates = async (page: Page, keys: number[]): Promise<FieldState
   return Array.isArray(value) ? value.filter(isState) : []
 }
 
-export const readNewTexts = async (page: Page, keys: number[]): Promise<NewText[]> => {
-  const value = await page.evaluate(call('newTexts', keys))
+export const readNewTexts = async (page: Page, formKey: number, keys: number[]): Promise<NewText[]> => {
+  const value = await page.evaluate(call('newTexts', formKey, keys))
 
   return Array.isArray(value) ? value.filter(isNewText) : []
 }
@@ -65,4 +65,4 @@ export const readPoint = async (page: Page, key: number) => {
   return isPoint(value) ? value : null
 }
 
-export const probeCall =(page: Page, name: string, ...args: unknown[]) => page.evaluate(call(name, ...args))
+export const probeCall = (page: Page, name: string, ...args: unknown[]) => page.evaluate(call(name, ...args))

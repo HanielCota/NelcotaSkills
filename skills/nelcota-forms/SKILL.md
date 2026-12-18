@@ -12,7 +12,9 @@ description: >-
   validation. Use when the user asks to review, fix or harden a form, checkout,
   sign-up or address form, says autofill fills the wrong field, a mask breaks
   paste, the phone shows the wrong keyboard, errors are confusing, or data is
-  lost after an error. Not for visual redesigns or backend validation.
+  lost after an error (in Portuguese: formulário, cadastro, checkout,
+  preenchimento automático, máscara de CPF ou CEP). Not for visual redesigns
+  or backend validation.
 license: MIT
 ---
 
@@ -29,8 +31,9 @@ Nelcota Forms does exactly that in a Chromium. It asks Chrome's own autofill to
 fill each form from a made-up Brazilian profile and reads back what the browser
 took every field for. It types and pastes real values into masked fields. Then
 it submits for real: empty, with Enter, with a server that answers 500 and with
-a second press while the first is pending. Every write request is held and
-answered by the audit, so nothing reaches a server.
+a second press while the first is pending. Every write request the page makes
+(POST, PUT, PATCH, DELETE, and CORS preflights) is held and answered by the
+audit, service workers included, so the test data does not reach a server.
 
 ## What it checks
 
@@ -55,17 +58,23 @@ answered by the audit, so nothing reaches a server.
 | `error-no-focus` | after a failed submit, focus stays on the button (warn) | WCAG 3.3.1 |
 | `early-error` | "E-mail inválido" on the first letter typed (warn) | UX |
 
-How each one is measured, and its false positives:
+How each one is measured, what it cannot see, and its known false positives:
 [references/checks.md](references/checks.md).
 
 ## Requirements
 
 - Node 22.18 or later (runs the `.ts` scripts directly), or Bun.
-- A **full** Chromium: Chrome, Edge, Chromium or Playwright's `chromium`.
-  Playwright's headless shell has no autofill; with only that installed, the
-  run says so and skips the autofill checks. Set `CHROME_PATH` or `--browser`
-  to pick one; `npx playwright install chromium` gets one.
+- A **full** Chromium: Chrome, Edge, Chromium or Playwright's `chromium`, found
+  on its own or named with `--browser` or `CHROME_PATH`. Playwright's headless
+  shell has no autofill: with only that, the run stops with exit 3. Pointed at
+  it with `--browser`, everything runs except autofill, with a note.
 - No dependencies to install.
+
+When no full Chromium is found, ask the user before downloading one
+(`npx playwright install chromium` downloads about 150 MB). If they say no,
+review the markup by hand against [references/checks.md](references/checks.md)
+and [references/native.md](references/native.md), and say plainly that nothing
+was measured.
 
 ## The loop
 
@@ -90,15 +99,19 @@ node <skill>/scripts/forms.ts audit http://localhost:5173/checkout --out .forms/
 It audits a desktop (1280x800) and a phone (390x844, touch, where the keyboard
 and iOS zoom matter). A file path is served over local HTTP: autofill does not
 run on `file://`. Each run writes `<out>/<viewport>.png`: the form as autofill
-left it, every field numbered, pink where it has an issue, amber where it has
-only a warning. Look at it first: an empty field among filled ones is the
-finding.
+left it, every field outlined, pink where it has an issue, amber where it has
+only a warning, with the id of its worst finding (`F3`) on a badge. Look at it
+first: an empty field among filled ones is the finding.
 
-The submit checks click the real button and press Enter in a real field. Every
-POST, PUT, PATCH and DELETE is held and answered by the audit (400 for the empty
-submit, 500 for the filled one); reads go through. Still point the audit at a
-dev or test environment: a page may do other things on submit, such as
-analytics or local storage. Pass `--no-submit` to skip them.
+Every form on the page is audited, the search box and the newsletter too. When
+the user asked about one form, pass `--scope "#checkout"` (any selector that
+holds it).
+
+The submit checks click the real button and press Enter in a real field. Write
+requests are held and answered by the audit (400 for the empty submit, 500 for
+the filled one); reads go through. GET requests, WebSocket messages and
+requests from cross-origin iframes are not held, so still point the audit at a
+dev or test environment. Pass `--no-submit` to skip the submits.
 
 ### 2. Read the findings
 
@@ -108,13 +121,18 @@ value autofill wrote and what the page kept), and the `fix`. A `note` is a check
 that could not run, with why: a form that posts as a page load, test data the
 page's own rules refused. Field reference: [references/output.md](references/output.md).
 
+A finding you believe is wrong: check it in the markup and in the page first
+(the cause quotes what was measured). If it truly is wrong, do not change the
+page to silence it; leave it, and list it in the delivery under "not fixed,
+why". The known false positives are listed per rule in checks.md.
+
 ### 3. Fix at the cause
 
 Most fixes are attributes, not code:
 
 | Finding | Fix |
 |---|---|
-| `autofill-*`, `bad-token` | the `autocomplete` token the cause names: `name`, `email`, `tel-national`, `postal-code`, `address-line1`, `address-line2`, `address-level3` (bairro), `address-level2` (cidade), `address-level1` (UF) |
+| `autofill-*`, `bad-token` | the `autocomplete` token the cause names: `name`, `email`, `tel-national` (or `tel` when the field takes `+55`), `postal-code`, `address-line1`, `address-line2`, `address-level3` (bairro), `address-level2` (cidade), `address-level1` (UF) |
 | `wrong-keyboard`, `number-type` | `type="email"`, `type="tel"`, or `type="text" inputmode="numeric"` for CEP, CPF, CNPJ, card |
 | `mask-breaks`, `autofill-mangled` | format from the digits of the whole value on `input`; drop `+55` before the 11 national digits; no `maxlength` shorter than the formatted value |
 | `no-label`, `placeholder-label` | a visible `<label for>` |
@@ -126,8 +144,9 @@ Most fixes are attributes, not code:
 Rules that keep a fix right, in full in [references/native.md](references/native.md):
 
 - One source of truth per value: the mask, the framework's state and autofill
-  must agree. In React, a mask that writes `event.target.value` must also set
-  state, or the submit sends the old value.
+  must agree. In React or Vue, a mask that writes `event.target.value` must
+  also set state, or the submit sends the old value; format inside the
+  `onChange` / `v-model` handler instead.
 - Keep the browser's validation unless the design truly needs custom messages;
   when it does, use `novalidate` and do all of it (text, `aria-describedby`,
   `aria-invalid`, focus), not half.
@@ -148,15 +167,25 @@ finding the fix created; it exits 1 on a new finding and 3 when a run failed.
 A run that reports `error` measured nothing, so its zero is not a pass, and a
 `note` means part of it was not measured.
 
-Stop when no `issue` is left. If the same finding survives two attempts, stop
-and show it to the user rather than stacking workarounds.
+Stop when no `issue` is left. Fix a warning when the fix is an attribute or a
+font size; otherwise list it for the user. If the same finding survives two
+attempts, stop and show it to the user rather than stacking workarounds.
 
 ### 5. Deliver
 
 A short message: the line from `compare`, one sentence per finding on what
 changed and where, and the before and after screenshots. One line on what was
-not checked (the notes, a step of the form behind a login, a payment iframe).
-Then delete `.forms/` or add it to `.gitignore`.
+not checked (the notes, a step of the form behind a login, a payment iframe),
+and any finding left on purpose, with why. Then delete `.forms/` or add it to
+`.gitignore`.
+
+## What it cannot reach
+
+- Each check reloads the URL. A step of a single-page app that has no URL of
+  its own (step 2 of a wizard) cannot be audited; audit what is reachable and
+  review the rest by hand.
+- Fields inside a shadow root (web components) or an iframe (payment providers)
+  are not seen.
 
 ## Logged-in apps
 
@@ -172,16 +201,19 @@ one, sign in there yourself, then attach:
 node <skill>/scripts/forms.ts audit --cdp http://127.0.0.1:9222 --tab checkout --format text
 ```
 
-The audit reloads that tab between checks, answers its write requests itself
-while it runs, and restores its viewport at the end. The test profile is passed
-to autofill for each fill and never saved in the browser. Never type the user's
-password: ask them to sign in.
+The audit opens a new tab in that profile (signed in like the user), at the URL
+given or at the URL of the tab `--tab` names, and closes it at the end: the
+user's own tabs are not touched. The test profile is passed to autofill for
+each fill and not saved, but Chrome may offer to save the address the submits
+sent: tell the user to decline it. Never type the user's password: ask them to
+sign in.
 
 ## In CI
 
 `--fail-on issue` exits 1 when any issue is found (`warn` counts warnings too).
 Exit 2 is a usage error and 3 a browser or page error, so a broken run never
-passes as clean. Default output is compact JSON; `--format text` for logs.
+passes as clean. Default output is compact JSON, for tools and CI; `--format text`
+reads better for a person or an agent.
 
 ## Files
 

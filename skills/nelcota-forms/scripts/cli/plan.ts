@@ -75,6 +75,8 @@ const resolveTarget = (positional: string[], flags: Flags, cwd: string): Result<
 
   if (positional.length > 1) return fail('audit takes one page')
 
+  if (flags.tab !== null && flags.cdp === null) return fail('--tab names a tab of a running Chrome: use it with --cdp')
+
   if (given !== undefined) return targetOf(given, cwd)
 
   if (flags.cdp !== null) return ok({ url: null, local: null })

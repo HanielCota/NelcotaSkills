@@ -34,12 +34,15 @@ const sameDigits = (written: string, kept: string, kind: Kind) => {
   return kind === 'tel' && wrote.startsWith('55') && wrote.length >= 12 && holds === wrote.slice(2)
 }
 
+// The test profile is Brazilian: a page in another language may rightly keep fewer digits of a Brazilian phone.
+const isBrazilian = (field: Field) => field.lang === '' || field.lang.startsWith('pt')
+
 const mangled = (field: Field, kind: Kind, got: Filled, kept: string): Observation[] => {
   if (got.value === '') return []
 
   if (kept.trim() === '') return [{ rule: 'autofill-mangled', sel: field.sel, cause: `autofill wrote "${got.value}" and the page emptied it` }]
 
-  if (KINDS[kind].sample !== null && !sameDigits(got.value, kept, kind)) return [{ rule: 'autofill-mangled', sel: field.sel, cause: `autofill wrote "${got.value}" and the page kept "${kept}"` }]
+  if (KINDS[kind].sample !== null && isBrazilian(field) && !sameDigits(got.value, kept, kind)) return [{ rule: 'autofill-mangled', sel: field.sel, cause: `autofill wrote "${got.value}" and the page kept "${kept}"` }]
 
 
   return []
@@ -78,15 +81,23 @@ const classified = (field: Field, kind: Kind, got: Filled | undefined): Observat
   return guessed(field, kind, got)
 }
 
+// Chrome did not take the form as an address form. A field that already has its token is right whatever Chrome did
+// with the rest of the form.
+const unrecognized = (field: Field, kind: Kind): Observation[] => {
+  const { family, tokens } = KINDS[kind]
+
+  if (family === null || tokens.includes(fieldToken(field.autocomplete) ?? '')) return []
+
+
+  return [{ rule: 'autofill-miss', sel: field.sel, cause: `Chrome did not take the form as an address form: ${hintFor(kind)}` }]
+}
+
 const judgeField = (field: Field, result: FillResult): Observation[] => {
   const { kind } = field
 
   if (kind === null || !field.shown || field.type === 'password') return []
 
-
-  const info = KINDS[kind]
-
-  if (!result.recognized) return info.family === null ? [] : [{ rule: 'autofill-miss', sel: field.sel, cause: `Chrome did not take the form as an address form: ${hintFor(kind)}` }]
+  if (!result.recognized) return unrecognized(field, kind)
 
 
   const got = result.filled.get(field.key)

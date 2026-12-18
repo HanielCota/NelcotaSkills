@@ -7,8 +7,10 @@ import type { FieldState, NewText, Watched } from './types.ts'
 const OVERLAY_PREFIX = 'nelcota-forms-'
 // Error text further than this from every field is a message for the whole form, not for one field.
 const NEAR = 160
-// A page with more elements than this is scanned only this far: the audit must stay fast.
+// A form with more elements than this is scanned only this far: the audit must stay fast.
 const TEXT_LIMIT = 8000
+// Where a form's messages show besides the form itself: live regions, dialogs and toasts.
+const MESSAGE_REGIONS = '[role="alert"], [role="status"], [aria-live]:not([aria-live="off"]), output, dialog, [role="dialog"], [role="alertdialog"]'
 const CONTROL_SELECTOR = 'input:not([type="hidden"]), select, textarea'
 
 const watched: Watched = { submits: 0, navigations: 0, invalids: [] }
@@ -64,10 +66,46 @@ const isVisibleText = (el: Element) => {
   return rect.width > 0 && rect.height > 0 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
 }
 
-const textElements = () => [...document.body.querySelectorAll('*')].slice(0, TEXT_LIMIT).filter((el) => ownText(el) !== '' && isVisibleText(el))
+// Elements a field names as its description or error message, wherever they are on the page.
+const describedBy = (formKey: number) => {
+  const root = elementOf(formKey)
 
-export const markTexts = () => {
-  for (const el of textElements()) textsBefore.set(el, ownText(el))
+  if (root === null) return []
+
+
+  const ids = [...root.querySelectorAll(CONTROL_SELECTOR)].flatMap((control) => `${control.getAttribute('aria-describedby') ?? ''} ${control.getAttribute('aria-errormessage') ?? ''}`.split(/\s+/))
+
+  return ids.flatMap((id) => {
+    const el = id === '' ? null : document.getElementById(id)
+
+    return el === null ? [] : [el]
+  })
+}
+
+// Where a form's messages can be: the form, the regions a page announces messages in, and what its fields point at.
+// Text anywhere else (a clock, a carousel, a chat widget) is not the form's answer.
+const regionsOf = (formKey: number) => {
+  const root = elementOf(formKey)
+
+  return [...(root === null ? [] : [root]), ...document.querySelectorAll(MESSAGE_REGIONS), ...describedBy(formKey)]
+}
+
+const textElements = (formKey: number) => {
+  const found = new Set<Element>()
+
+  for (const region of regionsOf(formKey)) {
+    for (const el of [region, ...region.querySelectorAll('*')]) {
+      if (found.size >= TEXT_LIMIT) break
+
+      found.add(el)
+    }
+  }
+
+  return [...found].filter((el) => ownText(el) !== '' && isVisibleText(el))
+}
+
+export const markTexts = (formKey: number) => {
+  for (const el of textElements(formKey)) textsBefore.set(el, ownText(el))
 }
 
 const gap = (a: DOMRect, b: DOMRect) => {
@@ -83,7 +121,10 @@ const nearestControl = (el: Element) => {
 
   // Every control competes, checkboxes and radios too: a message next to the terms checkbox belongs to it, not to
   // the password field above, even though the audit does not judge checkboxes.
-  for (const control of document.querySelectorAll(CONTROL_SELECTOR)) {
+  // A control that is not drawn has an empty box at the page's corner: it is near nothing.
+  const drawn = [...document.querySelectorAll(CONTROL_SELECTOR)].filter((control) => control.getBoundingClientRect().width > 0)
+
+  for (const control of drawn) {
     const distance = gap(rect, control.getBoundingClientRect())
 
     if (distance <= NEAR && (best === null || distance < best.distance)) best = { control, distance }
@@ -127,11 +168,37 @@ const ownerField = (el: Element, fields: number[]) => {
   return fields.includes(key) ? key : null
 }
 
-// Visible text that was not there, or read differently, when markTexts() ran.
-export const newTexts = (fields: number[]): NewText[] =>
-  textElements()
+// The field names this text: it sits in one of its labels, or in an element its aria-describedby or
+// aria-errormessage points at. Read after the submit, since a page may add the message inside the label.
+const labelElementsOf = (field: Element) => (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement ? [...(field.labels ?? [])] : [])
+
+const pointedAt = (field: Element) =>
+  ['aria-describedby', 'aria-errormessage', 'aria-labelledby']
+    .flatMap((name) => (field.getAttribute(name) ?? '').split(/\s+/))
+    .flatMap((id) => {
+      const target = id === '' ? null : document.getElementById(id)
+
+      return target === null ? [] : [target]
+    })
+
+const namesText = (key: number | null, el: Element) => {
+  const field = key === null ? null : elementOf(key)
+
+  if (field === null) return false
+
+
+  return [...labelElementsOf(field), ...pointedAt(field)].some((holder) => holder.contains(el))
+}
+
+// Visible text of the form that was not there, or read differently, when markTexts() ran.
+export const newTexts = (formKey: number, fields: number[]): NewText[] =>
+  textElements(formKey)
     .filter((el) => textsBefore.get(el) !== ownText(el))
-    .map((el) => ({ key: keyOf(el), text: ownText(el), field: ownerField(el, fields) }))
+    .map((el) => {
+      const field = ownerField(el, fields)
+
+      return { key: keyOf(el), text: ownText(el), field, linked: namesText(field, el) }
+    })
 
 const valueOf = (el: Element) => (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement ? el.value : '')
 

@@ -1,6 +1,6 @@
 // What the markup already tells: names, autocomplete tokens, the phone keyboard and iOS zoom. Pure: no browser.
 
-import { fieldToken, FIELD_TOKENS, KINDS, type Keyboard } from '../probe/kinds.ts'
+import { fieldToken, FIELD_TOKENS, KINDS, type Keyboard, type Kind } from '../probe/kinds.ts'
 import type { Field } from '../probe/types.ts'
 import type { Observation } from './findings.ts'
 
@@ -9,6 +9,8 @@ const IOS_MIN_FONT = 16
 // Values that are runs of digits, where type="number" loses zeros, dashes and spaces.
 const DIGIT_KINDS = new Set(['tel', 'postal-code', 'cpf', 'cnpj', 'cc-number', 'cc-csc', 'cc-exp', 'otp'])
 const TEXT_TYPES = new Set(['text', 'search', 'textarea', ''])
+// Card and one-time codes: autocomplete="off" there is common practice (payment rules, single use), not a fault.
+const OFF_ALLOWED = new Set(['cc-number', 'cc-csc', 'cc-exp', 'cc-name', 'otp'])
 
 const nameObservations = (field: Field): Observation[] => {
   if (field.nameFrom === 'none') return [{ rule: 'no-label', sel: field.sel, cause: 'no <label>, aria-label, aria-labelledby or title' }]
@@ -26,8 +28,10 @@ const tokenSuggestion = (field: Field) => {
 }
 
 // A token that is not in the HTML list, "off" on personal data, or a real token for something the label does not ask.
-const tokenProblem = (token: string, accepted: string[], label: string) => {
-  if (token === 'off') return accepted.length === 0 ? null : 'autocomplete="off" on personal data'
+const tokenProblem = (token: string, kind: Kind, label: string) => {
+  const accepted = KINDS[kind].tokens
+
+  if (token === 'off') return accepted.length === 0 || OFF_ALLOWED.has(kind) ? null : 'autocomplete="off" on personal data'
 
   if (!FIELD_TOKENS.has(token)) return `"${token}" is not an autocomplete token`
 
@@ -42,19 +46,20 @@ const tokenObservations = (field: Field): Observation[] => {
   if (token === null || token === 'on' || field.kind === null || field.type === 'password') return []
 
 
-  const problem = tokenProblem(token, KINDS[field.kind].tokens, field.label)
+  const problem = tokenProblem(token, field.kind, field.label)
 
   return problem === null ? [] : [{ rule: 'bad-token', sel: field.sel, cause: `${problem}${tokenSuggestion(field)}` }]
 }
 
-const hasKeyboard = (field: Field, keyboard: Keyboard) => {
-  if (keyboard === 'email') return field.type === 'email' || field.inputmode === 'email'
-
-  if (keyboard === 'tel') return field.type === 'tel' || field.inputmode === 'tel'
-
-
-  return field.inputmode === 'numeric' || field.inputmode === 'decimal' || field.inputmode === 'tel' || field.type === 'tel'
+// The inputmode values and types that open each keyboard. A numeric pad types a national phone number with its area
+// code as well as the phone pad does.
+const KEYBOARDS: Record<Keyboard, { modes: string[]; types: string[] }> = {
+  email: { modes: ['email'], types: ['email'] },
+  tel: { modes: ['tel', 'numeric'], types: ['tel'] },
+  numeric: { modes: ['numeric', 'decimal', 'tel'], types: ['tel'] },
 }
+
+const hasKeyboard = (field: Field, keyboard: Keyboard) => KEYBOARDS[keyboard].modes.includes(field.inputmode) || KEYBOARDS[keyboard].types.includes(field.type)
 
 const KEYBOARD_FIX: Record<Keyboard, string> = { email: 'type="email"', tel: 'type="tel"', numeric: 'inputmode="numeric"' }
 

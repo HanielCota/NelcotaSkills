@@ -3,7 +3,7 @@
 // server that counts the messages it receives.
 
 import { describe, expect, test } from 'bun:test'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -12,6 +12,8 @@ import { createContext, runInContext } from 'node:vm'
 
 import { SOCKET_GUARD } from '#skills/nelcota-chaos/scripts/cli/sockets.ts'
 import { findBrowser } from '#skills/nelcota-chaos/scripts/kit/browser.ts'
+
+import { removeDir } from '../../remove-dir.ts'
 
 const CLI = fileURLToPath(
   new URL('../../../../skills/nelcota-chaos/scripts/chaos.ts', import.meta.url),
@@ -112,7 +114,7 @@ const auditCountingMessages = async (...flags: string[]) => {
   } finally {
     page.close()
     await sockets.stop(true)
-    rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+    await removeDir(work)
   }
 }
 

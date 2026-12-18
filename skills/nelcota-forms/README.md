@@ -4,8 +4,9 @@ A form audit for web pages that fills them the way people do. It runs Chrome's
 own autofill with a test profile and reads what the browser took each field
 for, types and pastes into masked CPF, CEP, phone and card fields, checks the
 phone keyboard and iOS zoom, then submits for real: empty, with Enter, against
-a server that answers 500 and twice in a row. Every write request is answered
-by the audit itself, so nothing reaches a server.
+a server that answers 500 and twice in a row. Every write request of the page
+is answered by the audit itself, service workers included; GET requests,
+WebSockets and cross-origin iframes are not held.
 
 It is an [Agent Skill](https://agentskills.io): an agent reads `SKILL.md`,
 runs the audit, fixes each finding with the platform (`autocomplete` tokens,
@@ -33,7 +34,8 @@ when the server fails".
   nothing to install or build.
 - A full Chromium-based browser: `--browser`, `CHROME_PATH`, Playwright's
   `chromium`, or Chrome, Edge or Chromium installed. Playwright's headless
-  shell has no autofill. With none, `npx playwright install chromium`.
+  shell has no autofill, so it is not picked on its own. With none,
+  `npx playwright install chromium`.
 
 ## CLI
 
@@ -45,8 +47,8 @@ node scripts/forms.ts compare <before-dir> <after-dir>
 | Option | |
 |---|---|
 | `--viewport <WxH>` | A viewport to audit, repeatable (default 1280x800 and a 390x844 phone) |
-| `--cdp <http://host:port>` | Audit a tab of a running Chrome instead of launching one |
-| `--tab <text>` | With `--cdp`: the tab whose URL contains this text |
+| `--cdp <http://host:port>` | Use a running Chrome (its profile, signed in) instead of launching one |
+| `--tab <text>` | With `--cdp`: audit the URL of the tab whose URL contains this text (in a new tab) |
 | `--browser <path>` | Chromium executable to launch |
 | `--out <dir>` | Report and screenshots (default `.forms`) |
 | `--no-shots` | Skip the screenshots of the filled form |
@@ -57,7 +59,8 @@ node scripts/forms.ts compare <before-dir> <after-dir>
 
 The submit checks click the real button and press Enter: every POST, PUT,
 PATCH and DELETE is held and answered by the audit, but audit a dev or test
-environment anyway.
+environment anyway. With `--cdp` the audit works in a new tab of that Chrome
+and closes it at the end.
 
 ## Example
 
@@ -73,7 +76,7 @@ click. `examples/fixed.html` is the same form fixed, and audits clean.
 $ node scripts/forms.ts audit examples/broken.html --format text --viewport 1280x800
 1280x800: 14 issue · 3 warn · 1 form(s), 10 field(s)
   F1 issue autofill-miss     1 el  WCAG 1.3.5
-     cause: Chrome did not recognize "Celular": autocomplete="tel"
+     cause: Chrome did not recognize "Celular": autocomplete="tel-national"
   F2 issue autofill-mangled  1 el  WCAG 1.3.5
      cause: autofill wrote "01310-100" and the page emptied it
   F3 issue bad-token         1 el  WCAG 1.3.5

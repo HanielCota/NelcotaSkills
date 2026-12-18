@@ -5,7 +5,8 @@ import type { Observation } from './findings.ts'
 
 // A write request the audit held and answered itself.
 // page: the request is a page load (a form posted without script), which takes the page away.
-export type Held = { method: string; url: string; page: boolean }
+// data: its body as text (null when the browser did not hand it over), to tell the form's own request from others.
+export type Held = { method: string; url: string; page: boolean; data: string | null }
 
 export type Outcome = {
   form: Form
@@ -19,23 +20,15 @@ export type Outcome = {
   focusOnErrors: boolean
 }
 
-const flatten = (text: string) => text.toLowerCase().replaceAll(/\s+/g, ' ').trim()
-
 const stateOf = (outcome: Outcome, key: number) => outcome.states.find((state) => state.key === key)
 
 const fieldOf = (outcome: Outcome, key: number | null) => outcome.fields.find((field) => field.key === key)
-
-const isLinked = (text: string, field: Field, state: FieldState | undefined) => {
-  const wanted = flatten(text)
-
-  return flatten(state?.description ?? '').includes(wanted) || flatten(field.label).includes(wanted)
-}
 
 const unlinked = (outcome: Outcome): Observation[] =>
   outcome.texts.flatMap((text) => {
     const field = fieldOf(outcome, text.field)
 
-    if (field === undefined || isLinked(text.text, field, stateOf(outcome, field.key))) return []
+    if (field === undefined || text.linked) return []
 
 
     return [{ rule: 'error-unlinked', sel: field.sel, cause: `"${text.text}" shows next to the field but is not its description` }]
@@ -82,17 +75,54 @@ const lost = (outcome: Outcome, before: FieldState[]): Observation[] =>
     const now = stateOf(outcome, old.key)
 
     // Clearing a password after a failure is fine; everything else the person typed must stay.
-    if (field === undefined || field.type === 'password' || old.value === '' || (now?.value ?? '') !== '') return []
+    if (field === undefined || !field.shown || field.type === 'password' || old.value === '' || (now?.value ?? '') !== '') return []
 
 
     return [{ rule: 'lost-on-error', sel: field.sel, cause: 'the server answered 500 and the page emptied what was typed' }]
   })
 
-const doubled = (outcome: Outcome): Observation[] => {
+const decoded = (text: string) => {
+  try {
+    return decodeURIComponent(text.replaceAll('+', ' '))
+  } catch {
+    return text
+  }
+}
+
+// A request the form sent carries what was typed in it; an analytics call that happens to go out on the same click
+// does not. A body the browser did not hand over is taken as the form's.
+export const formRequests = (held: Held[], before: FieldState[]) => {
+  const values = before.map((state) => state.value.trim()).filter((value) => value.length >= 4)
+
+  return held.filter((request) => {
+    if (request.data === null || values.length === 0) return true
+
+
+    const sent = decoded(`${request.url} ${request.data}`)
+
+    return values.some((value) => sent.includes(value))
+  })
+}
+
+// Where a request went, without the origin: a local audit serves the page on a new port every run.
+const pathOf = (url: string) => {
+  try {
+    const parsed = new URL(url)
+
+    return `${parsed.pathname}${parsed.search}`
+  } catch {
+    return url
+  }
+}
+
+const doubled = (outcome: Outcome, before: FieldState[]): Observation[] => {
   const counts = new Map<string, number>()
 
-  for (const request of outcome.held) counts.set(`${request.method} ${request.url}`, (counts.get(`${request.method} ${request.url}`) ?? 0) + 1)
+  for (const request of formRequests(outcome.held, before)) {
+    const key = `${request.method} ${pathOf(request.url)}`
 
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
 
   const twice = [...counts.entries()].find(([, count]) => count > 1)
 
@@ -105,7 +135,7 @@ export const judgeServerError = (outcome: Outcome, before: FieldState[]): Observ
   const told = outcome.texts.length > 0 || outcome.states.some((state) => state.invalid)
   const silent: Observation[] = told ? [] : [{ rule: 'error-silent', sel: outcome.form.sel, cause: 'the server answered 500 and nothing on the page changed' }]
 
-  return [...doubled(outcome), ...lost(outcome, before), ...silent]
+  return [...doubled(outcome, before), ...lost(outcome, before), ...silent]
 }
 
 export const noEnterCause = (form: Form, label: string) => {

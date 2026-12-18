@@ -17,7 +17,6 @@ export type Page = {
   click: (point: { x: number; y: number }) => Promise<void>
   wait: (ms: number) => Promise<void>
   screenshot: (path: string, maxHeight: number) => Promise<void>
-  reset: () => Promise<void>
 }
 
 // The audit looks at a still page: transitions and animations jump to their end.
@@ -160,6 +159,9 @@ const navigateWith = (cdp: Cdp, evaluate: Page['evaluate']) => {
   return async (url: string) => {
     const loaded = cdp.once('Page.loadEventFired', NAVIGATION_TIMEOUT)
 
+    // Awaited below only when the navigation started; a browser that goes away first must not leave it unhandled.
+    loaded.done.catch(() => undefined)
+
     status.last = null
 
     try {
@@ -208,10 +210,5 @@ export const openPage = async (cdp: Cdp): Promise<Page> => {
     click: clickWith(cdp),
     wait: sleep,
     screenshot: screenshotWith(cdp, evaluate),
-    reset: async () => {
-      await evaluate(`document.getElementById('${FREEZE_ID}')?.remove(); globalThis.__forms?.clear()`)
-      await cdp.send('Emulation.clearDeviceMetricsOverride')
-      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false })
-    },
   }
 }

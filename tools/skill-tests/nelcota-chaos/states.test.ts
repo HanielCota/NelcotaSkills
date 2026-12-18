@@ -3,20 +3,15 @@
 
 import { afterAll, describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { isReport } from '#skills/nelcota-chaos/scripts/cli/report.ts'
 import { findBrowser } from '#skills/nelcota-chaos/scripts/kit/browser.ts'
+
+import { removeDir } from '../remove-dir.ts'
 
 const CLI = fileURLToPath(
   new URL('../../../skills/nelcota-chaos/scripts/chaos.ts', import.meta.url),
@@ -25,8 +20,8 @@ const BROWSER_TIMEOUT = 240_000
 
 const work = mkdtempSync(join(tmpdir(), 'chaos-states-'))
 
-afterAll(() => {
-  rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+afterAll(async () => {
+  await removeDir(work)
 })
 
 const LOAD_TEAM = (onError: string) => `<script>

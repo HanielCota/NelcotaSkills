@@ -5,7 +5,8 @@ import type { Field, FieldState, Form } from '../probe/types.ts'
 import { autofillForm } from './autofill.ts'
 import type { Observation } from './findings.ts'
 import type { Guard } from './guard.ts'
-import { judgeEmpty, judgeServerError, noEnterCause, type Outcome } from './judge-submit.ts'
+import { firstLine } from '../kit/result.ts'
+import { formRequests, judgeEmpty, judgeServerError, noEnterCause, type Outcome } from './judge-submit.ts'
 import type { Page } from './page.ts'
 import { isTypedType, typedValue } from './profile.ts'
 import { probeCall, readActive, readCollected, readNewTexts, readPoint, readSeen, readStates, type Collected } from './state.ts'
@@ -44,7 +45,7 @@ const pressSubmit = async (page: Page, form: Form) => {
 const outcomeOf = async (context: Context, form: Form, fields: Field[]): Promise<Outcome> => {
   const { page } = context
   const keys = fields.map((field) => field.key)
-  const texts = await readNewTexts(page, keys)
+  const texts = await readNewTexts(page, form.key, keys)
   const focusOnErrors = await probeCall(page, 'focusOnTexts', texts.map((text) => text.key))
 
   return { form, fields, seen: await readSeen(page), held: context.guard.held(), texts, states: await readStates(page, keys), active: await readActive(page), focusOnErrors: focusOnErrors === true }
@@ -52,10 +53,24 @@ const outcomeOf = async (context: Context, form: Form, fields: Field[]): Promise
 
 const firstTyped = (fields: Field[]) => fields.find((field) => field.shown && isTypedType(field.type) && field.type !== 'textarea') ?? null
 
-const startWatching = async (context: Context, status: number) => {
+const startWatching = async (context: Context, form: Form, status: number) => {
   await probeCall(context.page, 'watch')
-  await probeCall(context.page, 'markTexts')
+  await probeCall(context.page, 'markTexts', form.key)
   context.guard.arm(status)
+}
+
+// A form that posts as a page load (no script) is answered by a new page: what that page says is the server's, not
+// something this audit can judge. The probe stops such a submit so the page stays; the request, if any, went nowhere.
+const pageLoadNote = (form: Form, what: string) => `${form.sel} posts as a page load: ${what} comes back as a new page and was not checked`
+
+const leftPage = (context: Context) => context.guard.held().some((request) => request.page)
+
+// The page is read after the submit; if it went away (a script posted it as a page load), there is nothing to read.
+const readOutcome = async (context: Context, form: Form, fields: Field[]): Promise<Outcome | string> => {
+  if (leftPage(context)) return pageLoadNote(form, 'the answer')
+
+
+  return outcomeOf(context, form, fields).catch((error: unknown) => `${form.sel}: the page changed under the check (${firstLine(error)}) and it was not finished`)
 }
 
 export const checkEmpty = async (context: Context, index: number): Promise<Checked> => {
@@ -67,7 +82,7 @@ export const checkEmpty = async (context: Context, index: number): Promise<Check
   const { form, fields } = loaded
   const typed = firstTyped(fields)
 
-  await startWatching(context, 400)
+  await startWatching(context, form, 400)
 
   if (typed !== null) await probeCall(context.page, 'focusKey', typed.key)
 
@@ -75,9 +90,11 @@ export const checkEmpty = async (context: Context, index: number): Promise<Check
 
   await context.page.wait(AFTER_SUBMIT)
 
-  const outcome = await outcomeOf(context, form, fields)
+  const outcome = await readOutcome(context, form, fields)
 
-  if (outcome.held.some((request) => request.page)) return { observations: [], notes: [`${form.sel} posts as a page load: the empty submit was answered by a new page and not checked`] }
+  if (typeof outcome === 'string') return { observations: [], notes: [outcome] }
+
+  if (outcome.seen.invalids.length === 0 && outcome.seen.navigations > 0) return { observations: [], notes: [pageLoadNote(form, 'the empty submit')] }
 
 
   return { observations: judgeEmpty(outcome), notes: [] }
@@ -132,12 +149,12 @@ const sendTwice = async (context: Context, form: Form, typed: Field | null): Pro
   return entered || typed === null ? [] : [{ rule: 'no-enter', sel: form.sel, cause: noEnterCause(form, typed.label) }]
 }
 
-const skipNote = (outcome: Outcome) => {
-  if (outcome.held.some((request) => request.page) || outcome.seen.navigations > 0) return `${outcome.form.sel} posts as a page load: a server error comes back as a new page and was not checked`
+const skipNote = (outcome: Outcome, before: FieldState[]) => {
+  if (outcome.seen.navigations > 0) return pageLoadNote(outcome.form, 'a server error')
 
   if (outcome.seen.invalids.length > 0) return `${outcome.form.sel} filled with test data did not pass the browser's own checks (${outcome.seen.invalids.join(', ')}): the server error was not checked`
 
-  if (outcome.held.length === 0) return `${outcome.form.sel} sent no request with test data: the server error was not checked`
+  if (formRequests(outcome.held, before).length === 0) return `${outcome.form.sel} sent no request with test data: the server error was not checked`
 
 
   return null
@@ -154,14 +171,18 @@ export const checkServerError = async (context: Context, index: number): Promise
   const { form, fields } = loaded
   const before: FieldState[] = await readStates(context.page, fields.map((field) => field.key))
 
-  await startWatching(context, 500)
+  await startWatching(context, form, 500)
 
   const noEnter = await sendTwice(context, form, firstTyped(fields))
 
   await context.page.wait(AFTER_SUBMIT)
 
-  const outcome = await outcomeOf(context, form, fields)
-  const note = skipNote(outcome)
+  const outcome = await readOutcome(context, form, fields)
+
+  if (typeof outcome === 'string') return { observations: noEnter, notes: [outcome] }
+
+
+  const note = skipNote(outcome, before)
 
   if (note !== null) return { observations: noEnter, notes: [note] }
 

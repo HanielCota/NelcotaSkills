@@ -1,9 +1,9 @@
-// The fields drawn over the page for the screenshot: a numbered outline on every field, pink where it has an issue,
-// amber where it has only a warning, mint where nothing was found.
+// The fields drawn over the page for the screenshot: an outline on every field, pink where it has an issue, amber
+// where it has only a warning, mint where nothing was found, and a badge with the id of its worst finding (F3).
 
 import { elementOf } from './registry.ts'
 
-type Mark = { n: number; key: number; sev: 'issue' | 'warn' | null }
+type Mark = { key: number; label: string; sev: 'issue' | 'warn' | null }
 
 const FORMS_OVERLAY_ID = 'nelcota-forms-overlay'
 const MARK_GOOD = '#7CF5C8'
@@ -11,6 +11,8 @@ const MARK_BAD = '#FF9BB5'
 const MARK_WARN = '#FFC457'
 const MARK_INK = '#0E0E10'
 const MARK_BADGE = 20
+// Room per character of a finding id, so "F12" fits its badge.
+const MARK_CHAR = 7
 
 const SVG_URI = 'http://www.w3.org/2000/svg'
 
@@ -40,12 +42,17 @@ const markNodes = (mark: Mark) => {
   const y = Math.round(rect.top + scrollY)
   const color = markColor(mark)
   const outline = svgElement('rect', { x: String(x - 3), y: String(y - 3), width: String(rect.width + 6), height: String(rect.height + 6), rx: '6', fill: 'none', stroke: color, 'stroke-width': '2' })
-  const badgeX = Math.max(x + rect.width - MARK_BADGE / 2, 0)
-  const badgeY = Math.max(y - MARK_BADGE / 2, 0)
-  const badge = svgElement('rect', { x: String(badgeX), y: String(badgeY), width: String(MARK_BADGE), height: String(MARK_BADGE), rx: String(MARK_BADGE / 2), fill: color })
-  const label = svgElement('text', { x: String(badgeX + MARK_BADGE / 2), y: String(badgeY + MARK_BADGE / 2 + 4), 'text-anchor': 'middle', 'font-family': 'system-ui, sans-serif', 'font-size': '11', 'font-weight': '700', fill: MARK_INK })
 
-  label.textContent = String(mark.n)
+  if (mark.label === '') return [outline]
+
+
+  const width = Math.max(MARK_BADGE, 8 + mark.label.length * MARK_CHAR)
+  const badgeX = Math.max(x + rect.width - width / 2, 0)
+  const badgeY = Math.max(y - MARK_BADGE / 2, 0)
+  const badge = svgElement('rect', { x: String(badgeX), y: String(badgeY), width: String(width), height: String(MARK_BADGE), rx: String(MARK_BADGE / 2), fill: color })
+  const label = svgElement('text', { x: String(badgeX + width / 2), y: String(badgeY + MARK_BADGE / 2 + 4), 'text-anchor': 'middle', 'font-family': 'system-ui, sans-serif', 'font-size': '11', 'font-weight': '700', fill: MARK_INK })
+
+  label.textContent = mark.label
 
   return [outline, badge, label]
 }

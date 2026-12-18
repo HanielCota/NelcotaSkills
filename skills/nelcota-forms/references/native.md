@@ -21,12 +21,15 @@
 | Data de nascimento | `bday` (or `bday-day`, `bday-month`, `bday-year`) | |
 | Número do cartão | `cc-number` | `inputmode="numeric"` |
 | Nome no cartão | `cc-name` | |
-| Validade | `cc-exp` | `inputmode="numeric"` |
+| Validade (MM/AA) | `cc-exp` (or `cc-exp-month`, `cc-exp-year`) | `inputmode="numeric"`: the numeric pad has no "/", so the mask writes it |
 | CVV | `cc-csc` | `inputmode="numeric"` |
 | Código recebido por SMS | `one-time-code` | `inputmode="numeric"` |
 | Senha (entrar) / (criar) | `current-password` / `new-password` | |
 
-A second address (billing) gets a section: `autocomplete="billing postal-code"`.
+A second address on the same form (billing next to shipping) says which it is
+before the field name: `autocomplete="shipping postal-code"`, `"billing postal-code"`.
+Two unrelated groups of the same fields get `section-*` names first:
+`"section-pagador postal-code"`.
 Do not invent tokens (`"cep"`, `"cpf"`): browsers ignore an unknown token, so it
 only looks like a fix, and the field is left to each browser's guess.
 
@@ -52,7 +55,12 @@ input.addEventListener('input', () => {
 })
 ```
 
-In React, a controlled input formats in `onChange` and stores the formatted
+Writing `input.value` puts the caret at the end. That is right while the person
+types at the end; when they edit in the middle, count the digits before the
+caret, format, and put the caret back after the same number of digits.
+
+In React and Vue, a controlled input formats in `onChange` (or the `v-model`
+handler) and stores the formatted
 value in state; a script that writes `input.value` behind React's back leaves
 the state, and the submitted value, behind. Masking libraries must be checked
 with this audit like any other code: several still format on `keydown`.
@@ -72,20 +80,36 @@ When the design needs its own messages, do all of it:
 ```html
 <form novalidate>
   <label for="cep">CEP</label>
-  <input id="cep" inputmode="numeric" autocomplete="postal-code" aria-describedby="cep-erro" aria-invalid="true">
+  <input id="cep" inputmode="numeric" autocomplete="postal-code" required aria-describedby="cep-erro" aria-invalid="true">
   <p id="cep-erro">Digite os 8 números do CEP.</p>
 </form>
 ```
 
+The field as it is while its error shows.
+
 - The message says what to do, not only that something is wrong.
-- `aria-describedby` points at it; `aria-invalid="true"` while it shows.
+- `aria-describedby` points at it; `aria-invalid="true"` is set while it shows
+  and removed when the value is right.
+- Keep `required` even with `novalidate`: screen readers still announce the
+  field as required.
 - On submit, focus the first invalid field (or an error summary with links).
 - Validate on `blur` or submit. After an error shows, clear it on `input` as
   soon as the value is right.
 
 ## Submitting
 
+```html
+<form id="pedido" action="/api/pedido" method="post">
+  …
+  <p id="pedido-aviso" role="alert"></p>
+  <button type="submit">Enviar pedido</button>
+</form>
+```
+
 ```ts
+const form = document.getElementById('pedido') as HTMLFormElement
+const button = form.querySelector('button[type="submit"]')!
+const alertRegion = document.getElementById('pedido-aviso')!
 let pending = false
 
 form.addEventListener('submit', async (event) => {
@@ -95,6 +119,8 @@ form.addEventListener('submit', async (event) => {
 
   pending = true
   button.setAttribute('aria-disabled', 'true')
+  // Cleared first, so the same message after a second failure is announced again.
+  alertRegion.textContent = ''
 
   const response = await fetch(form.action, { method: 'POST', body: new FormData(form) }).catch(() => null)
 
@@ -115,6 +141,10 @@ form.addEventListener('submit', async (event) => {
   assistive technology all go through it.
 - `aria-disabled` keeps the button focusable and announced; `disabled` drops
   focus to the page.
+- `form.action` is the `action` attribute as a full URL; without one it is the
+  page itself. Set it, or pass the API URL to `fetch`.
 - The alert region (`role="alert"`) is in the page from the start, empty, so the
-  message is announced when its text changes.
+  message is announced when its text changes. Do not hide it with
+  `display: none` while empty: a region outside the accessibility tree is not
+  reliably announced. Empty, it takes no room anyway.
 - Reset only after a success.

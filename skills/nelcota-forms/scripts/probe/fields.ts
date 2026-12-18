@@ -1,6 +1,6 @@
 // The forms on the page and every field a person fills in, with the name a screen reader reads and what it asks for.
 
-import { kindFromSources, resolvePerson } from './kinds.ts'
+import { kindFromSources, resolveForm } from './kinds.ts'
 import { keyOf } from './registry.ts'
 import { selectorOf } from './selector.ts'
 import type { Box, Field, Form, NameSource } from './types.ts'
@@ -14,7 +14,11 @@ type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 
 const isControl = (el: Element): el is Control => el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement
 
-const isFillable = (el: Control) => !(el instanceof HTMLInputElement && SKIPPED_TYPES.has(el.type)) && !el.disabled
+// A disabled control (on its own or through a disabled fieldset) and a read-only one take no typing and no autofill:
+// a city the page fills from the CEP is the page's, not the person's.
+const isReadOnly = (el: Control) => !(el instanceof HTMLSelectElement) && el.readOnly
+
+const isFillable = (el: Control) => !(el instanceof HTMLInputElement && SKIPPED_TYPES.has(el.type)) && !el.matches(':disabled') && !isReadOnly(el)
 
 const textOfIds = (ids: string) =>
   ids
@@ -24,17 +28,22 @@ const textOfIds = (ids: string) =>
     .replaceAll(/\s+/g, ' ')
     .trim()
 
-// The label's own text, without the text of the control inside it (a select's options would read as the label).
-const labelText = (label: HTMLLabelElement) => {
-  const copy = label.cloneNode(true)
+const SKIPPED_IN_NAME = new Set(['input', 'select', 'textarea', 'button', 'script', 'style'])
 
-  if (!(copy instanceof HTMLElement)) return ''
+// The text a label gives the name, as browsers read it: an image counts by its alt, hidden text does not, and the
+// control inside the label (a select's options would read as the label) is left out.
+const nameText = (node: Node): string => {
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
 
-  for (const inner of copy.querySelectorAll('input, select, textarea, button')) inner.remove()
+  if (!(node instanceof Element) || SKIPPED_IN_NAME.has(node.localName) || !node.checkVisibility()) return ''
+
+  if (node instanceof HTMLImageElement) return node.alt
 
 
-  return copy.textContent.replaceAll(/\s+/g, ' ').trim()
+  return [...node.childNodes].map(nameText).join(' ')
 }
+
+const labelText = (label: HTMLLabelElement) => [...label.childNodes].map(nameText).join(' ').replaceAll(/\s+/g, ' ').trim()
 
 const labelsOf = (el: Control) => [...(el.labels ?? [])].map(labelText).filter((text) => text !== '').join(' ')
 
@@ -72,10 +81,18 @@ export const boxOfElement = (el: Element): Box => {
   return { x: Math.round(rect.left + scrollX), y: Math.round(rect.top + scrollY), w: Math.round(rect.width), h: Math.round(rect.height) }
 }
 
+// Pushed out of the page's left or top edge, where nobody can scroll to it: the usual way to hide a honeypot.
+const isOffPage = (rect: DOMRect) => rect.right + scrollX <= 0 || rect.bottom + scrollY <= 0
+
 const isShown = (el: Element) => {
   const rect = el.getBoundingClientRect()
 
-  return rect.width > 2 && rect.height > 2 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+  if (rect.width <= 2 || rect.height <= 2 || isOffPage(rect)) return false
+
+  if (el.closest('[aria-hidden="true"], [inert]') !== null) return false
+
+
+  return el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
 }
 
 const typeOf = (el: Control) => (el instanceof HTMLInputElement ? el.type : el.localName)
@@ -104,12 +121,10 @@ const fieldOf = (el: Control, form: number): Field => {
     fontSize: Number.parseFloat(style.fontSize),
     maxLength: el instanceof HTMLSelectElement ? -1 : el.maxLength,
     shown: isShown(el),
+    lang: (el.closest('[lang]')?.getAttribute('lang') ?? '').toLowerCase(),
     box: boxOfElement(el),
   }
 }
-
-// Fields outside any <form> are grouped by the nearest element that holds them all and a button.
-const holdsAll = (root: Element, controls: Control[]) => controls.every((el) => root.contains(el))
 
 const holdsButton = (root: Element) => root.querySelector('button, [role="button"], input[type="submit"]') !== null
 
@@ -123,10 +138,29 @@ const climb = (start: Element, test: (root: Element) => boolean) => {
   return root
 }
 
-const groupRoot = (controls: Control[]) => {
-  const start = controls[0]?.parentElement ?? document.body
+// Fields outside any <form> are grouped by the nearest ancestor that holds a button: the search box in the header and
+// the fields of the main card are two groups. A group inside another (a field next to a "show password" button) joins
+// the outer one.
+const looseGroups = (controls: Control[]) => {
+  const byRoot = new Map<Element, Control[]>()
 
-  return climb(climb(start, (root) => holdsAll(root, controls)), holdsButton)
+  for (const el of controls) {
+    const root = climb(el.parentElement ?? document.body, holdsButton)
+
+    byRoot.set(root, [...(byRoot.get(root) ?? []), el])
+  }
+
+  const roots = [...byRoot.keys()]
+
+  const outerOf = (root: Element) => roots.find((other) => other !== root && other.contains(root)) ?? root
+
+  const merged = new Map<Element, Control[]>()
+
+  for (const [root, list] of byRoot) merged.set(outerOf(root), [...(merged.get(outerOf(root)) ?? []), ...list])
+
+
+
+  return [...merged.entries()]
 }
 
 const submitOf = (root: Element) => {
@@ -144,8 +178,8 @@ const submitOf = (root: Element) => {
 const formOf = (root: Element, controls: Control[]): { form: Form; fields: Field[] } => {
   const key = keyOf(root)
   const fields = controls.map((el) => fieldOf(el, key))
-  const hasFamilyName = fields.some((field) => field.kind === 'family-name')
-  const resolved = fields.map((field) => ({ ...field, kind: resolvePerson(field.kind, hasFamilyName) }))
+  const kinds = resolveForm(fields.map((field) => field.kind))
+  const resolved = fields.map((field, index) => ({ ...field, kind: kinds[index] ?? null }))
 
   const realSubmit = root.querySelector(SUBMIT_SELECTOR) !== null
 
@@ -171,7 +205,7 @@ export const collect = (scope: string): { forms: Form[]; fields: Field[] } => {
   }
 
   const groups = [...byForm.entries()].map(([form, list]) => formOf(form, list))
-  const all = loose.length === 0 ? groups : [...groups, formOf(groupRoot(loose), loose)]
+  const all = [...groups, ...looseGroups(loose).map(([group, list]) => formOf(group, list))]
 
   return { forms: all.map((group) => group.form), fields: all.flatMap((group) => group.fields) }
 }

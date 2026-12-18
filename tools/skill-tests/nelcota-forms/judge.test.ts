@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { judgeFill, type FillResult } from '#skills/nelcota-forms/scripts/cli/judge-fill.ts'
 import {
   judgeEmpty,
+  formRequests,
   judgeServerError,
   noEnterCause,
   type Outcome,
@@ -24,6 +25,7 @@ const field = (key: number, overrides: Partial<Field>): Field => ({
   fontSize: 16,
   maxLength: -1,
   shown: true,
+  lang: 'pt-br',
   box: { x: 0, y: 0, w: 100, h: 40 },
   ...overrides,
 })
@@ -168,8 +170,8 @@ test('an empty submit that shows nothing is silent; messages must be tied to the
   expect(rulesOf(judgeEmpty(outcome({})))).toEqual(['error-silent'])
 
   const texts = [
-    { key: 20, text: 'Informe o e-mail', field: 2 },
-    { key: 21, text: 'CEP inválido', field: 3 },
+    { key: 20, text: 'Informe o e-mail', field: 2, linked: true },
+    { key: 21, text: 'CEP inválido', field: 3, linked: false },
   ]
   const tied = [state(2, { invalid: true, description: 'Informe o e-mail' }), state(3)]
 
@@ -185,9 +187,10 @@ test('an empty submit that shows nothing is silent; messages must be tied to the
 
 test('a server error must be told, keep what was typed, and a second press must not send again', () => {
   const before = [state(2, { value: 'maria@example.test' }), state(3, { value: '01310-100' })]
+  const sent = 'email=maria%40example.test&cep=01310-100'
   const held = [
-    { method: 'POST', url: '/api', page: false },
-    { method: 'POST', url: '/api', page: false },
+    { method: 'POST', url: 'http://127.0.0.1:50504/api', page: false, data: sent },
+    { method: 'POST', url: 'http://127.0.0.1:50504/api', page: false, data: sent },
   ]
 
   expect(rulesOf(judgeServerError(outcome({ held }), before))).toEqual([
@@ -198,10 +201,63 @@ test('a server error must be told, keep what was typed, and a second press must 
   ])
 
   const kept = [state(2, { value: 'maria@example.test' }), state(3, { value: '01310-100' })]
-  const told = [{ key: 30, text: 'Não conseguimos enviar', field: null }]
+  const told = [{ key: 30, text: 'Não conseguimos enviar', field: null, linked: false }]
 
   expect(
     judgeServerError(outcome({ held: held.slice(0, 1), states: kept, texts: told }), before),
+  ).toEqual([])
+})
+
+test('a double submit is named by path, so the random port of a local audit never makes it a new finding', () => {
+  const before = [state(2, { value: 'maria@example.test' })]
+  const held = [1, 2].map(() => ({
+    method: 'POST',
+    url: 'http://127.0.0.1:61234/api/pedido?x=1',
+    page: false,
+    data: '{"email":"maria@example.test"}',
+  }))
+  const found = judgeServerError(
+    outcome({
+      held,
+      states: before,
+      texts: [{ key: 1, text: 'Erro', field: null, linked: false }],
+    }),
+    before,
+  )
+
+  expect(found.map((entry) => entry.cause)).toEqual([
+    'two quick submits sent POST /api/pedido?x=1 2 times',
+  ])
+})
+
+test("only requests that carry what was typed are the form's: analytics on the same click are not", () => {
+  const before = [state(2, { value: 'maria@example.test' })]
+  const analytics = {
+    method: 'POST',
+    url: 'https://www.clarity.ms/collect',
+    page: false,
+    data: 'event=click',
+  }
+  const own = {
+    method: 'POST',
+    url: '/api/pedido',
+    page: false,
+    data: 'email=maria%40example.test',
+  }
+  const unseen = { method: 'POST', url: '/upload', page: false, data: null }
+
+  expect(formRequests([analytics, own, unseen], before)).toEqual([own, unseen])
+  expect(
+    rulesOf(
+      judgeServerError(
+        outcome({
+          held: [analytics, analytics],
+          states: before,
+          texts: [{ key: 1, text: 'Erro', field: null, linked: false }],
+        }),
+        before,
+      ),
+    ),
   ).toEqual([])
 })
 

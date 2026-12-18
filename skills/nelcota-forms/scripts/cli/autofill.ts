@@ -1,7 +1,7 @@
 // Chrome's real autofill, driven over CDP: the browser reads the form with its own heuristics and fills it from a
 // test profile, then reports what it took each field for. Nothing is saved in the browser.
 
-import { isRecord } from '../kit/result.ts'
+import { fail, isRecord, ok, type Result } from '../kit/result.ts'
 import { KINDS } from '../probe/kinds.ts'
 import type { Field, Form } from '../probe/types.ts'
 import type { Filled, FillResult } from './judge-fill.ts'
@@ -15,16 +15,18 @@ const TRIGGER_GAP = 150
 const EVENT_TIMEOUT = 10_000
 // Time for the page's own input handlers (masks, React state) to react to what autofill wrote.
 const SETTLE = 400
+// Chrome fills a form from an address only when it finds at least this many address fields in it; a sign-in or a
+// newsletter form is not an address form, and that is not a fault of the page.
+const MIN_ADDRESS_FIELDS = 3
 
-export class NoAutofill extends Error {}
+// A browser without autofill is an expected case: the run goes on and says what was not checked.
+export const enableAutofill = async (page: Page): Promise<Result<boolean>> =>
+  page.cdp.send('Autofill.enable').then(
+    () => ok(true),
+    () => fail<boolean>("this browser has no autofill (Playwright's headless shell leaves it out): pass --browser with Chrome, Edge or a full Chromium"),
+  )
 
-export const enableAutofill = async (page: Page) => {
-  try {
-    await page.cdp.send('Autofill.enable')
-  } catch {
-    throw new NoAutofill('this browser has no autofill (Playwright\'s headless shell leaves it out): pass --browser with Chrome, Edge or a full Chromium')
-  }
-}
+const hasFamily = (field: Field) => field.shown && field.kind !== null && KINDS[field.kind].family !== null
 
 const anchorOf = (fields: Field[]) => fields.find((field) => field.shown && field.kind !== null && KINDS[field.kind].family !== null) ?? null
 
@@ -101,7 +103,7 @@ export const autofillForm = async (page: Page, form: Form, fields: Field[]): Pro
   const own = fields.filter((field) => field.form === form.key)
   const anchor = anchorOf(own)
 
-  if (anchor === null) return null
+  if (anchor === null || own.filter(hasFamily).length < MIN_ADDRESS_FIELDS) return null
 
 
   await page.evaluate(`globalThis.__forms.focusKey(${String(anchor.key)})`)

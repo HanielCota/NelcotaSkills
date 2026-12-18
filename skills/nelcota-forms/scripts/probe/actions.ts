@@ -42,15 +42,24 @@ export const pointOf = (key: number) => {
   return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) }
 }
 
+// Writes a value the way the browser does, through the element's own prototype: React keeps a copy of the last value
+// on the element and ignores an input event when the value was set past it, so its state would stay empty.
+const writeValue = (el: HTMLInputElement | HTMLSelectElement, value: string) => {
+  const prototype = el instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLSelectElement.prototype
+
+  // The prototype's setter, run on the element itself.
+  Reflect.set(prototype, 'value', value, el)
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+  el.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
 // Dates, numbers and times take a value in their own format, with nothing to type: it is set and announced.
 export const setValue = (key: number, value: string) => {
   const el = elementOf(key)
 
   if (!(el instanceof HTMLInputElement)) return false
 
-  el.value = value
-  el.dispatchEvent(new Event('input', { bubbles: true }))
-  el.dispatchEvent(new Event('change', { bubbles: true }))
+  writeValue(el, value)
 
   return el.value === value
 }
@@ -75,8 +84,7 @@ export const fillRest = (formKey: number) => {
 
     if (select.value !== '' || option === undefined) continue
 
-    select.value = option.value
-    select.dispatchEvent(new Event('change', { bubbles: true }))
+    writeValue(select, option.value)
     changed += 1
   }
 
