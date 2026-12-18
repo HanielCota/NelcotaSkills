@@ -45,8 +45,19 @@ const rawCli = (cwd: string, ...args: string[]) => {
   return { code: result.status, stdout: result.stdout, stderr: result.stderr }
 }
 
+// What the CLI printed on stderr for each output folder: a run that wrote no report says why there.
+const stderrOf = new Map<string, string>()
+
 const readOut = (out: string) => {
-  const report: unknown = JSON.parse(readFileSync(join(work, out, 'report.json'), 'utf8'))
+  const path = join(work, out, 'report.json')
+
+  if (!existsSync(path)) {
+    throw new Error(
+      `${out}/report.json was not written; the CLI said:\n${stderrOf.get(out) ?? '(nothing)'}`,
+    )
+  }
+
+  const report: unknown = JSON.parse(readFileSync(path, 'utf8'))
 
   if (!isReport(report)) throw new Error(`${out}/report.json is not a nelcota-chaos report`)
 
@@ -102,7 +113,7 @@ const leavesTheControlsAlone = () => {
 }
 
 const fixedPagePassesWithoutRegressions = () => {
-  const { code, stdout } = cli(
+  const { code, stdout, stderr } = cli(
     'audit',
     'fixed.html',
     '--against',
@@ -114,6 +125,8 @@ const fixedPagePassesWithoutRegressions = () => {
     '--format',
     'text',
   )
+
+  stderrOf.set('after', stderr)
 
   expect(readOut('after').groups).toEqual([])
   expect(stdout).toContain('groups fixed')
@@ -266,7 +279,7 @@ const badConfigExitsTwo = () => {
 
 describe.skipIf(findBrowser(null) === null)('with a real Chromium', () => {
   beforeAll(() => {
-    beforeCode = cli(
+    const before = cli(
       'audit',
       '--viewports',
       '1280,375',
@@ -274,7 +287,10 @@ describe.skipIf(findBrowser(null) === null)('with a real Chromium', () => {
       join(work, 'before'),
       '--strict',
       '--no-shots',
-    ).code
+    )
+
+    beforeCode = before.code
+    stderrOf.set('before', before.stderr)
   }, BROWSER_TIMEOUT)
 
   test('finds every planted bug of examples/saas by its cause', findsEveryPlantedBug)
