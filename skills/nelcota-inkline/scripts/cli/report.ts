@@ -23,6 +23,9 @@ export const isReport = (value: unknown): value is Report => isRecord(value) && 
 
 export const runName = (scenario: string, breakpoint: string) => (scenario === 'default' ? breakpoint : `${scenario}@${breakpoint}`)
 
+// A run name as it appears in a file name: two names that read the same here would overwrite each other's screenshot.
+export const fileNameOf = (name: string) => name.replace(/[^\w@.-]+/g, '-')
+
 export const toRunReport = (run: string, vp: string, result: ProbeResult): RunReport => ({ run, vp, scale: result.scale, sum: result.sum, clusters: result.clusters })
 
 export const failedRun = (run: string, vp: string, error: string): RunReport => ({

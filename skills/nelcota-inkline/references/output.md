@@ -66,7 +66,7 @@
 | `id` | `C1`, `C2`... in priority order, matching the tags in the screenshot |
 | `sev` | `miss`, `warn` or `optical` (the worst finding in it) |
 | `axes` | The axes it moves |
-| `delta` | Pixels off the truth: positive is right or down |
+| `delta` | Pixels off the truth, to the hundredth (the severity is judged on this value): positive is right or down |
 | `n` | Instances moved by this cause (three table headers with the same padding: 3) |
 | `of` | Size of the group they were measured in |
 | `region` | Where the group is |
@@ -109,6 +109,6 @@ desktop 1440x900: 12 miss · 1 warn · 1 optical · 72 aligned
 | Code | Meaning |
 |---|---|
 | 0 | Passed the failure level (`none` by default, so audits without a CI flag exit 0) |
-| 1 | Misses (with `--fail-on-miss`) or misses or warns (with `--strict`); for `compare`, a new miss |
-| 2 | Bad flag, config or target |
+| 1 | Misses (with `--fail-on-miss`) or misses or warns (with `--strict`); for `compare`, a new miss (a new cluster, or a warn that became a miss) |
+| 2 | Bad flag, config or target: an unknown or malformed flag, flags that need each other (`--tab` without `--cdp`) or exclude each other (`--viewport` with `--breakpoint`), a selector the browser cannot parse |
 | 3 | No browser, the page or tab could not be opened, or a run failed; for `compare`, a run failed or is missing on either side |

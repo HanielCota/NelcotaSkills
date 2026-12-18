@@ -1,5 +1,7 @@
 // Text measured by its glyphs: Range rects for the edges, font metrics for the baseline and cap height.
 
+import { lineCount } from './geometry.ts'
+
 type Metrics = { ascent: number; descent: number; cap: number }
 
 // baseline is the first line's; lastBaseline the last line's, the same on a single line.
@@ -69,7 +71,19 @@ const textRange = (nodes: Text[]) => {
   return range
 }
 
-const countLines = (rects: DOMRect[]) => new Set(rects.map((rect) => Math.round(rect.top))).size
+// The glyph runs of the element's own words, one text node at a time: an inline child between them (a bold number,
+// a code span) has a font of its own, so its rects say nothing about the lines or the baseline of the label.
+const ownTextRects = (nodes: Text[]) =>
+  nodes.flatMap((node) => {
+    const range = document.createRange()
+
+    range.setStart(node, node.data.length - node.data.trimStart().length)
+    range.setEnd(node, node.data.trimEnd().length)
+
+    return [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0)
+  })
+
+export const toBand = (rect: DOMRectReadOnly) => ({ t: rect.top, b: rect.bottom })
 
 // The line box holds the font's ascent and descent; the baseline sits at the descent above its bottom.
 const baselineOf = (rect: DOMRect, metrics: Metrics) => {
@@ -109,30 +123,35 @@ const firstLineEdges = (el: Element, firstLine: DOMRect[]) => {
   return { l: Math.min(l, lead.left), r: Math.max(r, lead.right) }
 }
 
+// The edges come from the whole run of words, inline children included (an amount may end in a bold figure); the
+// lines and the baselines come from the element's own words, set in its own font.
 export const textInk = (el: Element): TextInk | null => {
-  const range = textRange(ownTextNodes(el))
+  const nodes = ownTextNodes(el)
+  const range = textRange(nodes)
 
   if (range === null) return null
 
 
   const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0)
-  const first = rects[0]
+  const own = ownTextRects(nodes)
+  const first = own[0]
   const style = getComputedStyle(el)
   const metrics = fontMetrics(style)
 
   if (first === undefined || metrics === null) return null
 
 
-  const firstLine = rects.filter((rect) => Math.abs(rect.top - first.top) < 1)
+  const middle = (first.top + first.bottom) / 2
+  const firstLine = rects.filter((rect) => rect.top <= middle && rect.bottom >= middle)
   const baseline = baselineOf(first, metrics)
-  const lowest = rects.reduce((low, rect) => (rect.top > low.top ? rect : low), first)
+  const lowest = own.reduce((low, rect) => (rect.top > low.top ? rect : low), first)
 
   return {
     ...firstLineEdges(el, firstLine),
     capTop: baseline - metrics.cap,
     baseline,
     lastBaseline: baselineOf(lowest, metrics),
-    lines: countLines(rects),
+    lines: lineCount(own.map(toBand)),
     align: style.textAlign,
   }
 }

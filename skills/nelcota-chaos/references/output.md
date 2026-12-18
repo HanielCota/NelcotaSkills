@@ -82,7 +82,22 @@ yellow), its id tag, and a legend with the run's counts. In the `overlays`
 run, the first popup that was cut is open again for the shot.
 
 `compare-<run>.png` (from `compare` or `--against`) puts the before and after
-shots side by side, for the runs that changed, worst first, at most 12.
+shots side by side, for the runs that changed, worst first, at most 12. A run
+that found nothing before has no shot there: its before side is a
+placeholder. Runs that failed or were skipped get no image.
+
+A run name that holds characters a file name cannot (a route such as
+`/users?tab=1`) has them replaced by `-` and gets a short hash of the full
+name, so two routes never share a file: `baseline@375-users-tab-1-<hash>.png`.
+
+## Comparison
+
+`compare` and `--against` print the totals before → after with the number of
+groups fixed, one line per run that changed, failed (`ERROR`) or was skipped
+(`skipped (<reason>), not compared`), and one `REGRESSION` line per critical
+or major group that is new or got worse (`(was warning)`). An earlier group
+counts as fixed only when one of its runs was measured again; the rest are
+counted as `not checked again`.
 
 ## Text format
 

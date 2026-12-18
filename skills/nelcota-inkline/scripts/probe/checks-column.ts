@@ -1,16 +1,17 @@
 // Column axes: icon centers, label starts and ends, and trailing edges that nearly share a line.
 
 import { findCause } from './cause.ts'
-import { toBox, midX, type Box } from './geometry.ts'
+import { lineCount, toBox, midX, unionBox, type Box } from './geometry.ts'
 import { iconFrame } from './ink.ts'
 import { hasVisibleBox } from './items.ts'
 import { makeFinding } from './finding.ts'
 import { signature } from './selector.ts'
-import { hasOwnText, textInk } from './text.ts'
+import { hasOwnText, textInk, toBand } from './text.ts'
 import { linkedRuns } from './runs.ts'
-import { classify, lineGroups, pickTruth } from './truth.ts'
+import { tableColumnOf, type Tables } from './table.ts'
+import { classify, isWithin, lineGroups, pickTruth } from './truth.ts'
 import type { CheckContext, CheckOutput, Item, Sample } from './types.ts'
-import { composedChildren, hasArea, nearestAncestors, regionOf } from './walk.ts'
+import { composedChildren, composedParent, hasArea, nearestAncestors, regionOf } from './walk.ts'
 
 // A trailing item sits apart from the rest of its row: pushed by a wide gap, auto margin or growing label.
 const TRAILING_GAP = 16
@@ -26,10 +27,19 @@ const gapBefore = (last: Element, previous: Element, rtl: boolean) => {
   return rtl ? previousRect.left - lastRect.right : lastRect.left - previousRect.right
 }
 
-const isTrailing = (last: Element, previous: Element, row: Element) => {
-  const justify = getComputedStyle(row).justifyContent
+// space-between and end push the last item to the trailing side whatever the flex direction; flex-end does in a
+// row, and flex-start does in a reversed row, whose main axis runs the other way.
+const isPushedToEnd = (style: CSSStyleDeclaration) => {
+  const justify = style.justifyContent
 
-  if (/space-between|flex-end|^end$/.test(justify)) return true
+  if (justify.endsWith('space-between') || justify.endsWith(' end') || justify === 'end') return true
+
+
+  return justify.endsWith(style.flexDirection === 'row-reverse' ? 'flex-start' : 'flex-end')
+}
+
+const isTrailing = (last: Element, previous: Element, row: Element) => {
+  if (isPushedToEnd(getComputedStyle(row))) return true
 
   if (Number.parseFloat(getComputedStyle(previous).flexGrow) > 0) return true
 
@@ -37,23 +47,48 @@ const isTrailing = (last: Element, previous: Element, row: Element) => {
   return gapBefore(last, previous, isRtl(row)) >= TRAILING_GAP
 }
 
+// The glyph runs of every word inside an element, its children's included.
+const textRectsIn = (el: Element) => {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  const rects: DOMRect[] = []
+
+  while (walker.nextNode() !== null) {
+    const node = walker.currentNode
+
+    if (!(node instanceof Text) || node.data.trim() === '') continue
+
+    const range = document.createRange()
+
+    range.selectNodeContents(node)
+    rects.push(...[...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0))
+  }
+
+  return rects
+}
+
 // Start-aligned text that wraps ends where its words do: a ragged edge, not a trailing edge the eye lines up.
+// Only words count: an icon beside a count, or a smaller word on the same line, is not a second line.
 const isWrappedText = (el: Element) => {
   const style = getComputedStyle(el)
 
   if (hasVisibleBox(style) || isEndAligned(style.textAlign, isRtl(el)) || el.textContent.trim() === '') return false
 
 
-  const range = document.createRange()
+  return lineCount(textRectsIn(el).map(toBand)) > 1
+}
 
-  range.selectNodeContents(el)
+// The children of a row in the order the eye reads them: left to right, or right to left in RTL. A reversed row
+// (flex-direction: row-reverse) draws its last child first, so the order of the markup cannot be trusted.
+const visualOrder = (children: Element[], rtl: boolean) => {
+  const lefts = new Map(children.map((child) => [child, child.getBoundingClientRect().left]))
+  const sign = rtl ? -1 : 1
 
-  return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size > 1
+  return [...children].sort((a, b) => sign * ((lefts.get(a) ?? 0) - (lefts.get(b) ?? 0)))
 }
 
 export const trailingOf = (rows: Element[]): Element[] =>
   rows.flatMap((row) => {
-    const children = composedChildren(row).filter(hasArea)
+    const children = visualOrder(composedChildren(row).filter(hasArea), isRtl(row))
     const last = children.at(-1)
     const previous = children.at(-2)
 
@@ -108,15 +143,41 @@ const isPill = (el: Element) => {
 // It is centered when its ink sits in the middle of a content box wider than the ink.
 const CENTER_TOLERANCE = 1
 
-const isCenteredInBox = (el: Element, ink: { l: number; r: number }) => {
+type Span = { l: number; r: number }
+
+const contentSpan = (el: Element): Span => {
   const style = getComputedStyle(el)
   const rect = el.getBoundingClientRect()
-  const left = rect.left + Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.borderLeftWidth)
-  const right = rect.right - Number.parseFloat(style.paddingRight) - Number.parseFloat(style.borderRightWidth)
-  const isNarrower = ink.r - ink.l < right - left - 2 * CENTER_TOLERANCE
 
-  return isNarrower && Math.abs((ink.l + ink.r) / 2 - (left + right) / 2) <= CENTER_TOLERANCE
+  return {
+    l: rect.left + Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.borderLeftWidth),
+    r: rect.right - Number.parseFloat(style.paddingRight) - Number.parseFloat(style.borderRightWidth),
+  }
 }
+
+// The content sits in the middle of a wider box.
+const isCenteredIn = (content: Span, box: Span) => {
+  const isNarrower = content.r - content.l < box.r - box.l - 2 * CENTER_TOLERANCE
+
+  return isNarrower && Math.abs((content.l + content.r) / 2 - (box.l + box.r) / 2) <= CENTER_TOLERANCE
+}
+
+// A label wrapped in its own element (<a class="button"><span>Save</span></a>) hugs its words, so its own box
+// says nothing: the flex or grid parent centers it, alone or with an icon beside it, when everything the parent
+// holds sits in the middle of the parent's content box.
+const isCenteredByParent = (el: Element) => {
+  const parent = composedParent(el)
+
+  if (parent === null || !/flex|grid/.test(getComputedStyle(parent).display)) return false
+
+
+  const boxes = composedChildren(parent).filter(hasArea).map((child) => toBox(child.getBoundingClientRect()))
+  const content = unionBox(boxes)
+
+  return content !== null && isCenteredIn(content, contentSpan(parent))
+}
+
+const isCenteredInBox = (el: Element, ink: Span) => isCenteredIn(ink, contentSpan(el)) || isCenteredByParent(el)
 
 // Which edge the text hangs from: start and end follow the writing direction.
 const isEndAligned = (align: string, rtl: boolean) => {
@@ -136,19 +197,29 @@ const isRunInText = (el: Element) => {
 }
 
 // Text after other text in a flex row (a breadcrumb, a run of tabs) starts where its neighbor ends: not a column.
+// "Before" is where the eye reads first (left in LTR, right in RTL), not the order of the markup: a reversed row
+// draws its later children first.
+const isTextBefore = (sibling: Element, rect: DOMRect, rtl: boolean) => {
+  if (sibling.textContent.trim() === '') return false
+
+
+  const before = sibling.getBoundingClientRect()
+  const isSameLine = before.top < rect.bottom && rect.top < before.bottom
+
+  return isSameLine && (rtl ? before.left >= rect.right : before.right <= rect.left)
+}
+
 const isAfterText = (el: Element) => {
   const parent = el.parentElement
-  const previous = el.previousElementSibling
 
-  if (parent === null || previous === null || previous.textContent.trim() === '') return false
+  if (parent === null) return false
 
 
   const style = getComputedStyle(parent)
-  const before = previous.getBoundingClientRect()
   const rect = el.getBoundingClientRect()
-  const isSameLine = before.top < rect.bottom && rect.top < before.bottom
+  const siblings = [...parent.children].filter((sibling) => sibling !== el)
 
-  return style.display.endsWith('flex') && style.flexDirection.startsWith('row') && isSameLine
+  return style.display.endsWith('flex') && style.flexDirection.startsWith('row') && siblings.some((sibling) => isTextBefore(sibling, rect, isRtl(parent)))
 }
 
 const textBoxOf = (el: Element, ink: { l: number; r: number; capTop: number; baseline: number }) =>
@@ -257,7 +328,7 @@ const checkGroup = (group: Sample[], run: ColumnRun) => {
     return
   }
 
-  const members = group.filter((sample) => Math.abs(sample.value - truth) <= subpixel)
+  const members = group.filter((sample) => isWithin(sample.value - truth, subpixel))
   const memberSet = new Set(members)
 
   output.ok += members.length
@@ -282,26 +353,6 @@ const checkGroup = (group: Sample[], run: ColumnRun) => {
 // Cells of one table column are meant to share their edges: a header padded apart from its cells is a miss,
 // not another column. The wider window still leaves out deliberate indents, such as nested rows.
 const TABLE_WINDOW = 12
-
-const columnIndex = (cell: HTMLTableCellElement) => {
-  const row = cell.parentElement
-
-  if (!(row instanceof HTMLTableRowElement)) return cell.cellIndex
-
-
-  return [...row.cells].slice(0, cell.cellIndex).reduce((sum, previous) => sum + previous.colSpan, 0)
-}
-
-// The table column a sample sits in, as a bucket key, or null outside a table.
-const tableColumnOf = (sample: Sample, context: CheckContext) => {
-  const cell = sample.el.closest('td, th')
-  const table = cell?.closest('table')
-
-  if (!(cell instanceof HTMLTableCellElement) || table === null || table === undefined) return null
-
-
-  return `${sample.axis}|table ${String(context.keyOf(table))}|${String(columnIndex(cell))}`
-}
 
 const addTo = <T>(buckets: Map<string, T[]>, key: string, value: T) => {
   const bucket = buckets.get(key)
@@ -344,11 +395,12 @@ export const runColumnChecks = (samples: Sample[], context: CheckContext, output
   const buckets = new Map<string, Sample[]>()
   const tableBuckets = new Map<string, Sample[]>()
   const content = new Map<string, Box[]>()
+  const tables: Tables = new Map()
 
   for (const surface of surfaces) addTo(content, regionKey(regionOf(surface), context), toBox(surface.getBoundingClientRect()))
 
   for (const sample of samples) {
-    const column = sample.axis === 'trail-x' ? null : tableColumnOf(sample, context)
+    const column = sample.axis === 'trail-x' ? null : tableColumnOf(sample, context, tables)
 
     addTo(content, regionKey(sample.region, context), sample.box)
 

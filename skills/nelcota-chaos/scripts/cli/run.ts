@@ -13,6 +13,7 @@ import type { NetCounts } from './network.ts'
 import { sleep, TOUCH_WIDTH } from './page.ts'
 import { recordOf, viewportName, type Plan, type Viewport } from './plan.ts'
 import { buildReport, createRegistry } from './merge.ts'
+import { fileStem } from './names.ts'
 import { sumOf, type Report, type RunResult } from './report.ts'
 import { fail, firstLine, isRecord, ok, type Result } from '../kit/result.ts'
 import { enrichCauses } from './rules.ts'
@@ -79,7 +80,7 @@ const measure = async (session: Session, plan: Plan, context: Context) => {
 }
 
 const shoot = async (session: Session, plan: Plan, context: Context, overlay: { labels: Record<string, string>; options: DrawOptions }) => {
-  const file = join(plan.out, `${context.name.replace(/[^\w@.-]+/g, '-')}.png`)
+  const file = join(plan.out, `${fileStem(context.name)}.png`)
 
   await session.page.evaluate(`globalThis.__chaos.draw(${JSON.stringify(overlay.labels)}, ${JSON.stringify(`nelcota-chaos · ${context.name}`)}, ${JSON.stringify(overlay.options)})`)
   await session.page.screenshot(file, MAX_SHOT_SCREENS * context.viewport.height)

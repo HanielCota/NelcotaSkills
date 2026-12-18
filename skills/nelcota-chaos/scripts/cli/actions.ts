@@ -123,7 +123,7 @@ const doubleSubmit = (selector: string, writes: number, isLocked: boolean): RawG
   sev: 'major',
   n: 1,
   els: [selector],
-  cause: { kind: 'no-submit-lock', el: selector, sig: selector, prop: 'disabled', is: `${String(writes)} writes from one double click${isLocked ? '' : ', never disabled'}`, fix: FIXES['no-submit-lock'] },
+  cause: { kind: 'no-submit-lock', el: selector, sig: selector, prop: 'disabled', is: `${String(writes)} writes to one endpoint from one double click${isLocked ? '' : ', never disabled'}`, fix: FIXES['no-submit-lock'] },
   metric: writes,
 })
 
@@ -143,7 +143,8 @@ const clickTwice = async (session: Session, selector: string) => {
   await session.page.click(point, 2)
   await sleep(WRITES_WAIT)
 
-  const writes = session.network.writesSince(started)
+  // The same write twice is the double submit; a beacon or heartbeat sent beside it goes to another endpoint.
+  const writes = session.network.repeatedWritesSince(started)
 
   return { matched: true, group: writes >= 2 ? doubleSubmit(selector, writes, isLocked) : null }
 }

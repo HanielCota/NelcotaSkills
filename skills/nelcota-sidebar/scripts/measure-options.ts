@@ -4,6 +4,8 @@
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
+import { findChordError } from './measure-keys.ts'
+
 export type Options = {
   url: string
   toggle: string | null
@@ -27,7 +29,8 @@ export const USAGE = `Usage: node scripts/measure.ts <page> [options]   (or bun 
 <page>                 a URL (http://localhost:5173/inbox) or an HTML file
 --toggle <selector>    the collapse button, or the button that closes the panel
 --menu <selector>      the button that opens the drawer on a phone
---shortcut <keys>      the collapse shortcut, e.g. ControlOrMeta+B
+--shortcut <keys>      the collapse shortcut, e.g. ControlOrMeta+B (modifiers: Control,
+                       Meta, Alt, Shift, ControlOrMeta)
 --column <selector>    a column to watch while toggling; repeat it for a rail
                        and its panel (default: .sidebar, .rail and .panel, those found)
 --set <key>=<selector> override one selector of measure.md (repeatable),
@@ -260,6 +263,13 @@ const findFlagError = (flags: Flags, badShort: string | null) => {
   return null
 }
 
+// A misspelled modifier would press the bare key and blame the app's shortcut.
+const findShortcutError = (flags: Flags) => {
+  const shortcut = flagValue(flags, 'shortcut')
+
+  return shortcut === null ? null : findChordError(shortcut)
+}
+
 const findPageError = (positional: string[]) => {
   if (positional.length === 0) return 'no page given'
 
@@ -308,7 +318,7 @@ const buildOptions = (flags: Flags, selectors: Record<string, string>, page: str
 
 export const readOptions = (args: string[], files: Files): Parsed => {
   const { flags, positional, badShort } = readFlags(args)
-  const inputError = findFlagError(flags, badShort) ?? findPageError(positional)
+  const inputError = findFlagError(flags, badShort) ?? findPageError(positional) ?? findShortcutError(flags)
 
   if (inputError !== null) return fail(inputError)
 

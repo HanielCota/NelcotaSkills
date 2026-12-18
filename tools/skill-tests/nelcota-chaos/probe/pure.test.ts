@@ -15,7 +15,12 @@ import {
   worstWindow,
   type Shift,
 } from '#skills/nelcota-chaos/scripts/probe/shift.ts'
-import { isLoadingText } from '#skills/nelcota-chaos/scripts/probe/states.ts'
+import {
+  isLoadingText,
+  knownTexts,
+  newTexts,
+  textKey,
+} from '#skills/nelcota-chaos/scripts/probe/states.ts'
 
 const WHITE = { r: 255, g: 255, b: 255, a: 1 }
 
@@ -127,3 +132,19 @@ test(
   'loading text requires a loading phrase or standalone ellipsis',
   loadingTextAvoidsNormalEllipsis,
 )
+
+// Every text of the baseline is remembered, however long: a long footer left out of the snapshot would pass for
+// new feedback in every later run.
+const longTextsAreKnown = () => {
+  const footer = `© 2026 ${'Terms, privacy and cookies. '.repeat(10)}`
+  const known = new Set(knownTexts(['Users', footer]))
+
+  expect(newTexts([footer, 'Users', 'Could not load users'], known)).toEqual([
+    'Could not load users',
+  ])
+  expect(textKey('Users')).toBe('Users')
+  expect(textKey(footer).length).toBeLessThan(30)
+  expect(textKey(footer)).not.toBe(textKey(`${footer}.`))
+}
+
+test('long texts are remembered by a key, so they never look new', longTextsAreKnown)

@@ -147,9 +147,9 @@ const flagsWinOverConfigAndPreviousReport = () => {
   const plan = resolvePlan([], flagsOf('--viewports', '1024').flags, config.value, previous)
 
   expect(plan.ok && plan.value).toMatchObject({
-    target: 'http://localhost:5173',
+    target: 'http://old',
     viewports: [{ width: 1024, height: 800 }],
-    seed: 3,
+    seed: 9,
     routes: ['/a'],
     scenarios: ['baseline', 'zoom'],
     ignore: ['.ad'],
@@ -234,7 +234,7 @@ test(
 test('viewports are widths or WxH sizes', plansViewports)
 
 test(
-  'flags win over the config, which wins over the report repeated with --against',
+  'flags win over the report repeated with --against, which wins over the config',
   flagsWinOverConfigAndPreviousReport,
 )
 

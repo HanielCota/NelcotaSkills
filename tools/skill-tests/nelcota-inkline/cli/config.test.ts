@@ -122,3 +122,17 @@ test('unknown keys, invalid string fields, and a custom "default" scenario are r
   expect(errorOf({ scenarios: [{ name: 'x', url: 42 }] })).toContain('scenarios[0].url')
   expect(errorOf({ scenarios: [{ name: 'default' }] })).toContain('cannot be "default"')
 })
+
+test('two scenarios or breakpoints with the same name, or names that read the same in a file name, are rejected', () => {
+  const twice = validateConfig({
+    scenarios: [
+      { name: 'menu', steps: [{ click: '#a' }] },
+      { name: 'menu', colorScheme: 'dark' },
+    ],
+  })
+  const sameFile = validateConfig({ breakpoints: { 'wide desk': 1440, 'wide-desk': 1280 } })
+
+  expect(twice.ok ? null : twice.error).toContain('scenario "menu" is named twice')
+  expect(sameFile.ok ? null : sameFile.error).toContain('breakpoint "wide-desk" is named twice')
+  expect(validateConfig({ scenarios: [{ name: 'menu' }, { name: 'dark' }] }).ok).toBe(true)
+})

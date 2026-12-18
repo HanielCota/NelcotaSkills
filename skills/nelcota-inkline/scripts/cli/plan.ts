@@ -97,7 +97,22 @@ const pickProbe = (flags: Flags, config: Config | null): Result<Omit<ProbeOption
   return ok({ scope: flags.scope ?? config?.scope ?? PROBE_DEFAULTS.scope, ignore: [...(config?.ignore ?? []), ...flags.ignore], subpixel, miss, window })
 }
 
+// Flags that only mean something together: alone they would be ignored, or fail later as a browser error.
+const conflictOf = (flags: Flags) => {
+  if (flags.tab !== null && flags.cdp === null) return '--tab picks a tab of a running Chrome: pass --cdp <http://host:port> with it'
+
+  if (flags.viewport !== null && flags.breakpoints.length > 0) return '--viewport replaces the breakpoints: pass --viewport or --breakpoint, not both'
+
+
+  return null
+}
+
 export const resolvePlan = (positional: string[], flags: Flags, config: Config | null, cwd: string): Result<Plan> => {
+  const conflict = conflictOf(flags)
+
+  if (conflict !== null) return fail(conflict)
+
+
   const read = allFields({
     target: pickTarget(positional, config, flags, cwd),
     breakpoints: pickBreakpoints(flags, config),

@@ -78,20 +78,25 @@ elements; beyond that the report says `capped`.
 - **blank-empty-state** (major, `empty`): the baseline remembers each
   repeated collection (rows, list items, cards) and the text of the section
   around it. When the list comes back empty, the section must show some text
-  it did not have before; loading messages do not count.
+  it did not have before; loading messages do not count. Every text of the
+  baseline counts as known, however long (a long one is kept by its length
+  and a hash).
 - **silent-error** (major, `error`, `offline`): data requests failed and the
   page shows no new text and no `role="alert"`.
 - **stuck-loading** (major, `error`, `offline`): 3s after the failure,
-  something still says it is loading: `aria-busy="true"`,
-  `role="progressbar"`, a spinner, skeleton or loader class, or a "Loading…"
-  text.
+  something still says it is loading: `aria-busy="true"`, a
+  `role="progressbar"` without `aria-valuenow` or a `<progress>` without a
+  value (a bar with a value shows how far something got, not a load), a
+  spinner, skeleton or loader class, or a "Loading…" text.
 - **white-screen** (critical): no visible text in `main` (or the body).
 - **bad-text** (major): a visible text shows `undefined`, `null`, `NaN`,
   `[object Object]` or `Invalid Date` as a word.
 - **broken-image** (major): an image that failed (`complete` with no natural
   width) and is still shown.
 - **double-submit** (major, `double-click`): one double click on a `clicks`
-  selector sent two writes or more.
+  selector sent two writes or more to the same endpoint (method and URL
+  without the query). One write each to two endpoints, such as the payment
+  and an analytics beacon, is one click handled once.
 
 ## Layout shift
 

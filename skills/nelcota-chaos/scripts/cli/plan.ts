@@ -1,5 +1,6 @@
-// Flags, config and an earlier report (--against) resolved into one plan. Flags win over the config, the config
-// over the earlier report; --against fills in only what the other two leave open, so a re-audit repeats the plan.
+// Flags, config and an earlier report (--against) resolved into one plan. Flags win; then the earlier report, so a
+// re-audit repeats its target, routes, viewports, scenarios, seed and ignore list exactly, whatever the config says
+// now; the config fills in the rest (steps, clicks, overlays, failOn) and everything on a first audit.
 
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -106,30 +107,25 @@ const firstOf = <T>(...lists: readonly (readonly T[] | undefined)[]): T[] => [..
 const targetValue = (positional: readonly string[], config: Config, previous: Previous | null) => {
   if (positional[0] !== undefined) return { value: positional[0], bases: [process.cwd()] }
 
-  if (config.url !== null) return { value: config.url, bases: [config.dir] }
+  if (previous !== null && previous.plan.target !== null) return { value: previous.plan.target, bases: previous.dir === undefined ? [process.cwd()] : [process.cwd(), previous.dir] }
 
 
-  const bases = previous?.dir === undefined ? [process.cwd()] : [process.cwd(), previous.dir]
-
-  return { value: previous?.plan.target ?? null, bases }
+  return { value: config.url, bases: [config.dir] }
 }
 
 type Sources = { flags: Flags; config: Config; previous: Previous | null }
 
-const ignoreOf = ({ flags, config, previous }: Sources) => {
-  const given = [...config.ignore, ...flags.ignore]
+// The earlier report's list already holds the config's and the flags' of that audit; flags given now are added.
+const ignoreOf = ({ flags, config, previous }: Sources) => [...new Set([...(previous?.plan.ignore ?? config.ignore), ...flags.ignore])]
 
-  return given.length === 0 ? (previous?.plan.ignore ?? []) : given
-}
-
-const seedOf = ({ flags, config, previous }: Sources) => flags.seed ?? config.seed ?? previous?.plan.seed ?? DEFAULT_SEED
+const seedOf = ({ flags, config, previous }: Sources) => flags.seed ?? previous?.plan.seed ?? config.seed ?? DEFAULT_SEED
 
 // The settings that the flags, the config and an earlier report can each give.
 const layered = (sources: Sources) => {
   const { flags, config, previous } = sources
 
   return {
-    routes: firstOf(flags.routes, config.routes, previous?.plan.routes, ['']),
+    routes: firstOf(flags.routes, previous?.plan.routes, config.routes, ['']),
     seed: seedOf(sources),
     shotRuns: previous?.shotRuns ?? [],
     failOn: flags.failOn ?? config.failOn ?? 'none',
@@ -153,11 +149,32 @@ const fromFlags = (flags: Flags) => ({
 
 const hasTarget = (target: { target: string | null; local: string | null }, flags: Flags) => target.target !== null || target.local !== null || flags.cdp !== null
 
+// Windows paths differ in case only: C:\Out and c:\out are one folder.
+const samePath = (a: string, b: string) => (process.platform === 'win32' ? resolve(a).toLowerCase() === resolve(b).toLowerCase() : resolve(a) === resolve(b))
+
+// A route is a path on the audited site; a full URL or a protocol-relative one would audit another site.
+const isPath = (route: string) => !/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(route.trim())
+
+// The audit writes its report and screenshots into --out: the same folder as --against would overwrite the report
+// and screenshots the comparison reads.
+const conflictOf = (flags: Flags, routes: readonly string[]) => {
+  if (flags.against !== null && samePath(flags.against, flags.out)) return `--against and --out are the same folder (${resolve(flags.out)}): write the re-audit to another one, such as --out .chaos/after`
+
+  const foreign = routes.find((route) => !isPath(route))
+
+
+  return foreign === undefined ? null : `route "${foreign}" is not a path on the audited site: give paths such as /billing`
+}
+
 export const resolvePlan = (positional: readonly string[], flags: Flags, config: Config, previous: Previous | null): Result<Plan> => {
   const wanted = targetValue(positional, config, previous)
   const target = resolveTarget(wanted.value, wanted.bases)
-  const viewports = allOk(firstOf(flags.viewports, config.viewports, previous?.plan.viewports, DEFAULT_VIEWPORTS).map(parseViewport))
-  const scenarios = expandScenarios(firstOf(flags.scenarios, config.scenarios, previous?.plan.scenarios), config.clicks.length > 0)
+  const viewports = allOk(firstOf(flags.viewports, previous?.plan.viewports, config.viewports, DEFAULT_VIEWPORTS).map(parseViewport))
+  const scenarios = expandScenarios(firstOf(flags.scenarios, previous?.plan.scenarios, config.scenarios), config.clicks.length > 0)
+  const settings = layered({ flags, config, previous })
+  const conflict = conflictOf(flags, settings.routes)
+
+  if (conflict !== null) return fail(conflict)
 
   if (!target.ok) return fail(target.error)
 
@@ -168,7 +185,7 @@ export const resolvePlan = (positional: readonly string[], flags: Flags, config:
   if (!hasTarget(target.value, flags)) return fail('give a URL or a file to audit, set "url" in .chaosrc.json, or use --cdp with --tab')
 
 
-  return ok({ ...target.value, ...layered({ flags, config, previous }), ...fromFlags(flags), viewports: viewports.value, scenarios: scenarios.value })
+  return ok({ ...target.value, ...settings, ...fromFlags(flags), viewports: viewports.value, scenarios: scenarios.value })
 }
 
 export const recordOf = (plan: Plan, target: string): PlanRecord => ({

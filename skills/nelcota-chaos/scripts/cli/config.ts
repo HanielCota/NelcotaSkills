@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
-import type { FailOn } from './args.ts'
+import { isSeed, MAX_SEED, type FailOn } from './args.ts'
 import type { Step } from './page.ts'
 import { allFields, allOk, fail, isRecord, ok, type Result } from '../kit/result.ts'
 
@@ -54,7 +54,12 @@ const readViewports = (value: unknown): Result<string[]> => {
   return fail('viewports must be a list of widths or "WxH" sizes, such as [1280, 768, "375x812"]')
 }
 
-const readWait = (target: unknown): Result<Step> => (typeof target === 'number' ? ok({ wait: target }) : fail('"wait" takes milliseconds'))
+// A minute is far more than any screen needs to settle; past it a typo (an extra zero or three) would hang the run.
+export const MAX_WAIT = 60_000
+
+const isWait = (target: unknown): target is number => typeof target === 'number' && Number.isFinite(target) && target >= 0 && target <= MAX_WAIT
+
+const readWait = (target: unknown): Result<Step> => (isWait(target) ? ok({ wait: target }) : fail(`"wait" takes milliseconds, from 0 to ${String(MAX_WAIT)}`))
 
 const readStringStep = (key: string, target: unknown): Result<Step> => {
   const build = STRING_STEPS[key]
@@ -99,7 +104,7 @@ const readSeed = (value: unknown): Result<number | null> => {
   if (value === undefined) return ok(null)
 
 
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? ok(value) : fail('seed must be a whole number')
+  return isSeed(value) ? ok(value) : fail(`seed must be a whole number from 0 to ${String(MAX_SEED)}`)
 }
 
 const readUrl = (value: unknown): Result<string | null> => {

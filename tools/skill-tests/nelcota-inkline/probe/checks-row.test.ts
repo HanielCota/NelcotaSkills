@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 
-import { inkVerdict, isTopAligned } from '#skills/nelcota-inkline/scripts/probe/checks-row.ts'
+import { inkVerdict } from '#skills/nelcota-inkline/scripts/probe/checks-box.ts'
+import { isTopAligned, linesOf } from '#skills/nelcota-inkline/scripts/probe/checks-row.ts'
 
 test('ink off-center with its mass centered is optical', () => {
   expect(inkVerdict('miss', 2.5, 0.2, 0.75)).toEqual({
@@ -28,4 +29,20 @@ test('start, baseline and the default stretch leave the icon at the top; center 
   for (const value of ['center', 'end', 'flex-end']) {
     expect(isTopAligned(value)).toBe(false)
   }
+})
+
+const ink = (capTop: number, baseline: number, lines = 1) => ({
+  l: 0,
+  r: 10,
+  capTop,
+  baseline,
+  lastBaseline: baseline,
+  lines,
+  align: 'start',
+})
+
+test('a bold count inside a sentence shares its line; a title over a description does not', () => {
+  expect(linesOf([ink(104, 114), ink(102.5, 114)])).toBe(1)
+  expect(linesOf([ink(104, 114), ink(124, 134)])).toBe(2)
+  expect(linesOf([ink(104, 114, 3)])).toBe(3)
 })

@@ -185,3 +185,12 @@ test('a file becomes a file URL and a bare host gets http', () => {
   expect(toUrl('localhost:5173/inbox', files)).toBe('http://localhost:5173/inbox')
   expect(toUrl('https://example.com', files)).toBe('https://example.com')
 })
+
+test('a shortcut with an unknown modifier stops the run before the browser starts', () => {
+  expect(read(['page.html', '--shortcut', 'Ctl+B']).error).toContain(
+    '--shortcut: unknown modifier "Ctl"',
+  )
+  expect(read(['page.html', '--shortcut', 'ControlOrMeta+B']).options?.shortcut).toBe(
+    'ControlOrMeta+B',
+  )
+})

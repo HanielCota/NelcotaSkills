@@ -222,7 +222,10 @@ export const listTargets = async (http: string): Promise<Target[]> => {
   return Array.isArray(body) ? body.filter(isTarget) : []
 }
 
-const isUserPage = (target: Target) => target.type === 'page' && !/^(?:devtools|chrome-extension|chrome):\/\//.test(target.url)
+// The browser's own pages (new tab, settings, extensions) in Chrome, Edge and the other Chromium builds.
+const BROWSER_PAGE = /^(?:devtools|chrome-extension|chrome|edge|brave|opera|vivaldi|extension):\/\//
+
+const isUserPage = (target: Target) => target.type === 'page' && !BROWSER_PAGE.test(target.url)
 
 const hostOf = (url: string | null) => {
   if (url === null || !URL.canParse(url)) return null
