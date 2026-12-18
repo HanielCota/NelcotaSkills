@@ -112,7 +112,7 @@ const auditCountingMessages = async (...flags: string[]) => {
   } finally {
     page.close()
     await sockets.stop(true)
-    rmSync(work, { recursive: true, force: true })
+    rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   }
 }
 

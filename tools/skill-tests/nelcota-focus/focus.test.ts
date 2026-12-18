@@ -117,4 +117,4 @@ test('a page that does not exist is a usage error, not a pass', () => {
   expect(cli('audit', 'no-such-page.html').code).toBe(2)
 })
 
-afterAll(() => rmSync(work, { recursive: true, force: true }))
+afterAll(() => rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }))

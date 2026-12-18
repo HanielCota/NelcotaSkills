@@ -21,7 +21,7 @@ const BROWSER_TIMEOUT = 240_000
 const work = mkdtempSync(join(tmpdir(), 'chaos-test-'))
 
 afterAll(() => {
-  rmSync(work, { recursive: true, force: true })
+  rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 })
 
 // The example's config has no leading dot so it stays visible in the folder; a project would name it .chaosrc.json.

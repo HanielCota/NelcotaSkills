@@ -26,7 +26,7 @@ const BROWSER_TIMEOUT = 240_000
 const work = mkdtempSync(join(tmpdir(), 'chaos-states-'))
 
 afterAll(() => {
-  rmSync(work, { recursive: true, force: true })
+  rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 })
 
 const LOAD_TEAM = (onError: string) => `<script>

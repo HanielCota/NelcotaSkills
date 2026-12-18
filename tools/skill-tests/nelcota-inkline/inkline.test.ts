@@ -165,5 +165,5 @@ test('usage and config errors exit 2 without opening a browser', () => {
 })
 
 afterAll(() => {
-  rmSync(work, { recursive: true, force: true })
+  rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 })

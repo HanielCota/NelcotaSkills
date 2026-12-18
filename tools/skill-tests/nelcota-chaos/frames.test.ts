@@ -93,7 +93,7 @@ beforeAll(async () => {
 afterAll(() => {
   for (const server of servers) server.close()
 
-  rmSync(work, { recursive: true, force: true })
+  rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 })
 
 const audit = (browser: string) =>

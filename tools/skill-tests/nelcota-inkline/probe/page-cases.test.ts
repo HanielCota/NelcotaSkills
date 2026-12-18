@@ -140,7 +140,7 @@ beforeAll(() => {
 }, TIMEOUT)
 
 afterAll(() => {
-  rmSync(work, { recursive: true, force: true })
+  rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 })
 
 const isProbeResult = (value: unknown): value is ProbeResult =>

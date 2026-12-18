@@ -110,6 +110,19 @@ export const findBrowser = (explicit: string | null): string | null => {
   return [...playwrightBrowsers(), ...systemBrowsers()].find(isFile) ?? null
 }
 
+// Playwright's headless shell starts fastest but leaves out the browser's own features, autofill among them.
+const isHeadlessShell = (path: string) => /headless[-_]shell/i.test(path)
+
+// The same search for a full Chromium: a skill that drives autofill skips the headless shell.
+export const findFullBrowser = (explicit: string | null): string | null => {
+  const named = explicit ?? process.env['CHROME_PATH'] ?? ''
+
+  if (named !== '') return isFile(named) ? named : null
+
+
+  return [...playwrightBrowsers(), ...systemBrowsers()].find((path) => !isHeadlessShell(path) && isFile(path)) ?? null
+}
+
 const LAUNCH_FLAGS = [
   '--headless',
   '--remote-debugging-port=0',
