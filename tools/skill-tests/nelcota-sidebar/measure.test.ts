@@ -36,7 +36,14 @@ test.skipIf(!HAS_CHROME)(
         shots,
       ])
 
-      expect(result.status).toBe(0)
+      // Compared with the output, so a failed check on CI shows which one and why.
+      expect({
+        status: result.status,
+        stdout: result.stdout,
+        stderr: result.stderr,
+      }).toMatchObject({
+        status: 0,
+      })
       expect(result.stdout).toContain('PASS')
       expect(existsSync(join(shots, 'open.png'))).toBe(true)
       expect(existsSync(join(shots, 'closed.png'))).toBe(true)

@@ -24,6 +24,22 @@ afterAll(() => {
   rmSync(work, { recursive: true, force: true })
 })
 
+// What each run printed, by its --out folder, so a missing report says why the run wrote none.
+const printed = new Map<string, string>()
+
+const remember = (
+  args: readonly string[],
+  code: number | null,
+  stdout: string,
+  stderr: string,
+) => {
+  const out = args[args.indexOf('--out') + 1]
+
+  if (!args.includes('--out') || out === undefined) return
+
+  printed.set(out, `exit ${String(code)}\n${stdout}\n${stderr}`)
+}
+
 // The example's config has no leading dot so it stays visible in the folder; a project would name it .chaosrc.json.
 const cli = (...args: string[]) => {
   const result = spawnSync(process.execPath, [CLI, ...args, '--config', 'chaosrc.json'], {
@@ -31,6 +47,8 @@ const cli = (...args: string[]) => {
     encoding: 'utf8',
     timeout: BROWSER_TIMEOUT,
   })
+
+  remember(args, result.status, result.stdout, result.stderr)
 
   return { code: result.status, stdout: result.stdout, stderr: result.stderr }
 }
@@ -46,7 +64,15 @@ const rawCli = (cwd: string, ...args: string[]) => {
 }
 
 const readOut = (out: string) => {
-  const report: unknown = JSON.parse(readFileSync(join(work, out, 'report.json'), 'utf8'))
+  const file = join(work, out, 'report.json')
+
+  if (!existsSync(file)) {
+    throw new Error(
+      `${out}/report.json was not written; the run printed:\n${printed.get(join(work, out)) ?? '(nothing)'}`,
+    )
+  }
+
+  const report: unknown = JSON.parse(readFileSync(file, 'utf8'))
 
   if (!isReport(report)) throw new Error(`${out}/report.json is not a nelcota-chaos report`)
 
