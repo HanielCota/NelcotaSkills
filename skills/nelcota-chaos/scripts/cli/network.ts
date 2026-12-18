@@ -7,6 +7,7 @@ import { emptyJsonBody } from '../net/json-empty.ts'
 import { isDataRequest, isJsonResponse, isSuccess, isWrite, jsonHeaders, rewrittenHeaders, type Header } from '../net/requests.ts'
 import type { Cdp } from '../kit/cdp.ts'
 import { isRecord } from '../kit/result.ts'
+import { watchFrames } from './frames.ts'
 import type { NetMode } from './scenarios.ts'
 
 export type NetCounts = { data: number; rewritten: number; failed: number; delayed: number; stubbed: number }
@@ -39,6 +40,7 @@ export const patternsFor = (mode: NetMode, allowWrites: boolean): Pattern[] => {
 type Paused = {
   requestId: string
   method: string
+  url: string
   postData: string | undefined
   origin: string | null
   resourceType: string
@@ -71,6 +73,7 @@ const readPaused = (params: unknown): Paused | null => {
   return {
     requestId: params['requestId'],
     method: String(request['method']),
+    url: String(request['url']),
     postData: typeof request['postData'] === 'string' ? request['postData'] : undefined,
     origin: originOf(request['headers']),
     resourceType: String(params['resourceType']),
@@ -94,10 +97,27 @@ const readBody = async (cdp: Cdp, requestId: string) => {
   return response['base64Encoded'] === true ? Buffer.from(response['body'], 'base64').toString('utf8') : response['body']
 }
 
-type State = { mode: NetMode; seed: number; allowWrites: boolean; slowDelay: number; counts: NetCounts; writes: number[] }
+// A stubbed write: when it was sent and to which endpoint (method and URL without query or hash).
+export type Write = { at: number; endpoint: string }
+
+type State = { mode: NetMode; seed: number; allowWrites: boolean; slowDelay: number; counts: NetCounts; writes: Write[] }
 
 // Captured synchronously when Fetch.requestPaused arrives so an async sleep never reads the next mode's state.
-type RunSnapshot = { mode: NetMode; seed: number; allowWrites: boolean; slowDelay: number; counts: NetCounts; writes: number[] }
+type RunSnapshot = { mode: NetMode; seed: number; allowWrites: boolean; slowDelay: number; counts: NetCounts; writes: Write[] }
+
+const endpointOf = (paused: Paused) => `${paused.method.toUpperCase()} ${paused.url.split(/[?#]/)[0] ?? paused.url}`
+
+// The most writes any one endpoint got since a moment: a double submit sends the same write twice, while an
+// analytics beacon or a heartbeat beside it goes to another endpoint and is not counted with it.
+export const repeatedWrites = (writes: readonly Write[], since: number) => {
+  const counts = new Map<string, number>()
+
+  for (const write of writes) {
+    if (write.at >= since) counts.set(write.endpoint, (counts.get(write.endpoint) ?? 0) + 1)
+  }
+
+  return Math.max(0, ...counts.values())
+}
 
 const snapshotOf = (state: State): RunSnapshot => ({
   mode: state.mode,
@@ -139,7 +159,7 @@ const onRequest = async (cdp: Cdp, paused: Paused, snap: RunSnapshot) => {
 
   if (!snap.allowWrites && isWrite(paused.method, paused.postData)) {
     snap.counts.stubbed += 1
-    snap.writes.push(Date.now())
+    snap.writes.push({ at: Date.now(), endpoint: endpointOf(paused) })
     await sleep(WRITE_DELAY)
 
     return fulfillJson(cdp, paused, 200, '{}')
@@ -186,37 +206,64 @@ const onDataRequest = async (cdp: Cdp, paused: Paused, snap: RunSnapshot) => {
 export type Network = {
   setMode: (mode: NetMode) => Promise<void>
   counts: () => NetCounts
-  writesSince: (time: number) => number
+  repeatedWritesSince: (time: number) => number
 }
 
-export const installNetwork = async (cdp: Cdp, options: { seed: number; allowWrites: boolean; slowDelay?: number }): Promise<Network> => {
-  const state: State = { mode: 'none', seed: options.seed, allowWrites: options.allowWrites, slowDelay: options.slowDelay ?? SLOW_DELAY, counts: zeroCounts(), writes: [] }
+// Fetch.enable again replaces the patterns; with none left, interception stops.
+const applyPatterns = (client: Cdp, patterns: readonly Pattern[]) => (patterns.length === 0 ? client.send('Fetch.disable') : client.send('Fetch.enable', { patterns }))
 
-  const applied = { key: '' }
-
-  // Fetch.enable again replaces the patterns; with none left, interception stops.
-  const intercept = async (mode: NetMode) => {
-    const patterns = patternsFor(mode, options.allowWrites)
-    const key = JSON.stringify(patterns)
-
-    if (key === applied.key) return
-
-    applied.key = key
-    await (patterns.length === 0 ? cdp.send('Fetch.disable') : cdp.send('Fetch.enable', { patterns }))
-  }
-
-  cdp.on('Fetch.requestPaused', (params) => {
+// Each client, the page or one of its out-of-process frames, pauses its own requests and answers them.
+const listen = (client: Cdp, state: State) =>
+  client.on('Fetch.requestPaused', (params) => {
     const paused = readPaused(params)
 
     if (paused === null) return
 
     const snap = snapshotOf(state)
-    const handle = paused.isResponse ? onResponse(cdp, paused, snap) : onRequest(cdp, paused, snap)
+    const handle = paused.isResponse ? onResponse(client, paused, snap) : onRequest(client, paused, snap)
 
     // A request the page cancelled meanwhile cannot be answered; that is not an error of the audit.
-    handle.catch(() => cdp.send('Fetch.continueRequest', { requestId: paused.requestId }).catch(() => undefined))
+    handle.catch(() => client.send('Fetch.continueRequest', { requestId: paused.requestId }).catch(() => undefined))
   })
+
+// The page must take the patterns (the guard depends on it); a frame that went away meanwhile is dropped.
+const createInterceptor = (cdp: Cdp, allowWrites: boolean) => {
+  const frames = new Set<Cdp>()
+  const applied: { key: string; patterns: Pattern[] } = { key: '', patterns: [] }
+
+  const applyToFrame = (frame: Cdp) => applyPatterns(frame, applied.patterns).catch(() => void frames.delete(frame))
+
+  return {
+    addFrame: async (frame: Cdp) => {
+      frames.add(frame)
+      await applyToFrame(frame)
+    },
+    setMode: async (mode: NetMode) => {
+      const patterns = patternsFor(mode, allowWrites)
+      const key = JSON.stringify(patterns)
+
+      if (key === applied.key) return
+
+      applied.key = key
+      applied.patterns = patterns
+      await applyPatterns(cdp, patterns)
+      await Promise.all([...frames].map(applyToFrame))
+    },
+  }
+}
+
+export const installNetwork = async (cdp: Cdp, options: { seed: number; allowWrites: boolean; slowDelay?: number }): Promise<Network> => {
+  const state: State = { mode: 'none', seed: options.seed, allowWrites: options.allowWrites, slowDelay: options.slowDelay ?? SLOW_DELAY, counts: zeroCounts(), writes: [] }
+  const interceptor = createInterceptor(cdp, options.allowWrites)
+  const intercept = interceptor.setMode
+
+  listen(cdp, state)
   await intercept(state.mode)
+  // A cross-site frame is its own target: the page's Fetch domain never sees its requests, so it gets the guard too.
+  await watchFrames(cdp, async (frame) => {
+    listen(frame, state)
+    await interceptor.addFrame(frame)
+  })
 
   return {
     setMode: async (mode) => {
@@ -226,6 +273,6 @@ export const installNetwork = async (cdp: Cdp, options: { seed: number; allowWri
       await intercept(mode)
     },
     counts: () => ({ ...state.counts }),
-    writesSince: (time) => state.writes.filter((at) => at >= time).length,
+    repeatedWritesSince: (time) => repeatedWrites(state.writes, time),
   }
 }

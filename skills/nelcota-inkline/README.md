@@ -19,7 +19,7 @@ Install with the skills CLI (works with Claude Code, Cursor, Codex and other
 agents that follow the Agent Skills format):
 
 ```sh
-npx skills add HanielCota/NelcotaSkills --skill nelcota-inkline
+npx skills add Nelcota/NelcotaSkills --skill nelcota-inkline
 ```
 
 Then ask for it in plain words: "the sidebar looks crooked", "check the

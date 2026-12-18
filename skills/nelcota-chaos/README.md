@@ -20,7 +20,7 @@ total: critical 2 → 0 · major 17 → 0 · warning 1 → 0 · 20 groups fixed
 ## Install as a skill
 
 ```sh
-npx skills add HanielCota/NelcotaSkills --skill nelcota-chaos
+npx skills add Nelcota/NelcotaSkills --skill nelcota-chaos
 ```
 
 Then ask for it in plain words: "what breaks on this screen with real
@@ -48,13 +48,13 @@ node scripts/chaos.ts probe
 |---|---|
 | `--scenarios <names>` | Groups (`content`, `network`, `a11y`, `viewport`) or scenarios, comma separated |
 | `--viewports <widths>` | Such as `1280,768,375,320` (the default) or `1280x720` |
-| `--routes <paths>` | Pages to audit under the URL, such as `/,/billing` |
+| `--routes <paths>` | Pages to audit, as paths resolved against the URL like links (`/billing` starts at the site root), such as `/,/billing` |
 | `--config <file>` | Config file (default `.chaosrc.json` when present) |
 | `--cdp <http://host:port>` | Run in a new tab of a running Chrome, with its sign-in |
 | `--tab <text>` | With `--cdp` and no URL: audit the URL of the tab that contains this text |
 | `--browser <path>` | Chromium executable to launch |
 | `--out <dir>` | Report and screenshots (default `.chaos`) |
-| `--against <dir>` | Repeat that report's plan exactly and compare with it |
+| `--against <dir>` | Repeat that report's plan over the config (flags still win) and compare with it; `--out` must be another folder |
 | `--seed <n>` | Seed for the generated content (default 1) |
 | `--ignore <selector>` | Leave matching elements out (repeatable) |
 | `--no-shots` | Skip the screenshots |

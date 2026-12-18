@@ -35,14 +35,14 @@ Usage:
 Audit options:
   --scenarios <names>    groups (content, network, viewport, a11y) or scenarios, comma separated
   --viewports <widths>   e.g. 1280,768,375,320 or 1280x720
-  --routes <paths>       pages to audit under the URL, e.g. /,/users
+  --routes <paths>       paths on the site, resolved against the URL like links (/users from the site root)
   --config <file>        config file (default: .chaosrc.json when present)
   --cdp <http://host:port>  run in a new tab of a running Chrome (keeps its sign-in)
   --tab <text>           with --cdp and no URL: audit the URL of the tab whose URL contains this text
   --browser <path>       Chromium executable to launch
-  --out <dir>            report and screenshots (default: .chaos)
-  --against <dir>        repeat that report's exact plan (URL, seed, scenarios, viewports) and compare
-  --seed <n>             seed for the generated content (default: 1)
+  --out <dir>            report and screenshots (default: .chaos); not the --against folder
+  --against <dir>        repeat that report's exact plan (URL, routes, viewports, scenarios, seed, ignore), over the config, and compare
+  --seed <n>             seed for the generated content, 0 to 4294967295 (default: 1)
   --ignore <selector>    skip matching elements (repeatable)
   --no-shots             skip the 2x screenshots
   --fail-on <level>      exit 1 at this severity or worse: critical, major, warning or none
@@ -91,11 +91,16 @@ const applyChoice = (flags: Flags, name: string, value: string): Result<Flags> =
   return fail(`--fail-on is critical, major, warning or none, got "${value}"`)
 }
 
+// The random source keeps 32 bits of the seed: a larger one would give the same content as a smaller one.
+export const MAX_SEED = 4_294_967_295
+
+export const isSeed = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= MAX_SEED
+
 // Digits only: Number('') and Number(' ') are 0, and Number('1e3') or '0x10' would pass for a seed nobody typed.
 const applySeed = (flags: Flags, value: string): Result<Flags> => {
   const seed = /^\d+$/.test(value.trim()) ? Number(value) : Number.NaN
 
-  return Number.isSafeInteger(seed) ? ok({ ...flags, seed }) : fail(`--seed needs a whole number, got "${value}"`)
+  return isSeed(seed) ? ok({ ...flags, seed }) : fail(`--seed needs a whole number from 0 to ${String(MAX_SEED)}, got "${value}"`)
 }
 
 const LISTS: Record<string, 'scenarios' | 'viewports' | 'routes'> = { scenarios: 'scenarios', viewports: 'viewports', routes: 'routes' }

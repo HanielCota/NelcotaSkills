@@ -40,13 +40,17 @@ node <skill>/scripts/measure.ts app.html --toggle "#panel-toggle" --column .rail
 - `--toggle`: the collapse button, or the button that closes the panel.
 - `--column`: the columns to follow while toggling. By default `.sidebar`,
   `.rail` and `.panel`, those that exist. A column named here must exist, and
-  the columns named here are the ones measured too.
+  the columns named here are the ones measured too. Their order does not
+  matter: the reduced-motion, reload and shortcut runs follow whichever column
+  the toggle moves.
 - `--set key=selector`: change one entry of `SELECTORS` (below) when the markup
   uses other class names, e.g. `--set "icons=.nav-item > svg"`. Repeat it, or
   pass `--selectors file.json`. A key that is not in `SELECTORS` stops the
   run, so a typo never leaves a check on the default class names.
 - `--menu`: the button that opens the drawer on a phone (mobile.md).
-- `--shortcut`: the collapse shortcut, e.g. `ControlOrMeta+B`.
+- `--shortcut`: the collapse shortcut, e.g. `ControlOrMeta+B`. Modifiers are
+  `Control`, `Meta`, `Alt`, `Shift` and `ControlOrMeta` (`Meta` on macOS); any
+  other name stops the run instead of pressing the bare key.
 - `--rtl`: also sets `dir="rtl"` on the page, so everything is measured
   mirrored. Use it when the app ships Arabic, Hebrew or Persian.
 - `--no-persist`: the app deliberately does not remember the collapsed
@@ -74,7 +78,7 @@ How it runs:
   mouse events. The tracker starts its clock on that click event.
 
 For each density it prints one line (`open`, `close`, `closed`, `behavior`,
-`reopen`, with the share of the width covered one frame after the click), then
+`reopen`, with the share of the width covered one frame into the transition), then
 `PASS`, or `FAIL` and one line per problem, prefixed with its density. The
 exit code is `0` on pass, `1` on failure, and `2` when it could not measure
 (no browser, the page did not load, no tokens, a bad flag).
@@ -84,7 +88,7 @@ On top of the geometry it fails when:
 - the toggle cannot be clicked, with the element in the way
   (`<div> intercepts pointer events`), or it changes no column's width;
 - icons move during the toggle, or the width starts slowly (under 15% one
-  frame after the click: an ease-in or ease-in-out);
+  frame into the transition: an ease-in or ease-in-out);
 - `aria-expanded` does not follow the state, or the toggle loses focus after
   the click (a re-rendered button);
 - a closed panel still has controls reachable with Tab (it is not `inert`), or
@@ -101,7 +105,8 @@ On top of the geometry it fails when:
   leaves it; Esc or a tap outside does not close it, or focus does not return
   to the menu button; rows are under `44px`, or no row is found; the drawer's
   own geometry fails;
-- the page logs an error, a failed request included.
+- the page logs an error, a failed request included (not the browser's own
+  `/favicon.ico` request on a page without an icon link).
 
 ## Set the selectors
 
@@ -185,7 +190,8 @@ const measureSidebar = () => {
       return visible(el) && r.right > box.left && r.left < box.right
     }
     const inside = (sel) => [...column.querySelectorAll(sel)].filter(shown)
-    const isRail = Math.abs(box.width - c.rail) <= TOLERANCE
+    // A rail by intent, not by width: an app rail or a collapsed sidebar must then be exactly --sb-rail wide.
+    const isRail = box.width < 2 * c.rail || column.getAttribute('data-collapsed') === 'true'
     // Distances from the start and the end edge, mirrored when the column is right-to-left.
     const rtl = getComputedStyle(column).direction === 'rtl'
     const fromStart = (x) => (rtl ? box.right - x : x - box.left)
@@ -291,6 +297,10 @@ measureSidebar()
   band height and the top bands share one midline. The footer gap is only
   checked when the list scrolls, scrolled to its end: in a short list the
   space below the last row is free.
+- A column narrower than two rails, or with `data-collapsed="true"`, is a rail
+  (an app rail or a collapsed sidebar): it has no labels or trailing column to
+  check, and it must be exactly `--sb-rail` wide. A collapsed width written as
+  a number (`4rem`, `w-16`) fails here.
 - Each line in `failures` names the column, what was expected and every value
   that was found. A value that repeats across many rows usually comes from one
   shared rule (row padding, group padding). A single odd value is usually one
@@ -312,15 +322,28 @@ every frame for `400ms` (twice the `200ms` transition, so the end state is
 included). It reports how far icons left the spine and how far rows moved
 vertically, and how much of the way the width had gone one frame into the
 transition: with the curve from collapse.md that is about a third. Much less
-means an ease-in or an ease-in-out crept in. That share is read on the second
-frame after the click: the first frame only starts the transition, so every
-curve shows `0%` there.
+means an ease-in or an ease-in-out crept in. The first frame after the click
+only starts the transition, so the share is read on the first frame at least
+`12ms` after it, and the time printed is counted from that first frame
+(`34% at 17ms`). Counting frames instead would read the curve too early in a
+browser that draws faster than 60 frames a second, and fail a good curve.
 
 Sampling starts on the click event itself, not when the function is called.
 `armCollapseTracker` arms it without clicking, so a real click (yours, or
 `scripts/measure.ts`) can trigger it; the result is then in `collapseTracker`.
 
 ```js
+// The share of the width covered one frame into the transition, from { at, width } samples taken on
+// every frame after the click (at: the frame's time). The first frame starts the transition.
+const readProgress = (samples, startWidth, finalWidth) => {
+  const ONE_FRAME = 12 // ms: about one frame at 60 Hz, never less, whatever the browser's frame rate
+  if (Math.abs(finalWidth - startWidth) <= 0.5) return 'width did not change'
+  const first = samples[0]
+  const sample = first && samples.find((s) => s.at - first.at >= ONE_FRAME)
+  if (!sample) return 'no frame to judge'
+  return `${Math.round(((sample.width - startWidth) / (finalWidth - startWidth)) * 100)}% at ${Math.round(sample.at - first.at)}ms`
+}
+
 const armCollapseTracker = (toggleSelector, columnSelector) => {
   // The visible match outside any closed drawer: a selector may also match the drawer's copy.
   const toggle = [...document.querySelectorAll(toggleSelector)].find((el) => el.checkVisibility())
@@ -355,14 +378,11 @@ const armCollapseTracker = (toggleSelector, columnSelector) => {
       const start = performance.now()
       let maxDrift = 0
       let maxJump = 0
-      let frames = 0
-      let atOneFrame = null // the width one frame into the transition: the second frame after the click
+      const samples = []
       while (performance.now() - start < 400) {
-        await new Promise(requestAnimationFrame)
-        frames += 1
+        const at = await new Promise(requestAnimationFrame)
         const box = column.getBoundingClientRect()
-        const elapsed = performance.now() - start
-        if (frames === 2) atOneFrame = { ms: Math.round(elapsed), width: box.width }
+        samples.push({ at, width: box.width })
         icons.forEach((el, i) => {
           const r = el.getBoundingClientRect()
           if (r.width === 0 && r.height === 0) return // a panel that ends at display: none
@@ -373,7 +393,7 @@ const armCollapseTracker = (toggleSelector, columnSelector) => {
       }
       const finalWidth = column.getBoundingClientRect().width
       const changed = Math.abs(finalWidth - startWidth) > 0.5
-      const progress = changed && atOneFrame ? `${Math.round(((atOneFrame.width - startWidth) / (finalWidth - startWidth)) * 100)}% at ${atOneFrame.ms}ms` : 'width did not change'
+      const progress = readProgress(samples, startWidth, finalWidth)
       resolve({ maxDrift, maxJump, progressAfterOneFrame: progress, finalWidth, changed, pass: maxDrift <= 0.5 && maxJump <= 0.5 })
     }
     document.addEventListener('click', onClick, true)
@@ -462,7 +482,13 @@ const mapSidebar = (columnSelector) => {
     }
     const rows = all.filter((el) => !insideMatch(el))
     // Rows that share a parent share a group: the parent's place in the column, numbered once.
+    // A list item around each row (<ul><li><a>) is not the group: its list is.
     const order = new Map([...column.querySelectorAll('*')].map((el, i) => [el, i]))
+    const groupOf = (row) => {
+      let parent = row.parentElement
+      while (parent && parent !== column && parent.matches('li, [role="listitem"], [role="none"], [role="presentation"]')) parent = parent.parentElement
+      return order.get(parent) ?? -1
+    }
     const readRow = (row) => {
       const r = row.getBoundingClientRect()
       const rectOf = (node) => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect() }
@@ -499,7 +525,7 @@ const mapSidebar = (columnSelector) => {
         countCenter: countBox ? fromEnd(countBox.left + countBox.width / 2) : null,
         top: round(r.top),
         bottom: round(r.bottom),
-        group: order.get(row.parentElement) ?? -1,
+        group: groupOf(row),
       }
     }
     // The header: the shortest full-width box at the column's top.

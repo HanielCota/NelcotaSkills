@@ -67,7 +67,7 @@ export const loadSnippets = () => {
   const open = snippet
     .replace(selectors, 'const SELECTORS = Object.assign($1, globalThis.__sbSelectors ?? {})')
     .replace(/measureSidebar\(\)\s*$/, '')
-  const globals = ['SELECTORS', 'measureSidebar', 'armCollapseTracker', 'trackCollapse', 'mapSidebar'].map((name) => `globalThis.${name} = ${name}`)
+  const globals = ['SELECTORS', 'measureSidebar', 'readProgress', 'armCollapseTracker', 'trackCollapse', 'mapSidebar'].map((name) => `globalThis.${name} = ${name}`)
 
   return `(() => {\n${[open, tracker, map, ...globals].join('\n')}\n})()`
 }

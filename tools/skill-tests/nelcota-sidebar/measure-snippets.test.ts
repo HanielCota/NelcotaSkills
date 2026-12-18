@@ -228,3 +228,60 @@ test('mapSidebar ignores trailing icons placed after the label text', () => {
     rangeSpy.mockRestore()
   }
 })
+
+// A collapsed sidebar measured at the default tokens (rail 48), drawn at a given width.
+const collapsedAt = (width: number) => `
+  <div class="app-shell">
+    <nav class="sidebar" data-collapsed="true" data-rect="0,0,${String(width)},600">
+      <a href="#a" class="nav-row" data-rect="8,16,${String(width - 16)},32"><svg data-rect="16,24,16,16"></svg></a>
+    </nav>
+  </div>`
+
+test('a collapsed sidebar must be exactly one rail wide, even when it is not', () => {
+  document.body.innerHTML = collapsedAt(48)
+
+  expect(globalThis.measureSidebar().failures).toEqual([])
+
+  document.body.innerHTML = collapsedAt(64)
+
+  expect(globalThis.measureSidebar().failures).toEqual([
+    'sidebar: rail width expected 48, found 64',
+  ])
+})
+
+test('a column narrower than two rails is a rail without data-collapsed too', () => {
+  document.body.innerHTML = `
+    <div class="app-shell">
+      <nav class="rail" data-rect="0,0,56,600"></nav>
+    </div>`
+
+  expect(globalThis.measureSidebar().failures).toEqual([
+    'rail: rail width expected 48, found 56',
+  ])
+})
+
+test('rows wrapped one by one in list items share their list as a group', () => {
+  document.body.innerHTML = `
+    <nav class="sidebar" data-rect="0,0,240,700">
+      <ul class="list" data-rect="0,0,240,120">
+        <li data-rect="0,0,240,32"><a href="#a" data-rect="0,0,240,32">Alpha</a></li>
+        <li data-rect="0,38,240,32"><a href="#b" data-rect="0,38,240,32">Beta</a></li>
+      </ul>
+      <ul class="other" data-rect="0,100,240,32">
+        <li data-rect="0,100,240,32"><a href="#c" data-rect="0,100,240,32">Gamma</a></li>
+      </ul>
+    </nav>`
+  const column = document.querySelector('.sidebar')
+
+  if (column === null) throw new Error('missing sidebar')
+
+  const groups = globalThis
+    .mapSidebar('.sidebar')
+    .columns[0]?.rows.map((row: MapRow) => row.group)
+
+  expect(groups).toEqual([
+    placeOf(column, '.list'),
+    placeOf(column, '.list'),
+    placeOf(column, '.other'),
+  ])
+})

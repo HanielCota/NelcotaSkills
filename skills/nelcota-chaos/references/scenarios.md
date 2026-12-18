@@ -56,11 +56,12 @@ Chrome DevTools Protocol. Documents, scripts, styles and fonts pass through.
 | `slow` | Every data request waits 2.5s | layout, layout shift while it loads |
 | `error` | Every data request answers HTTP 500 with a JSON error body; measured 3s later | layout, error states, endless loading |
 | `offline` | Every data request fails as `net::ERR_INTERNET_DISCONNECTED`; measured 3s later | layout, error states, endless loading |
-| `double-click` | Each `clicks` selector from the config is double clicked (two clicks 60ms apart) while the guard counts the writes it sends | double submit |
+| `double-click` | Each `clicks` selector from the config is double clicked (two clicks 60ms apart) while the guard counts the writes it sends to each endpoint | double submit |
 
 The write guard is on in every scenario: POST, PUT, PATCH and DELETE, and a
-GraphQL POST with any mutation, are answered `200 {}` after 300ms without
-reaching the server. `double-click` needs the guard to count, so it is
+GraphQL POST with anything but queries and their fragments, are answered
+`200 {}` after 300ms without reaching the server, from the page and from
+every frame in it, cross-site frames included. `double-click` needs the guard to count, so it is
 skipped under `--allow-writes`.
 
 In `error`, `offline` and `media`, `console.error` lines are expected and

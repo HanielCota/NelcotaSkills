@@ -106,6 +106,20 @@ test('once waits for an event, and a closed connection rejects what is still wai
   expect(await failure(hanging)).toContain('Hang: the browser closed the connection')
 })
 
+test('a call or a wait started after the connection closed fails at once, not after its timeout', async () => {
+  const cdp = await connectCdp(url)
+
+  await failure(cdp.send('Close'))
+
+  const started = performance.now()
+
+  expect(await failure(cdp.send('Echo'))).toContain('Echo: the browser closed the connection')
+  expect(await failure(cdp.once('Page.loaded', 30_000).done)).toContain(
+    'Page.loaded: the browser closed the connection',
+  )
+  expect(performance.now() - started).toBeLessThan(1000)
+}, 5000)
+
 test('a socket that does not open rejects', async () => {
   expect(await failure(connectCdp('ws://127.0.0.1:1'))).toContain(
     'cannot open the DevTools socket',

@@ -55,7 +55,8 @@ measured is in [references/detectors.md](references/detectors.md).
 
 **Writes never reach the server.** Every POST, PUT, PATCH, DELETE and GraphQL
 mutation is answered by the audit itself with `200 {}`, so a chaos run on a
-signed-in app cannot create, pay or delete anything. Only `--allow-writes`
+signed-in app cannot create, pay or delete anything. That covers the page's
+frames too, cross-site ones (a payment or chat widget) included. Only `--allow-writes`
 turns that off, and only for a local backend with throwaway data.
 
 ## The loop
@@ -150,10 +151,14 @@ node <skill>/scripts/chaos.ts audit http://localhost:5173 --against .chaos/befor
 ```
 
 `--against` repeats the earlier plan exactly (target, routes, viewports,
-scenarios, seed), prints the report, then the comparison:
-`critical 2 → 0 · major 17 → 0` overall and per run, any `REGRESSION` (a
-critical or major group the earlier report did not have), and side-by-side
-images `compare-<run>.png` for the runs that changed.
+scenarios, seed, ignore list), even where `.chaosrc.json` now says otherwise,
+prints the report, then the comparison: `critical 2 → 0 · major 17 → 0`
+overall and per run, any `REGRESSION` (a critical or major group the earlier
+report did not have, or had at a lower severity), and side-by-side images
+`compare-<run>.png` for the runs that changed. `--out` must be another folder
+than the one given to `--against`: the audit refuses to write over the
+report it compares with. A run skipped this time is listed as `skipped`, and
+its earlier groups are not counted as fixed.
 
 The task is done when the re-audit has no regression and no critical or
 major group left that was in scope. A fix that clears 375px and breaks

@@ -1,4 +1,7 @@
 import { expect, test } from 'bun:test'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { AGENTS, commandWords, installCommand } from './install.service'
 
@@ -30,4 +33,26 @@ test('every agent has a distinct skills CLI id and a logo from public/brands', (
 
   expect(new Set(ids).size).toBe(ids.length)
   expect(AGENTS.every((agent) => agent.logo.startsWith('/brands/'))).toBe(true)
+})
+
+const SKILLS = fileURLToPath(new URL('../../../skills', import.meta.url))
+
+const skillNames = () =>
+  readdirSync(SKILLS, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(SKILLS, entry.name, 'SKILL.md')))
+    .map((entry) => entry.name)
+
+test('every skill README installs with the same command as the site', () => {
+  for (const name of skillNames()) {
+    const readme = join(SKILLS, name, 'README.md')
+
+    if (!existsSync(readme)) continue
+
+    const commands = readFileSync(readme, 'utf8')
+      .split('\n')
+      .filter((line) => line.includes('npx skills add'))
+      .map((line) => line.trim())
+
+    expect({ name, commands }).toEqual({ name, commands: [installCommand(name)] })
+  }
 })

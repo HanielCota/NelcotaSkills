@@ -27,11 +27,25 @@ type Transport = {
   listeners: Map<string, Set<Listener>>
   waiters: Set<Abort>
   counter: { next: number }
+  state: { isClosed: boolean }
 }
 
-const waitFor = (on: Cdp['on'], waiters: Set<Abort>, method: string, timeout: number): Waiter => {
+const CLOSED_MESSAGE = 'the browser closed the connection'
+
+// Sending on a closed socket does nothing, so a call made after the close would wait its whole timeout.
+const isClosed = (transport: Transport) =>
+  transport.state.isClosed || transport.socket.readyState === WebSocket.CLOSING || transport.socket.readyState === WebSocket.CLOSED
+
+const waitFor = (on: Cdp['on'], transport: Transport, method: string, timeout: number): Waiter => {
+  const { waiters } = transport
   const handle: { cancel: () => void } = { cancel: () => undefined }
   const done = new Promise<unknown>((resolve, reject) => {
+    if (isClosed(transport)) {
+      reject(new Error(`${method}: ${CLOSED_MESSAGE}`))
+
+      return
+    }
+
     const abort: Abort = (error) => {
       handle.cancel()
       reject(error)
@@ -106,9 +120,11 @@ const handleMessage = (raw: unknown, transport: Transport) => {
 }
 
 const rejectAll = (transport: Transport) => {
-  for (const waiting of transport.pending.values()) waiting.reject(new Error(`${waiting.method}: the browser closed the connection`))
+  transport.state.isClosed = true
 
-  for (const abort of transport.waiters) abort(new Error('the browser closed the connection'))
+  for (const waiting of transport.pending.values()) waiting.reject(new Error(`${waiting.method}: ${CLOSED_MESSAGE}`))
+
+  for (const abort of transport.waiters) abort(new Error(CLOSED_MESSAGE))
 
   transport.pending.clear()
   transport.waiters.clear()
@@ -116,6 +132,12 @@ const rejectAll = (transport: Transport) => {
 
 const sendCommand = (transport: Transport, sessionId: string | null, method: string, params: object) =>
   new Promise<unknown>((resolve, reject) => {
+    if (isClosed(transport)) {
+      reject(new Error(`${method}: ${CLOSED_MESSAGE}`))
+
+      return
+    }
+
     transport.counter.next += 1
 
     const id = transport.counter.next
@@ -158,7 +180,7 @@ const createClient = (transport: Transport, sessionId: string | null): Cdp => {
   return {
     send: (method, params = {}) => sendCommand(transport, sessionId, method, params),
     on,
-    once: (method, timeout) => waitFor(on, transport.waiters, method, timeout),
+    once: (method, timeout) => waitFor(on, transport, method, timeout),
     session: (id) => createClient(transport, id),
     close: () => transport.socket.close(),
   }
@@ -167,7 +189,7 @@ const createClient = (transport: Transport, sessionId: string | null): Cdp => {
 export const connectCdp = (url: string) =>
   new Promise<Cdp>((resolve, reject) => {
     const socket = new WebSocket(url)
-    const transport: Transport = { socket, pending: new Map(), listeners: new Map(), waiters: new Set(), counter: { next: 0 } }
+    const transport: Transport = { socket, pending: new Map(), listeners: new Map(), waiters: new Set(), counter: { next: 0 }, state: { isClosed: false } }
     const timer = setTimeout(() => {
       socket.close()
       reject(new Error(`timed out opening the DevTools socket at ${url}`))

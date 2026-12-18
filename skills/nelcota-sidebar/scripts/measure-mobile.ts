@@ -10,6 +10,7 @@ import { shoot } from './measure-states.ts'
 
 const PHONE = { width: 390, height: 844 }
 const SETTINGS = { viewport: PHONE, isMobile: true, hasTouch: true, deviceScaleFactor: 3 }
+// Only a drawer on screen counts: a closed modal kept in the page (hidden) is not the open drawer.
 const DRAWER = 'dialog[open], [role="dialog"][aria-modal="true"]'
 const TAP = 43.5
 
@@ -59,9 +60,9 @@ const readInline = async (page: Page): Promise<number> => {
 const readDrawer = async (page: Page, menu: string): Promise<DrawerState | null> => {
   const raw = await page.evaluate(
     ({ drawer, button }): DrawerState | null => {
-      const dialog = document.querySelector(drawer)
+      const dialog = [...document.querySelectorAll(drawer)].find((el) => el.checkVisibility())
 
-      if (dialog === null) return null
+      if (dialog === undefined) return null
 
       const readSmallest = (root: Element, targetSel: string) => {
         const heights = [...root.querySelectorAll(targetSel)]
@@ -116,10 +117,10 @@ export const watchTab = (drawer: string) => {
   let isBehind = false
 
   const focusBehind = () => {
-    const dialog = document.querySelector(drawer)
+    const dialog = [...document.querySelectorAll(drawer)].find((el) => el.checkVisibility())
     const active = document.activeElement
 
-    if (dialog === null || active === null || active === document.body) return false
+    if (dialog === undefined || active === null || active === document.body) return false
 
     return !dialog.contains(active)
   }
@@ -160,7 +161,7 @@ const readClosed = async (page: Page, menu: string): Promise<{ isOpen: boolean; 
       const menuEl = [...document.querySelectorAll(button)].find((el) => el.checkVisibility()) ?? document.querySelector(button)
 
       return {
-        isOpen: document.querySelector(drawer) !== null,
+        isOpen: [...document.querySelectorAll(drawer)].some((el) => el.checkVisibility()),
         isMenuFocused: menuEl?.contains(document.activeElement) ?? false,
       }
     },
@@ -198,7 +199,7 @@ export const tapOutsideX = (drawer: { left: number; right: number }, width: numb
 
 const readDrawerEdges = async (page: Page): Promise<{ left: number; right: number } | null> => {
   const raw = await page.evaluate((drawer) => {
-    const box = document.querySelector(drawer)?.getBoundingClientRect()
+    const box = [...document.querySelectorAll(drawer)].find((el) => el.checkVisibility())?.getBoundingClientRect()
 
     return box === undefined ? null : { left: box.left, right: box.right }
   }, DRAWER)

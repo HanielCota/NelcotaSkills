@@ -47,10 +47,11 @@ never an average, so one outlier cannot drag the line.
 | `box-center` | an icon inside its own square button or avatar |
 
 Deviations of 0.75px or less are ignored. Up to 2px is a `warn`; 2px or more
-is a `miss`. An icon whose ink is off center but whose visual weight
-(centroid) is centered is `optical`: deliberate compensation, such as a play
-triangle nudged right. Leave it alone. See
-[references/axes.md](references/axes.md) for how each axis is measured.
+is a `miss`, judged on the delta as reported, to the hundredth. An icon whose
+ink is off center but whose visual weight (centroid) is centered is
+`optical`: deliberate compensation, such as a play triangle nudged right.
+Leave it alone. See [references/axes.md](references/axes.md) for how each
+axis is measured.
 
 ## Requirements
 
@@ -149,7 +150,7 @@ node <skill>/scripts/inkline.ts compare .inkline/before .inkline/after
 
 `compare` prints `miss 12 → 0 · warn 1 → 0` per run, lists any new cluster,
 writes `compare-<run>.png` beside the after report, and exits 1 if a fix
-created a new miss anywhere. A fix that clears one breakpoint and breaks
+created a new miss anywhere (a new cluster, or a warn pushed into a miss). A fix that clears one breakpoint and breaks
 another is not done: audit every configured breakpoint, not only the one you
 fixed.
 
@@ -188,7 +189,8 @@ picks a tab already on that site and never takes over another tab. Without a
 URL, Inkline audits the live tab in place (reloading the base URL only between
 scenarios that navigated or ran interactive steps). Breakpoints and scenarios
 still apply; add `--overlay` to leave the lines drawn in the tab for the user
-to see. Never type the user's password: ask them to sign in.
+to see, measured again at the tab's own size once its viewport is restored.
+Never type the user's password: ask them to sign in.
 
 ## In the browser console
 

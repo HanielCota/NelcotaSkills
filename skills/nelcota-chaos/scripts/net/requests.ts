@@ -6,8 +6,34 @@ const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 // GraphQL comments and string literals (single-line and block) are ignored before checking operations.
 const GQL_IGNORED = /"""(?:\\"""|[\s\S])*?"""|"(?:\\.|[^"\\\r\n])*"|#[^\n]*/g
-const GQL_QUERY_START = /^\s*(?:query\b|\{)/
-const GQL_MUTATION = /\bmutation\b/
+const GQL_TOKEN = /[{}()]|[_A-Za-z]\w*/g
+const READ_DEFINITIONS = new Set(['query', 'fragment'])
+
+const depthChange = (token: string) => (token === '{' || token === '(' ? 1 : 0) - (token === '}' || token === ')' ? 1 : 0)
+
+// The keyword of each top-level definition ("query", "mutation", "fragment"...; a shorthand "{ ... }" is a query),
+// read only at depth 0: a field deeper down, even one named "mutation", is not a definition. Null when the braces
+// do not balance.
+type Reading = { kinds: string[]; depth: number; isStart: boolean }
+
+const readToken = (reading: Reading, token: string) => {
+  if (reading.depth === 0 && reading.isStart) reading.kinds.push(token === '{' ? 'query' : token)
+
+  reading.depth += depthChange(token)
+  reading.isStart = reading.depth === 0 && token === '}'
+}
+
+export const definitionsOf = (document: string): string[] | null => {
+  const reading: Reading = { kinds: [], depth: 0, isStart: true }
+
+  for (const [token] of document.replace(GQL_IGNORED, ' ').matchAll(GQL_TOKEN)) {
+    readToken(reading, token)
+
+    if (reading.depth < 0) return null
+  }
+
+  return reading.depth === 0 ? reading.kinds : null
+}
 
 const isList = (value: unknown): value is unknown[] => Array.isArray(value)
 
@@ -21,8 +47,7 @@ const operationsOf = (body: string): unknown[] | null => {
   }
 }
 
-const stripGraphql = (query: string) => query.replace(GQL_IGNORED, ' ')
-
+// Only queries and the fragments they use, in any order: fragments often come first when a client interpolates them.
 const isReadOperation = (operation: unknown) => {
   if (typeof operation !== 'object' || operation === null || !('query' in operation)) return false
 
@@ -32,9 +57,9 @@ const isReadOperation = (operation: unknown) => {
   if (typeof query !== 'string') return false
 
 
-  const stripped = stripGraphql(query)
+  const kinds = definitionsOf(query)
 
-  return GQL_QUERY_START.test(stripped) && !GQL_MUTATION.test(stripped)
+  return kinds !== null && kinds.includes('query') && kinds.every((kind) => READ_DEFINITIONS.has(kind))
 }
 
 // A POST whose every operation is a GraphQL query only reads. Anything unclear counts as a write.

@@ -31,6 +31,14 @@
   counts by its content box.
 - **Shadow DOM**: the walk follows open shadow roots and slots. Closed
   shadow roots cannot be measured.
+- **What is shown**: hidden elements (`display: none`, `visibility: hidden`,
+  zero opacity, screen-reader-only) and the content of a box with no height
+  or width that clips its overflow (a collapsed accordion, `height: 0;
+  overflow: hidden`) are not measured. The words of a `display: contents`
+  element are.
+- **Lines of text**: counted from the element's own words, one band per line,
+  so a bold number or a code span of another size on the same line never
+  makes a one-line label read as two.
 
 ## Groups and the truth
 
@@ -42,9 +50,10 @@ of its own, such as a deliberate indent (a sub-item at +6px or +16px), and
 is never compared with the others. Inside a `<table>`, each column uses a
 minimum window of 12px (`Math.max(window, 12)`), so a table header padded
 apart from its cells is still caught as a miss rather than split into a
-separate column. Because groups grow around the shared
-values, a stray value on one side of a column never splits off a near miss
-on the other.
+separate column. A cell's column counts the cells above it that span
+rows (`rowspan`) and the cells beside it that span columns. Because groups
+grow around the shared values, a stray value on one side of a column never
+splits off a near miss on the other.
 
 A line is read top to bottom, so a group also ends where something drawn
 across it (text, a card, a picture or a video that starts before the line
@@ -74,15 +83,18 @@ down), negative left (or up).
   row narrower than the row. A label that opens with a bold word or a link
   starts at that word.
 - `label-end`: the right edge of right-aligned or end-aligned text.
-- `trail-x`: the right edge of the last child of a row when it is pushed
-  away from the rest (`justify-content: space-between`, a growing sibling, or
+- `trail-x`: the right edge of the child drawn last in a row (rightmost, or
+  leftmost in right-to-left text, so a `row-reverse` row is read as drawn)
+  when it is pushed away from the rest (`justify-content: space-between`, a growing sibling, or
   a gap of 16px or more). Icons and text inside a trailing item are not also
   counted on `icon-x` or `label-x`. Start-aligned text that wraps is never
   trailing: it ends where its words do, a ragged edge rather than a line.
 
 Centered text is skipped: its edges move with its length. That includes text
 centered by flex or grid (`justify-content: center` on a button or tab), found
-by its ink sitting in the middle of a wider content box. Inline text inside a
+by its ink sitting in the middle of a wider content box, or, for a label in
+its own element (`<a class="button"><span>Save</span></a>`), by everything
+its flex or grid parent holds sitting in the middle of the parent. Inline text inside a
 sentence, such as a link or a bold word, is skipped too: it starts wherever
 the words before it end.
 
@@ -114,6 +126,15 @@ against the box's center. If the frame is centered, the ink is checked:
 - ink and centroid both off center: `miss` or `warn`, cause `artwork`
   (the drawing itself is off; fix the SVG or its viewBox);
 - ink off center but centroid centered: `optical`, deliberate compensation.
+
+An icon hidden in its box (the check of an unchosen swatch) is not counted;
+the box is checked only when exactly one icon in it is shown. When the frame
+is off, the cause is the box's uneven padding, else the icon's uneven
+margins, else the alignment that should center it but does not
+(`justify-content`/`align-items` in flex; `justify-items`/`align-items` in
+grid, which also centers by `place-content` or the icon's own
+`justify-self`/`align-self`). A box that already centers its icon is never
+blamed for it.
 
 ## Regions
 
@@ -147,9 +168,12 @@ right, a larger `margin-right` only one to the left. Twice the delta also
 counts for centered things (icons, rows, sizes), where a difference moves
 the center by half. A difference that pushes the other way is never
 reported, not even as a partial cause. Wrappers that exist on one side only are compared as
-totals, so a padding both sides share cancels out. If nothing matches the
-delta exactly, the largest difference that pushes the right way is reported
-with `partial: true`.
+totals, so a padding both sides share cancels out. An offset of `auto` counts as `0px`, so `left: 0` against `left: auto` is no
+difference. If nothing matches the delta exactly, the cause is reported with
+`partial: true`: an alignment keyword that differs (`align-items`,
+`align-self`, `justify-content`, `vertical-align`) first, since it moves the
+element by an amount no length says; else the largest difference that pushes
+the right way; else any other keyword that differs.
 
 For `center-y` without an aligned reference row, the cause is looked for in
 `align-items`, `align-self` and the inline svg's `vertical-align`.
@@ -170,8 +194,10 @@ Vite's served CSS) and `token` (the `var()` behind that side).
 - `local`: one instance differs from its siblings.
 
 The spacing scale is the base (8, 4 or 2) that best divides the `:root`
-spacing tokens (`--space-*`, `--spacing-*`, Tailwind's `--spacing`), or the
-paddings and gaps actually used when there are no tokens.
+spacing tokens (`--space-*`, `--spacing-*`, gaps and paddings; never letter,
+word or line spacing), or the paddings and gaps actually used when there are
+no tokens. Tailwind's `--spacing` is the base itself when it is 8px or less;
+a larger `--spacing` is some project's own gap and counts as one more token.
 
 ## Known limits
 

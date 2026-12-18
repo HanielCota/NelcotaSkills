@@ -103,6 +103,10 @@ const hasVisibleText = (root: Element): boolean => {
   return false
 }
 
+// The icons a box shows: one hidden until it is chosen (the check of an unselected swatch) has no frame to center,
+// and its zero box at the corner of the page would read as a huge miss.
+export const visibleIconsIn = (el: Element) => [...el.querySelectorAll('svg, img')].filter((icon) => hasArea(icon) && !isHidden(icon, getComputedStyle(icon)))
+
 const isIconBox = (el: Element, style: CSSStyleDeclaration) => {
   const rect = el.getBoundingClientRect()
 
@@ -111,7 +115,7 @@ const isIconBox = (el: Element, style: CSSStyleDeclaration) => {
   if (!hasVisibleBox(style) || hasVisibleText(el)) return false
 
 
-  return el.querySelectorAll('svg, img').length === 1
+  return visibleIconsIn(el).length === 1
 }
 
 // Pictures and video draw across whatever line they cover, as a card or panel does with its fill or border.
@@ -121,14 +125,35 @@ const isSurface = (el: Element, style: CSSStyleDeclaration) => (MEDIA.has(el.loc
 
 const isIgnored = (el: Element, options: ProbeOptions) => options.ignore.some((selector) => el.matches(selector))
 
+// A box of no height (or no width) that clips its overflow on that axis shows none of its content: a collapsed
+// accordion panel (height: 0; overflow: hidden) still lays its items out, but nobody sees them.
+const clipsAllContent = (el: Element, style: CSSStyleDeclaration) => {
+  const rect = el.getBoundingClientRect()
+
+  if (rect.height <= 0 && style.overflowY !== 'visible') return true
+
+
+  return rect.width <= 0 && style.overflowX !== 'visible'
+}
+
 // Walk into it (true), skip its subtree (false), or measure it (null).
 const triage = (el: Element, style: CSSStyleDeclaration) => {
   if (isHidden(el, style)) return false
 
-  if (style.display === 'contents' || !hasArea(el)) return true
+  if (!hasArea(el) && clipsAllContent(el, style)) return false
+
+  if (!hasArea(el)) return true
 
 
   return null
+}
+
+// display: contents draws no box of its own, but its words are drawn: they are measured, and its children walked.
+const recordContents = (collected: Collected, el: Element) => {
+  if (hasOwnText(el)) collected.items.push({ el, kind: 'text', region: regionOf(el) })
+
+
+  return true
 }
 
 // Records what the element is; an icon is measured whole, so its subtree is skipped.
@@ -162,6 +187,10 @@ const visitor = (collected: Collected, options: ProbeOptions) => (el: Element) =
 
 
   const style = getComputedStyle(el)
+
+  if (style.display === 'contents' && !isHidden(el, style)) return recordContents(collected, el)
+
+
   const decided = triage(el, style)
 
   return decided ?? record(collected, el, style)

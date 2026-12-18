@@ -8,7 +8,9 @@ import type { Snapshot } from './types.ts'
 import { containsComposed, textOf, visibleMatching, type PageModel } from './walk.ts'
 
 const ANNOUNCED = '[role="alert"], [role="alertdialog"], [role="status"], [aria-live]:not([aria-live="off"]), dialog[open]'
-const LOADING = '[aria-busy="true"], [role="progressbar"]'
+// A progress bar with a value (aria-valuenow, or <progress value>) shows how far something got, such as a profile
+// 40% complete: only an indeterminate one says the page is still loading.
+const LOADING = '[aria-busy="true"], [role="progressbar"]:not([aria-valuenow]), progress:not([value])'
 const LOADING_CLASS = /(?:^|[\s_-])(?:skeleton|spinner|loader|loading|shimmer)(?:$|[\s_-])/i
 const RAW_VALUE = /(?:^|[^\p{L}\p{N}_])(?:undefined|null|NaN|\[object Object\]|Invalid Date)(?:$|[^\p{L}\p{N}_])/u
 

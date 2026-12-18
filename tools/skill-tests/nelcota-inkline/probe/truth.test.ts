@@ -1,6 +1,11 @@
 import { expect, test } from 'bun:test'
 
-import { classify, lineGroups, pickTruth } from '#skills/nelcota-inkline/scripts/probe/truth.ts'
+import {
+  classify,
+  isWithin,
+  lineGroups,
+  pickTruth,
+} from '#skills/nelcota-inkline/scripts/probe/truth.ts'
 
 const samples = (...values: number[]) => values.map((value) => ({ value }))
 
@@ -58,4 +63,11 @@ test('deviations are ignored below the subpixel limit, warned below the miss lim
 test('a delta that was not measured gets no verdict', () => {
   expect(classify(Number.NaN, 0.75, 2)).toBeNull()
   expect(classify(Number.POSITIVE_INFINITY, 0.75, 2)).toBeNull()
+})
+
+test('the verdict follows the delta as the report prints it, to the hundredth', () => {
+  expect(classify(1.996, 0.75, 2)).toBe('miss')
+  expect(classify(0.754, 0.75, 2)).toBeNull()
+  expect(isWithin(0.754, 0.75)).toBe(true)
+  expect(isWithin(0.756, 0.75)).toBe(false)
 })

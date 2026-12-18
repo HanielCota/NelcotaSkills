@@ -8,7 +8,7 @@ import type { Cluster, Summary } from '../probe/types.ts'
 import { findBrowser, launchBrowser, listTargets, pickTarget } from './browser.ts'
 import { connectCdp } from '../kit/cdp.ts'
 import { openPage, type Page } from './page.ts'
-import { fromJson, type Report } from './report.ts'
+import { fileNameOf, fromJson, type Report } from './report.ts'
 import { fail, firstLine, ok, type Result } from '../kit/result.ts'
 
 export type Diff = { run: string; before: Summary | null; after: Summary; added: Cluster[]; beforeShot: string | null; afterShot: string | null; error: string | null }
@@ -29,14 +29,20 @@ export const readReport = (dir: string): Result<Report> => {
 // A cluster is "the same" across runs when the same style on the same component causes it.
 const identity = (cluster: Cluster) => (cluster.cause === null ? `${cluster.axes.join(',')}|${cluster.els[0] ?? ''}` : `${cluster.cause.sig}|${cluster.cause.prop}`)
 
-// Clusters the earlier run did not have. A run with no earlier counterpart has nothing to compare.
+// Clusters the earlier run did not have, and misses that were only a warn before: a fix that pushes a warned
+// element further off made a new miss, even when the cluster is the same. A run with no earlier counterpart has
+// nothing to compare.
 const addedSince = (previous: Report['runs'][number] | undefined, clusters: Cluster[]) => {
   if (previous === undefined) return []
 
 
   const known = new Set(previous.clusters.map(identity))
+  const knownMisses = new Set(previous.clusters.filter((cluster) => cluster.sev === 'miss').map(identity))
 
-  return clusters.filter((cluster) => cluster.sev !== 'optical' && !known.has(identity(cluster)))
+  const isNew = (cluster: Cluster) => !known.has(identity(cluster)) || (cluster.sev === 'miss' && !knownMisses.has(identity(cluster)))
+
+
+  return clusters.filter((cluster) => cluster.sev !== 'optical' && isNew(cluster))
 }
 
 // A run that failed or is absent on either side measured nothing: its zero counts must never read as a fix.
@@ -126,7 +132,7 @@ const label = (name: string, summary: Summary | null) => (summary === null ? nam
 const composeOne = async (page: Page, diff: Diff, outDir: string): Promise<string> => {
   const before = diff.beforeShot ?? ''
   const after = diff.afterShot ?? ''
-  const file = join(outDir, `compare-${diff.run.replace(/[^\w@.-]+/g, '-')}.png`)
+  const file = join(outDir, `compare-${fileNameOf(diff.run)}.png`)
 
   try {
     const beforeSize = pngSize(before)

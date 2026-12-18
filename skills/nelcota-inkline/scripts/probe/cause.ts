@@ -113,16 +113,23 @@ const leadingPairs = (dev: Element, ref: Element, axis: Axis, rtl: boolean): Pai
   return [...kids, { dev, ref, props: ['column-gap'], signed: true }]
 }
 
+// An offset of auto moves nothing, like 0px: left: auto on one row and left: 0 on another is no difference.
+const INSETS = new Set(['left', 'right', 'top', 'bottom'])
+
+// Keywords that place an element by themselves: a difference in one moves it whatever the lengths say.
+const ALIGNMENT_PROPS = new Set(['align-items', 'align-self', 'justify-content', 'vertical-align'])
+
+const readLength = (prop: string, value: string) => (value === 'auto' && INSETS.has(prop) ? 0 : readPx(value))
+
 const compare = (pair: Pair): Candidate[] =>
   pair.props.flatMap((prop) => {
     const is = valueOf(pair.dev, prop)
     const peers = valueOf(pair.ref, prop)
+    const a = readLength(prop, is)
+    const b = readLength(prop, peers)
 
-    if (is === peers) return []
+    if (is === peers || (a !== null && a === b)) return []
 
-
-    const a = readPx(is)
-    const b = readPx(peers)
 
     return [{ el: pair.dev, prop, is, peers, diff: a === null || b === null ? Number.NaN : a - b, signed: pair.signed }]
   })
@@ -244,6 +251,12 @@ export const toCause = (candidate: Candidate, base: number | null, partial: bool
 
 export type Culprit = { cause: Cause; el: Element }
 
+// A style of one element named as the cause outright, with the value it should have.
+export const culpritOf = (el: Element, prop: string, peers: string, base: number | null): Culprit => ({
+  cause: toCause({ el, prop, is: valueOf(el, prop), peers, diff: Number.NaN }, base, false),
+  el,
+})
+
 // The first difference that accounts for the delta, nearest the element first. Else the largest one, marked partial.
 export const findCause = (dev: Element, ref: Element, shift: { axis: Axis; delta: number }, base: number | null): Culprit | null => {
   const { axis, delta } = shift
@@ -254,10 +267,12 @@ export const findCause = (dev: Element, ref: Element, shift: { axis: Axis; delta
   if (exact !== undefined) return { cause: toCause(exact, base, false), el: exact.el }
 
 
-  // No single difference explains it: a keyword (align-items: flex-start) first, else the largest push the right way.
-  const keyword = candidates.find((candidate) => Number.isNaN(candidate.diff))
+  // No single difference explains it: an alignment keyword (align-items: flex-start), which moves the element by
+  // an amount no length says, first; else the largest length that pushes the right way; else any other keyword.
+  const keywords = candidates.filter((candidate) => Number.isNaN(candidate.diff))
+  const alignment = keywords.find((candidate) => ALIGNMENT_PROPS.has(candidate.prop))
   const towards = candidates.filter((candidate) => !Number.isNaN(candidate.diff) && pointsTheRightWay(candidate, delta, rtl))
-  const fallback = keyword ?? [...towards].sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0]
+  const fallback = alignment ?? [...towards].sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0] ?? keywords[0]
 
   return fallback === undefined ? null : { cause: toCause(fallback, base, true), el: fallback.el }
 }
