@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { eachLimited } from '../../../../skills/nelcota-inkline/scripts/cli/rules.ts'
+import { eachLimited } from '#skills/nelcota-inkline/scripts/cli/rules.ts'
 
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 1))
 

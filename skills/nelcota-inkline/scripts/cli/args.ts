@@ -1,6 +1,6 @@
 // Command-line flags. Unknown or malformed flags stop the run: a typo must never skip a check silently.
 
-import { fail, ok, type Result } from './result.ts'
+import { fail, ok, type Result } from '../kit/result.ts'
 
 export type Command = 'audit' | 'compare' | 'probe' | 'help'
 export type FailOn = 'none' | 'miss' | 'warn'

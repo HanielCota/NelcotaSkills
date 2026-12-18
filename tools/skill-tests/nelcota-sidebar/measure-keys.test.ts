@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { parseKeyChord } from '../../../skills/nelcota-sidebar/scripts/measure-keys.ts'
+import { parseKeyChord } from '#skills/nelcota-sidebar/scripts/measure-keys.ts'
 
 test('parses ControlOrMeta according to platform', () => {
   expect(parseKeyChord('ControlOrMeta+B', false)).toEqual({

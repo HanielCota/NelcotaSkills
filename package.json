@@ -4,13 +4,16 @@
   "license": "MIT",
   "type": "module",
   "imports": {
+    "#contract": "./src/contract/index.ts",
     "#core": "./src/core/index.ts",
     "#modules/*": "./src/modules/*/index.ts",
-    "#shared/*": "./src/shared/*/index.ts"
+    "#kit/*": "./kit/*",
+    "#shared/*": "./src/shared/*/index.ts",
+    "#skills/*": "./skills/*"
   },
   "scripts": {
-    "dev": "bun tools/skills/build-assets.ts && bun --bun vite dev",
-    "build": "bun tools/skills/build-assets.ts && bun --bun vite build && bun tools/security/build-csp.ts && bun tools/compression/precompress.ts",
+    "dev": "bun --bun vite dev",
+    "build": "bun --bun vite build && bun tools/build/postbuild.ts",
     "preview": "bun tools/testing/serve-static.ts",
     "lint": "oxlint",
     "lint:fix": "bun run lint --fix",
@@ -24,7 +27,8 @@
     "check": "bun run check:files && bun run lint && bun run check:code",
     "check:files": "bun run check:structure && bun run fmt:check",
     "check:code": "bun run check:react && bun run typecheck && bun run test && bun run test:rules && bun run validate:skills",
-    "validate:skills": "bun tools/skills/validate-skills.ts && intent maintainer validate skills --check"
+    "validate:skills": "bun tools/skills/validate-skills.ts && intent maintainer validate skills --check && node tools/skills/smoke-node.ts",
+    "sync:kit": "bun tools/skills/sync-kit.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",
@@ -35,7 +39,6 @@
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
     "@tanstack/start-static-server-functions": "1.167.45",
-    "dompurify": "3.5.1",
     "image-size": "2.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

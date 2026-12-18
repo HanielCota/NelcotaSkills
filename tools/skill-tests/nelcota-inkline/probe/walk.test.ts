@@ -5,7 +5,7 @@ import {
   nearestAncestors,
   regionOf,
   resetRegions,
-} from '../../../../skills/nelcota-inkline/scripts/probe/walk.ts'
+} from '#skills/nelcota-inkline/scripts/probe/walk.ts'
 
 // The tree is built in the test DOM: no layout is needed to walk it.
 const build = (html: string) => {

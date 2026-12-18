@@ -1,4 +1,4 @@
-import { formatSize } from '#modules/install'
+import { formatSize } from '#shared/format'
 import { t } from '#shared/i18n'
 
 import type { SkillDetail, SkillFileEntry } from './skill.types'

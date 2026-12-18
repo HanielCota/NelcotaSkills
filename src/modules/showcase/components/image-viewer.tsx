@@ -1,8 +1,9 @@
+import type { MediaSize } from '#contract'
 import { t } from '#shared/i18n'
 import { dialogCommand, Icon } from '#shared/ui'
 
 import { useViewerKeys } from '../hooks/use-viewer-keys'
-import type { MediaSize, ViewerSide } from '../showcase.types'
+import type { ViewerSide } from '../showcase.types'
 import { VIEWER_SIZES } from './media-sizes'
 
 type ViewerImage = {

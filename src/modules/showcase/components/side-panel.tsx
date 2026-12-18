@@ -1,4 +1,4 @@
-import { TrustedHtml } from '#shared/ui'
+import { TrustedHtml } from '#shared/html'
 
 import type { SideView } from '../showcase.types'
 import { AnswerCard } from './answer-card'

@@ -1,5 +1,6 @@
+import { TrustedHtml } from '#shared/html'
 import { t } from '#shared/i18n'
-import { Icon, TrustedHtml } from '#shared/ui'
+import { Icon } from '#shared/ui'
 
 import { useTypewriter } from '../hooks/use-typewriter'
 

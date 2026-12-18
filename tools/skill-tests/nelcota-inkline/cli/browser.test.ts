@@ -1,9 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import {
-  pickTarget,
-  type Target,
-} from '../../../../skills/nelcota-inkline/scripts/cli/browser.ts'
+import { pickTarget, type Target } from '#skills/nelcota-inkline/scripts/cli/browser.ts'
 
 const tab = (url: string, type = 'page'): Target => ({
   url,

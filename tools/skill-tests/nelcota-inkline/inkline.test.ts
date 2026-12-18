@@ -7,9 +7,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { findBrowser } from '../../../skills/nelcota-inkline/scripts/cli/browser.ts'
-import { isReport } from '../../../skills/nelcota-inkline/scripts/cli/report.ts'
-import type { Cluster } from '../../../skills/nelcota-inkline/scripts/probe/types.ts'
+import { findBrowser } from '#skills/nelcota-inkline/scripts/cli/browser.ts'
+import { isReport } from '#skills/nelcota-inkline/scripts/cli/report.ts'
+import type { Cluster } from '#skills/nelcota-inkline/scripts/probe/types.ts'
 
 const CLI = fileURLToPath(
   new URL('../../../skills/nelcota-inkline/scripts/inkline.ts', import.meta.url),

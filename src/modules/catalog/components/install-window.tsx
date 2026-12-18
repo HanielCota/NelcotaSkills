@@ -1,8 +1,8 @@
+import { AGENTS, type Agent } from '#modules/install'
 import { t } from '#shared/i18n'
 import { Icon } from '#shared/ui'
 
 import { useTabs } from '../hooks/use-tabs'
-import { AGENTS, type Agent } from './install-agents'
 import { ChatScene, CommandScene, PickScene } from './install-scenes'
 
 export const STEP_COUNT = 3

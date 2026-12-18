@@ -5,10 +5,10 @@ import { basename, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { findBrowser, launchBrowser, listTargets, pickTarget } from './browser.ts'
-import { connectCdp } from './cdp.ts'
+import { connectCdp } from '../kit/cdp.ts'
 import { openPage } from './page.ts'
 import { emptySum, isReport, type Group, type Report, type Sum } from './report.ts'
-import { fail, ok, type Result } from './result.ts'
+import { fail, ok, type Result } from '../kit/result.ts'
 
 export type Diff = { run: string; before: Sum | null; after: Sum; beforeShot: string | null; afterShot: string | null; error: string | null }
 

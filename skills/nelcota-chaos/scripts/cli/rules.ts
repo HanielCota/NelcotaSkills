@@ -3,8 +3,8 @@
 
 import { cached } from '../probe/memo.ts'
 import type { RawGroup } from '../probe/types.ts'
-import type { Cdp } from './cdp.ts'
-import { isRecord } from './result.ts'
+import type { Cdp } from '../kit/cdp.ts'
+import { isRecord } from '../kit/result.ts'
 
 type Declaration = { name: string; value: string }
 type Rule = { selector: string; origin: string; sheetId: string | null; line: number; declarations: Declaration[] }

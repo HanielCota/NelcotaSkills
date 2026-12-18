@@ -9,20 +9,17 @@ import {
   compareReports,
   exitCodeOfComparison,
   readReport,
-} from '../../../../skills/nelcota-chaos/scripts/cli/compare.ts'
-import {
-  buildReport,
-  createRegistry,
-} from '../../../../skills/nelcota-chaos/scripts/cli/merge.ts'
+} from '#skills/nelcota-chaos/scripts/cli/compare.ts'
+import { buildReport, createRegistry } from '#skills/nelcota-chaos/scripts/cli/merge.ts'
 import {
   exitCodeOf,
   isReport,
   toText,
   type Report,
   type RunResult,
-} from '../../../../skills/nelcota-chaos/scripts/cli/report.ts'
-import { runtimeGroups } from '../../../../skills/nelcota-chaos/scripts/cli/runtime.ts'
-import type { RawGroup } from '../../../../skills/nelcota-chaos/scripts/probe/types.ts'
+} from '#skills/nelcota-chaos/scripts/cli/report.ts'
+import { runtimeGroups } from '#skills/nelcota-chaos/scripts/cli/runtime.ts'
+import type { RawGroup } from '#skills/nelcota-chaos/scripts/probe/types.ts'
 
 const group = (key: string, sev: RawGroup['sev']): RawGroup => ({
   key,

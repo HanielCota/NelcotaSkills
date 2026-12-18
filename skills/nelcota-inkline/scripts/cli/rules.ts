@@ -1,8 +1,8 @@
 // Points each culprit style at the CSS rule that sets it, with its file and line, through CSS.getMatchedStylesForNode.
 
 import type { Cluster } from '../probe/types.ts'
-import type { Cdp } from './cdp.ts'
-import { isRecord } from './result.ts'
+import type { Cdp } from '../kit/cdp.ts'
+import { isRecord } from '../kit/result.ts'
 
 export type Declaration = { name: string; value: string; important?: boolean }
 export type Rule = { selector: string; origin: string; sheetId: string | null; line: number; declarations: Declaration[] }

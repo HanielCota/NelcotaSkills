@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useInView } from 'react-intersection-observer'
 
-import { formatSize } from '#modules/install'
+import { formatSize } from '#shared/format'
 import { HeroBackdrop } from '#shared/ui'
 
 import { hasReached, skillTotals } from '../skill.service'

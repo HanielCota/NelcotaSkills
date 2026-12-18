@@ -1,8 +1,8 @@
 import { afterEach, expect, test } from 'bun:test'
 
-import { firstBest } from '../../../../skills/nelcota-inkline/scripts/probe/checks-column.ts'
-import { indexRows } from '../../../../skills/nelcota-inkline/scripts/probe/checks-row.ts'
-import type { Item } from '../../../../skills/nelcota-inkline/scripts/probe/types.ts'
+import { firstBest } from '#skills/nelcota-inkline/scripts/probe/checks-column.ts'
+import { indexRows } from '#skills/nelcota-inkline/scripts/probe/checks-row.ts'
+import type { Item } from '#skills/nelcota-inkline/scripts/probe/types.ts'
 
 afterEach(() => {
   document.body.innerHTML = ''

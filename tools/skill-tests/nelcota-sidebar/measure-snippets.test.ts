@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, expect, spyOn, test } from 'bun:test'
 import { Script } from 'node:vm'
 
-import { loadSnippets } from '../../../skills/nelcota-sidebar/scripts/measure-browser.ts'
-import type { MapRow } from '../../../skills/nelcota-sidebar/scripts/measure-map.ts'
+import { loadSnippets } from '#skills/nelcota-sidebar/scripts/measure-browser.ts'
+import type { MapRow } from '#skills/nelcota-sidebar/scripts/measure-map.ts'
 
 // The snippets of measure.md run here in the test DOM, which lays nothing out: every box comes
 // from a data-rect="left,top,width,height" attribute, and a token probe is as wide as its token.

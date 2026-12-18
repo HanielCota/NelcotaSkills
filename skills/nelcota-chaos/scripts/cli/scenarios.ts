@@ -1,7 +1,7 @@
 // The scenario catalog: what each one changes (network mode, DOM mutation or interaction) and what it checks.
 
 import type { Check } from '../probe/types.ts'
-import { fail, ok, type Result } from './result.ts'
+import { fail, ok, type Result } from '../kit/result.ts'
 
 export type NetMode = 'none' | 'empty' | 'empty-fields' | 'slow' | 'error' | 'offline' | 'media'
 export type Action = 'overlays' | 'double-click' | null

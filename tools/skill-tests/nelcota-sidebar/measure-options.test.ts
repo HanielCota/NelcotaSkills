@@ -10,7 +10,7 @@ import {
   splitSelectors,
   toUrl,
   type Files,
-} from '../../../skills/nelcota-sidebar/scripts/measure-options.ts'
+} from '#skills/nelcota-sidebar/scripts/measure-options.ts'
 
 // An absolute folder on any system: D:/app only is one on Windows, so CI on Linux needs its own.
 const APP_DIR = resolve('/app')

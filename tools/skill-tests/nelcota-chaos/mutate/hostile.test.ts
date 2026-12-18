@@ -7,12 +7,8 @@ import {
   classifyText,
   hostileFor,
   pseudoExpand,
-} from '../../../../skills/nelcota-chaos/scripts/mutate/hostile.ts'
-import {
-  createRandom,
-  pick,
-  seedFor,
-} from '../../../../skills/nelcota-chaos/scripts/mutate/random.ts'
+} from '#skills/nelcota-chaos/scripts/mutate/hostile.ts'
+import { createRandom, pick, seedFor } from '#skills/nelcota-chaos/scripts/mutate/random.ts'
 
 const classifiesData = () => {
   expect(classifyText('marina@ledgerly.io', false)).toBe('email')

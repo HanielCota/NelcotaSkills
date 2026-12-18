@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { findBrowser } from '../../../skills/nelcota-chaos/scripts/cli/browser.ts'
-import { isReport } from '../../../skills/nelcota-chaos/scripts/cli/report.ts'
+import { findBrowser } from '#skills/nelcota-chaos/scripts/cli/browser.ts'
+import { isReport } from '#skills/nelcota-chaos/scripts/cli/report.ts'
 
 const CLI = fileURLToPath(
   new URL('../../../skills/nelcota-chaos/scripts/chaos.ts', import.meta.url),

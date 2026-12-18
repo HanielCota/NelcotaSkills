@@ -1,9 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import {
-  scenarioUrl,
-  unresolvedScenario,
-} from '../../../../skills/nelcota-inkline/scripts/cli/run.ts'
+import { scenarioUrl, unresolvedScenario } from '#skills/nelcota-inkline/scripts/cli/run.ts'
 
 const scenario = (url: string | null) => ({
   name: 'settings',

@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 
-import { polygonCentroid } from '../../../../skills/nelcota-inkline/scripts/probe/ink.ts'
-import { isOnScale, pickBase } from '../../../../skills/nelcota-inkline/scripts/probe/scale.ts'
-import { frameFromStack } from '../../../../skills/nelcota-inkline/scripts/probe/source.ts'
+import { polygonCentroid } from '#skills/nelcota-inkline/scripts/probe/ink.ts'
+import { isOnScale, pickBase } from '#skills/nelcota-inkline/scripts/probe/scale.ts'
+import { frameFromStack } from '#skills/nelcota-inkline/scripts/probe/source.ts'
 
 test('the centroid of a right-pointing triangle sits a third in from its flat side', () => {
   const centroid = polygonCentroid([

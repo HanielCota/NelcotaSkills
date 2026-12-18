@@ -5,8 +5,9 @@ import type { ReactNode } from 'react'
 
 import { getSkillsMenu, SkillsMenu } from '#modules/catalog'
 import { t } from '#shared/i18n'
+import { CRITICAL_ASSET_LINKS, SiteFooter, SiteHeader } from '#shared/layout'
+import { useRouteFocus } from '#shared/router'
 import { buildDocumentTitle, buildSiteMeta } from '#shared/seo'
-import { CRITICAL_ASSET_LINKS, SiteFooter, SiteHeader, useRouteFocus } from '#shared/ui'
 
 // Start finds this stylesheet in its build manifest, and HeadContent links it.
 import '../styles/global.css'

@@ -1,5 +1,6 @@
+import { TrustedHtml } from '#shared/html'
 import { t } from '#shared/i18n'
-import { SectionHeading, TrustedHtml } from '#shared/ui'
+import { SectionHeading } from '#shared/ui'
 
 import type { SkillDetail } from '../skill.types'
 import { FileList } from './file-list'

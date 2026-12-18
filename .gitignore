@@ -12,8 +12,5 @@ test-results/
 *.tsbuildinfo
 .DS_Store
 src/rules-tmp-*/
-public/showcase/
-public/sitemap.xml
-public/robots.txt
 .chaos/
 .claude/worktrees/

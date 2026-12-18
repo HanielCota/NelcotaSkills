@@ -2,7 +2,8 @@
 
 import { writeFileSync } from 'node:fs'
 
-import { connectCdp, isRecord, type Cdp } from './measure-cdp.ts'
+import { connectCdp, type Cdp } from './kit/cdp.ts'
+import { isRecord } from './kit/result.ts'
 import { launchChrome } from './measure-chrome.ts'
 import { dispatchKeyPress } from './measure-keys.ts'
 

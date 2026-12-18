@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { parseArgs } from '../../../../skills/nelcota-inkline/scripts/cli/args.ts'
+import { parseArgs } from '#skills/nelcota-inkline/scripts/cli/args.ts'
 
 test('audit reads its target and flags, in either flag form', () => {
   const parsed = parseArgs([

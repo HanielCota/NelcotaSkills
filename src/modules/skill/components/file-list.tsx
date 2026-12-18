@@ -1,4 +1,4 @@
-import { formatSize } from '#modules/install'
+import { formatSize } from '#shared/format'
 
 import type { SkillFileEntry } from '../skill.types'
 

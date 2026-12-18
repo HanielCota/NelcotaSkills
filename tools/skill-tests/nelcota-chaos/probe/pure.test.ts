@@ -9,13 +9,13 @@ import {
   parseRgb,
   requiredRatio,
   toHex,
-} from '../../../../skills/nelcota-chaos/scripts/probe/color.ts'
+} from '#skills/nelcota-chaos/scripts/probe/color.ts'
 import {
   clsSeverity,
   worstWindow,
   type Shift,
-} from '../../../../skills/nelcota-chaos/scripts/probe/shift.ts'
-import { isLoadingText } from '../../../../skills/nelcota-chaos/scripts/probe/states.ts'
+} from '#skills/nelcota-chaos/scripts/probe/shift.ts'
+import { isLoadingText } from '#skills/nelcota-chaos/scripts/probe/states.ts'
 
 const WHITE = { r: 255, g: 255, b: 255, a: 1 }
 

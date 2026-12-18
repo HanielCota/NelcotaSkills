@@ -5,7 +5,7 @@ import { FIXES } from '../probe/cause.ts'
 import type { RawGroup } from '../probe/types.ts'
 import { pointOf, sleep, type Point } from './page.ts'
 import type { Plan } from './plan.ts'
-import { isRecord } from './result.ts'
+import { isRecord } from '../kit/result.ts'
 import type { Scenario } from './scenarios.ts'
 import type { Session } from './session.ts'
 

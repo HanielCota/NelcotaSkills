@@ -6,10 +6,10 @@ import { pathToFileURL } from 'node:url'
 
 import type { Cluster, Summary } from '../probe/types.ts'
 import { findBrowser, launchBrowser, listTargets, pickTarget } from './browser.ts'
-import { connectCdp } from './cdp.ts'
+import { connectCdp } from '../kit/cdp.ts'
 import { openPage, type Page } from './page.ts'
 import { fromJson, type Report } from './report.ts'
-import { fail, firstLine, ok, type Result } from './result.ts'
+import { fail, firstLine, ok, type Result } from '../kit/result.ts'
 
 export type Diff = { run: string; before: Summary | null; after: Summary; added: Cluster[]; beforeShot: string | null; afterShot: string | null; error: string | null }
 

@@ -3,8 +3,8 @@
 
 import { FIXES } from '../probe/cause.ts'
 import type { CauseKind, FindingKind, RawGroup, Severity } from '../probe/types.ts'
-import type { Cdp } from './cdp.ts'
-import { isRecord } from './result.ts'
+import type { Cdp } from '../kit/cdp.ts'
+import { isRecord } from '../kit/result.ts'
 
 type Entry = { kind: FindingKind; sev: Severity; cause: CauseKind; text: string }
 

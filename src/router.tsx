@@ -1,6 +1,11 @@
 import { composeRewrites, createRouter } from '@tanstack/react-router'
 
-import { createErrorPageRewrite, INDEX_FILE_REWRITE, NotFound, RouteError } from '#shared/ui'
+import {
+  createErrorPageRewrite,
+  INDEX_FILE_REWRITE,
+  NotFound,
+  RouteError,
+} from '#shared/router'
 
 import { routeTree } from './routeTree.gen'
 

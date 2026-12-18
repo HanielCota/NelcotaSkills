@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import type { Step } from './page.ts'
-import { allFields, allOk, fail, isRecord, ok, type Result } from './result.ts'
+import { allFields, allOk, fail, isRecord, ok, type Result } from '../kit/result.ts'
 
 export type Breakpoint = { name: string; width: number; height: number }
 export type Scenario = { name: string; steps: Step[]; colorScheme: 'light' | 'dark' | null; url: string | null }

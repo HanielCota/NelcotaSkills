@@ -1,10 +1,6 @@
-import type { MediaSize, ShowcaseView, SideView } from './showcase.types'
+import { type MediaSize, publicUrl, type PublishedFile } from '#contract'
 
-/** A file a picture or recording was published as; a width marks a scaled WebP. */
-type PublishedFile = {
-  path: string
-  width: number | null
-}
+import type { ShowcaseView, SideView } from './showcase.types'
 
 type SourceSide =
   | { kind: 'markdown'; file: string; text: string }
@@ -28,7 +24,8 @@ type SideRole = 'before' | 'after'
 // Browsers without srcset support, and the first paint before sizes resolve, get this width.
 const FALLBACK_WIDTH = 1280
 
-const urlOf = (file: PublishedFile | undefined) => (file === undefined ? '' : `/${file.path}`)
+const urlOf = (file: PublishedFile | undefined) =>
+  file === undefined ? '' : publicUrl(file.path)
 
 /** The widest file up to the fallback width, or the first one when all are wider or unscaled. */
 const pickFallback = (files: readonly PublishedFile[]) => {
@@ -40,7 +37,7 @@ const pickFallback = (files: readonly PublishedFile[]) => {
 /** The scaled files as a srcset; null when there is nothing to choose between. */
 const toSrcSet = (files: readonly PublishedFile[]) => {
   const candidates = files.flatMap((file) =>
-    file.width === null ? [] : [`/${file.path} ${file.width}w`],
+    file.width === null ? [] : [`${publicUrl(file.path)} ${file.width}w`],
   )
 
   if (candidates.length < 2) return null

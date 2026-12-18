@@ -5,7 +5,7 @@ import {
   firstLine,
   loadSnippets,
   readSelectorKeys,
-} from '../../../skills/nelcota-sidebar/scripts/measure-browser.ts'
+} from '#skills/nelcota-sidebar/scripts/measure-browser.ts'
 
 // The script runs the snippets of measure.md: an edit to that file must not lose them.
 test('every snippet of measure.md is found and made global', () => {

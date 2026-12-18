@@ -1,8 +1,9 @@
 import { useId, useState } from 'react'
 
+import type { MediaSize } from '#contract'
 import { t } from '#shared/i18n'
 
-import type { MediaSize, ShowcaseView, SideView, ViewerSide } from '../showcase.types'
+import type { ShowcaseView, SideView, ViewerSide } from '../showcase.types'
 import { ImageTile } from './image-tile'
 import { ImageViewer } from './image-viewer'
 import { SidePanel } from './side-panel'

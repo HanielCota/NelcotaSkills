@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 
 import { applyRow, clickToggle, firstLine, launch, loadSnippets, measure, readSelectorKeys, settle, withPage, type Measure, type Page, type Session } from './measure-browser.ts'
 import { findBugs, type ToggleState } from './measure-bugs.ts'
-import { isRecord } from './measure-cdp.ts'
+import { isRecord } from './kit/result.ts'
 import { runMap } from './measure-map.ts'
 import { runMobile } from './measure-mobile.ts'
 import { readOptions, USAGE } from './measure-options.ts'

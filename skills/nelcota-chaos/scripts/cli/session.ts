@@ -2,11 +2,11 @@
 // (--cdp). The tab gets the network interceptor, the runtime watcher and the stylesheet index before any run.
 
 import { closeTab, findBrowser, launchBrowser, listTargets, openTab, pickTarget, type Target } from './browser.ts'
-import { connectCdp, type Cdp } from './cdp.ts'
+import { connectCdp, type Cdp } from '../kit/cdp.ts'
 import { installNetwork, type Network } from './network.ts'
 import { openPage, type Page } from './page.ts'
 import type { Plan } from './plan.ts'
-import { fail, ok, type Result } from './result.ts'
+import { fail, ok, type Result } from '../kit/result.ts'
 import { createRuleCache, watchSheets, type RuleCache } from './rules.ts'
 import { watchRuntime } from './runtime.ts'
 import { serveLocal } from './serve.ts'

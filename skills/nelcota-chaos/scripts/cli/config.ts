@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path'
 
 import type { FailOn } from './args.ts'
 import type { Step } from './page.ts'
-import { allFields, allOk, fail, isRecord, ok, type Result } from './result.ts'
+import { allFields, allOk, fail, isRecord, ok, type Result } from '../kit/result.ts'
 
 export type Config = {
   url: string | null

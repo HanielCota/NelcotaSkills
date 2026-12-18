@@ -2,7 +2,7 @@
 
 import type { Cluster, ProbeResult, Scale, Summary } from '../probe/types.ts'
 import type { FailOn } from './args.ts'
-import { isRecord } from './result.ts'
+import { isRecord } from '../kit/result.ts'
 
 export type RunReport = {
   run: string

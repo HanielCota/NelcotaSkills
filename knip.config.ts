@@ -7,18 +7,24 @@ const config = {
   entry: [
     'src/router.tsx!',
     'tools/skills/validate-skills.ts!',
-    'tools/skills/build-assets.ts!',
+    'tools/skills/sync-kit.ts',
+    'tools/skills/smoke-node.ts',
+    'tools/build/postbuild.ts!',
+    // Loaded by vite.config.ts, which Knip reads only outside production mode.
+    'tools/build/skills-plugin.ts!',
     'tools/{quality,structure}/*.ts',
     'src/**/*.test.{ts,tsx}',
   ],
   project: [
     'src/**/*.{ts,tsx,css}!',
     'tools/skills/*.ts!',
+    'tools/build/*.ts!',
     'tools/{quality,structure}/*.ts',
     '*.ts',
   ],
   // Production mode skips the TypeScript plugin, so the subpath imports are repeated.
   paths: {
+    '#contract': ['./src/contract/index.ts'],
     '#core': ['./src/core/index.ts'],
     '#modules/*': ['./src/modules/*/index.ts'],
     '#shared/*': ['./src/shared/*/index.ts'],

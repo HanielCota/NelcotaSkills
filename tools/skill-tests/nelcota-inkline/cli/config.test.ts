@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 
-import { parseArgs } from '../../../../skills/nelcota-inkline/scripts/cli/args.ts'
-import { validateConfig } from '../../../../skills/nelcota-inkline/scripts/cli/config.ts'
-import { resolvePlan } from '../../../../skills/nelcota-inkline/scripts/cli/plan.ts'
+import { parseArgs } from '#skills/nelcota-inkline/scripts/cli/args.ts'
+import { validateConfig } from '#skills/nelcota-inkline/scripts/cli/config.ts'
+import { resolvePlan } from '#skills/nelcota-inkline/scripts/cli/plan.ts'
 
 const config = {
   url: 'http://localhost:5173/dashboard',

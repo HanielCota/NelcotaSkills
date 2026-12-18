@@ -35,5 +35,5 @@
     "skipLibCheck": false,
     "noEmit": true
   },
-  "include": ["src", "*.config.ts", "skills/*/scripts"]
+  "include": ["src", "*.config.ts"]
 }

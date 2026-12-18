@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { clipBox } from '../../../../skills/nelcota-inkline/scripts/probe/geometry.ts'
+import { clipBox } from '#skills/nelcota-inkline/scripts/probe/geometry.ts'
 
 const frame = { l: 0, t: 0, r: 24, b: 24 }
 
