@@ -3,19 +3,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { AGENTS, commandWords, installCommand } from './install.service'
+import { installCommand } from '#contract'
 
-test('the command installs one skill from this repository', () => {
-  expect(installCommand('email-writer')).toBe(
-    'npx skills add Nelcota/NelcotaSkills --skill email-writer',
-  )
-})
-
-test('an agent makes the command skip the question of where to install', () => {
-  expect(installCommand('email-writer', 'codex')).toBe(
-    'npx skills add Nelcota/NelcotaSkills --skill email-writer -a codex',
-  )
-})
+import { AGENTS, commandWords } from './install.service'
 
 test('a command splits into whole words, with unique keys even when a word repeats', () => {
   expect(commandWords('npx skills add  x --skill skills')).toEqual([

@@ -1,3 +1,4 @@
+export { installCommand, skillSourceUrl } from './install'
 export type { MediaSize, PublishedFile } from './media'
 export { publicUrl, SHOWCASE_PUBLIC_DIR, skillPath } from './paths'
 export {

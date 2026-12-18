@@ -14,7 +14,7 @@ import {
   showcaseRootOf,
   type Skill,
 } from '#core'
-import { buildRobots, buildSitemap } from '#shared/seo'
+import { buildLlmsTxt, buildRobots, buildSitemap } from '#shared/seo'
 
 import { encodeWebp } from './encode-image'
 
@@ -41,7 +41,7 @@ const readAsset = async (asset: ShowcaseAsset): Promise<Uint8Array> => {
 
 /**
  * Every file the site publishes beside its bundle, by public path: the showcase pictures and
- * recordings, and the crawler files. The error pages stay out of the sitemap: they answer for
+ * recordings, and the crawler files (sitemap, robots.txt and llms.txt for AI assistants). The error pages stay out of the sitemap: they answer for
  * addresses that failed.
  */
 export const planPublicFiles = (skills: readonly Skill[]): Map<string, PublicFile> => {
@@ -55,6 +55,7 @@ export const planPublicFiles = (skills: readonly Skill[]): Map<string, PublicFil
 
   files.set('sitemap.xml', () => Promise.resolve(buildSitemap(pages)))
   files.set('robots.txt', () => Promise.resolve(buildRobots()))
+  files.set('llms.txt', () => Promise.resolve(buildLlmsTxt(skills)))
 
   return files
 }
@@ -64,7 +65,7 @@ export const contentTypeOf = (path: string) => {
   return CONTENT_TYPES[extname(path).toLowerCase()] ?? 'application/octet-stream'
 }
 
-const CRAWLER_FILES = new Set(['sitemap.xml', 'robots.txt'])
+const CRAWLER_FILES = new Set(['sitemap.xml', 'robots.txt', 'llms.txt'])
 
 /**
  * The published path a development request asks for, without its leading slash, or null when

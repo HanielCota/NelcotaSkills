@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
-import { type Agent, InstallCommand, installCommand } from '#modules/install'
+import { installCommand } from '#contract'
+import { type Agent, InstallCommand } from '#modules/install'
 import { t } from '#shared/i18n'
 import { sectionLink } from '#shared/router'
 

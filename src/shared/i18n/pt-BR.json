@@ -174,5 +174,15 @@
     "description": "Escreve e-mails de cobrança curtos e educados.",
     "path": "minha-skill/SKILL.md",
     "skillName": "minha-skill"
+  },
+  "llms": {
+    "intro": "Catálogo de skills para assistentes de IA de código, como Claude Code, Codex e Gemini CLI. Cada skill é uma pasta com um SKILL.md: instruções que o assistente segue quando o pedido combina com a descrição dela.",
+    "installNote": "Para instalar uma skill no projeto atual, rode o comando dela no terminal. Sem -a, o CLI pergunta para quais assistentes instalar; com -a claude-code, -a codex ou -a gemini-cli, ele vai direto para a pasta daquele assistente.",
+    "skillsHeading": "Skills",
+    "skillsEmpty": "Nenhuma skill publicada ainda.",
+    "install": "Instalar: `{command}`",
+    "sourcesHeading": "Instruções completas",
+    "sourceTitle": "SKILL.md de {name}",
+    "sourceNote": "o arquivo que o assistente lê quando usa a skill"
   }
 }
