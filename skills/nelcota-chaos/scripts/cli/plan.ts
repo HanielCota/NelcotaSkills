@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import type { FailOn, Flags } from './args.ts'
 import type { Config } from './config.ts'
 import type { Step } from './page.ts'
-import { allOk, fail, ok, type Result } from './result.ts'
+import { allOk, fail, ok, type Result } from '../kit/result.ts'
 import { expandScenarios } from './scenarios.ts'
 
 export type Viewport = { width: number; height: number }

@@ -1,9 +1,10 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 
+import { skillPath } from '#contract'
 import { getShowcases, ShowcaseSection } from '#modules/showcase'
 import { getSkill, SkillPage } from '#modules/skill'
 import { t } from '#shared/i18n'
-import { buildPageHead, skillPath } from '#shared/seo'
+import { buildPageHead } from '#shared/seo'
 
 const SkillRoute = () => {
   const { skill, showcases } = Route.useLoaderData()

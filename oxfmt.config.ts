@@ -24,6 +24,8 @@ export default defineConfig({
     'src/routeTree.gen.ts',
     'src/core/__fixtures__/**',
     'skills/**',
+    // Copied byte for byte into the skills, so it keeps their style too.
+    'kit/**',
     'CLAUDE.md',
     'bun.lock',
   ],

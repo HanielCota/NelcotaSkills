@@ -11,7 +11,3 @@ export const SHARE_IMAGE = {
 export const toAbsoluteUrl = (path: string) => {
   return new URL(path, SITE_URL).href
 }
-
-export const skillPath = (name: string) => {
-  return `/skills/${encodeURIComponent(name)}`
-}

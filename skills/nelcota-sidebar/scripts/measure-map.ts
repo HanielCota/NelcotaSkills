@@ -2,7 +2,7 @@
 // every value is now, how many rows have it, and the five knobs that keep its current look.
 
 import { withPage, type Session } from './measure-browser.ts'
-import { isRecord } from './measure-cdp.ts'
+import { isRecord } from './kit/result.ts'
 
 export type MapRow = {
   height: number

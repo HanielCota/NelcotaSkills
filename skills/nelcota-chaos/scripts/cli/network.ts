@@ -5,8 +5,8 @@
 import { blankJsonBody } from '../net/json-blank.ts'
 import { emptyJsonBody } from '../net/json-empty.ts'
 import { isDataRequest, isJsonResponse, isSuccess, isWrite, jsonHeaders, rewrittenHeaders, type Header } from '../net/requests.ts'
-import type { Cdp } from './cdp.ts'
-import { isRecord } from './result.ts'
+import type { Cdp } from '../kit/cdp.ts'
+import { isRecord } from '../kit/result.ts'
 import type { NetMode } from './scenarios.ts'
 
 export type NetCounts = { data: number; rewritten: number; failed: number; delayed: number; stubbed: number }

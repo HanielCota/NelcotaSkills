@@ -4,7 +4,7 @@ import {
   placeTag,
   tagTop,
   type TagRect,
-} from '../../../../skills/nelcota-inkline/scripts/probe/overlay.ts'
+} from '#skills/nelcota-inkline/scripts/probe/overlay.ts'
 
 test('a tag sits just above its box, in page coordinates', () => {
   expect(tagTop(200, 0)).toBe(198)

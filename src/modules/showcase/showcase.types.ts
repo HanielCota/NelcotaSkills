@@ -1,8 +1,4 @@
-/** A picture's or recording's pixel size, so its box is ready before it loads. */
-export type MediaSize = {
-  width: number
-  height: number
-}
+import type { MediaSize } from '#contract'
 
 export type SideView =
   | {

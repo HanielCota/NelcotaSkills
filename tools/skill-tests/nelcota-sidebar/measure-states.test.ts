@@ -1,13 +1,7 @@
 import { expect, test } from 'bun:test'
 
-import {
-  judgeDrawer,
-  tapOutsideX,
-} from '../../../skills/nelcota-sidebar/scripts/measure-mobile.ts'
-import {
-  judgeReload,
-  startsSlowly,
-} from '../../../skills/nelcota-sidebar/scripts/measure-states.ts'
+import { judgeDrawer, tapOutsideX } from '#skills/nelcota-sidebar/scripts/measure-mobile.ts'
+import { judgeReload, startsSlowly } from '#skills/nelcota-sidebar/scripts/measure-states.ts'
 
 test('a reload that keeps the closed width on every frame passes', () => {
   expect(judgeReload(48, [48, 48, 48])).toBeNull()

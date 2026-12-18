@@ -9,7 +9,7 @@ import {
   toRem,
   type MapColumn,
   type MapRow,
-} from '../../../skills/nelcota-sidebar/scripts/measure-map.ts'
+} from '#skills/nelcota-sidebar/scripts/measure-map.ts'
 
 const row = (top: number, overrides: Partial<MapRow> = {}): MapRow => ({
   height: 36,

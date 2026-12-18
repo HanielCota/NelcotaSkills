@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test'
 
+import { skillPath } from '#contract'
+
 import {
   buildDocumentTitle,
   buildErrorHead,
@@ -7,7 +9,6 @@ import {
   buildRobots,
   buildSiteMeta,
   buildSitemap,
-  skillPath,
 } from '.'
 
 test('gives a page its preview tags and a canonical address on the site domain', () => {

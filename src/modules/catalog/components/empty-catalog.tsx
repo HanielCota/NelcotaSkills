@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
 
 import { t } from '#shared/i18n'
-import { GlassWindow, Icon, sectionLink } from '#shared/ui'
+import { sectionLink } from '#shared/router'
+import { GlassWindow, Icon } from '#shared/ui'
 
 const FolderPreview = () => {
   return (

@@ -2,8 +2,8 @@
 
 import { writeFileSync } from 'node:fs'
 
-import type { Cdp } from './cdp.ts'
-import { isRecord } from './result.ts'
+import type { Cdp } from '../kit/cdp.ts'
+import { isRecord } from '../kit/result.ts'
 
 export type Point = { x: number; y: number }
 

@@ -1,9 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import {
-  keySpecOf,
-  mainDocumentStatus,
-} from '../../../../skills/nelcota-inkline/scripts/cli/page.ts'
+import { keySpecOf, mainDocumentStatus } from '#skills/nelcota-inkline/scripts/cli/page.ts'
 
 const response = (frameId: string, status: number, type = 'Document') => ({
   type,

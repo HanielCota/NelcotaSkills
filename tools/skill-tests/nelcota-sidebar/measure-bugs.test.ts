@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, spyOn, test } from 'bun:test'
 
-import { findBugs } from '../../../skills/nelcota-sidebar/scripts/measure-bugs.ts'
+import { findBugs } from '#skills/nelcota-sidebar/scripts/measure-bugs.ts'
 
 const mockEval = {
   evaluate: <A>(fn: (arg: A) => unknown, arg: A) => Promise.resolve(fn(arg)),

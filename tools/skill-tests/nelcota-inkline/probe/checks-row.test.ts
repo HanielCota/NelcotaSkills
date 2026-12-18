@@ -1,9 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import {
-  inkVerdict,
-  isTopAligned,
-} from '../../../../skills/nelcota-inkline/scripts/probe/checks-row.ts'
+import { inkVerdict, isTopAligned } from '#skills/nelcota-inkline/scripts/probe/checks-row.ts'
 
 test('ink off-center with its mass centered is optical', () => {
   expect(inkVerdict('miss', 2.5, 0.2, 0.75)).toEqual({

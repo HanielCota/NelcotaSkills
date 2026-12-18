@@ -4,6 +4,8 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+import { skillsPlugin } from './tools/build/skills-plugin'
+
 // Crawled links to files, such as showcase images, are assets and stay as built.
 const isPage = (path: string) => !path.includes('#') && !/\.[a-z0-9]+$/i.test(path)
 
@@ -17,6 +19,8 @@ export default defineConfig({
     // First, as its docs ask. It serves the devtools in dev and strips them from the build.
     devtools(),
     tailwindcss(),
+    // Validates skills/ and showcase/, publishes the showcase media, sitemap.xml and robots.txt.
+    skillsPlugin(),
     tanstackStart({
       prerender: {
         enabled: true,

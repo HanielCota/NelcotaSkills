@@ -1,10 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import {
-  classify,
-  lineGroups,
-  pickTruth,
-} from '../../../../skills/nelcota-inkline/scripts/probe/truth.ts'
+import { classify, lineGroups, pickTruth } from '#skills/nelcota-inkline/scripts/probe/truth.ts'
 
 const samples = (...values: number[]) => values.map((value) => ({ value }))
 

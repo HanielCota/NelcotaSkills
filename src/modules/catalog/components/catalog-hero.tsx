@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
 
 import { t } from '#shared/i18n'
-import { HeroBackdrop, Icon, sectionLink } from '#shared/ui'
+import { sectionLink } from '#shared/router'
+import { HeroBackdrop, Icon } from '#shared/ui'
 
 import { HeroPreview } from './hero-preview'
 import { WorksWith } from './works-with'

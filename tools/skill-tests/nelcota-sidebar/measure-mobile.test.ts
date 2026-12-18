@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 
-import { watchTab } from '../../../skills/nelcota-sidebar/scripts/measure-mobile.ts'
+import { watchTab } from '#skills/nelcota-sidebar/scripts/measure-mobile.ts'
 
 const DRAWER = 'dialog[open]'
 

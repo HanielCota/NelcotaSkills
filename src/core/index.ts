@@ -1,7 +1,12 @@
-export { listShowcaseAssets, publishedFiles, type ShowcaseAsset } from './asset/showcase-assets'
-export { loadSkills } from './read/load-skills'
-export { readSkills } from './read/read-skills'
+export { formatIssues } from './catalog/catalog'
+export { loadCatalog } from './catalog/load-catalog'
+export type { SkillIssue } from './domain/result'
+export type { ShowcaseSide, Skill } from './domain/skill.types'
+export {
+  listShowcaseAssets,
+  publishedFiles,
+  type ShowcaseAsset,
+} from './publish/showcase-assets'
 export { renderMarkdown } from './render/markdown'
-export { resolveSkillsRoot } from './read/skills-root'
-export type { SkillIssue } from './result/result'
-export type { ShowcaseSide, Skill } from './skill/skill.types'
+export { readSkills, showcaseRootOf } from './source/read-skills'
+export { resolveSkillsRoot } from './source/skills-root'

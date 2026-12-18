@@ -44,6 +44,16 @@ const coreRestrictions = [
   '#shared/*',
 ]
 
+// The contract holds the rules the core and the browser share: pure TypeScript and zod only.
+const contractRestrictions = [
+  ...coreRestrictions,
+  'node:*',
+  'bun',
+  'bun:*',
+  '#core',
+  '#contract',
+]
+
 export default defineConfig({
   plugins: ['typescript', 'react', 'jsx-a11y', 'unicorn', 'oxc', 'import', 'promise'],
   jsPlugins: ['./tools/quality/quality-plugin.ts', 'eslint-plugin-better-tailwindcss'],
@@ -212,6 +222,13 @@ export default defineConfig({
       files: ['src/core/**/*.ts'],
       rules: {
         'no-restricted-imports': ['error', { patterns: coreRestrictions }],
+      },
+    },
+    {
+      files: ['src/contract/**/*.ts'],
+      excludeFiles: ['**/*.test.ts'],
+      rules: {
+        'no-restricted-imports': ['error', { patterns: contractRestrictions }],
       },
     },
     {

@@ -1,7 +1,7 @@
+import type { MediaSize } from '#contract'
 import { t } from '#shared/i18n'
 import { dialogCommand, Icon } from '#shared/ui'
 
-import type { MediaSize } from '../showcase.types'
 import { AnswerCard } from './answer-card'
 import { TILE_SIZES } from './media-sizes'
 

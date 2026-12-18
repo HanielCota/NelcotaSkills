@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 
-import { linkedRuns } from '../../../../skills/nelcota-inkline/scripts/probe/runs.ts'
-import type { Sample } from '../../../../skills/nelcota-inkline/scripts/probe/types.ts'
+import { linkedRuns } from '#skills/nelcota-inkline/scripts/probe/runs.ts'
+import type { Sample } from '#skills/nelcota-inkline/scripts/probe/types.ts'
 
 // A text sample 20px tall starting at top, its ink from left to right: only the box matters here.
 const at = (top: number, left = 40, right = left + 100): Sample => ({

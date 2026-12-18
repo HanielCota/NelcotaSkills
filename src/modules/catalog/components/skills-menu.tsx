@@ -1,12 +1,13 @@
 import { Link } from '@tanstack/react-router'
 import { useId } from 'react'
 
+import { AGENTS, type Agent } from '#modules/install'
 import { t } from '#shared/i18n'
 import { backgroundOf, HERO_IMAGE } from '#shared/illustration'
-import { Icon, sectionLink } from '#shared/ui'
+import { sectionLink } from '#shared/router'
+import { Icon } from '#shared/ui'
 
 import type { SkillsMenuData, SkillSummary } from '../catalog.types'
-import { AGENTS, type Agent } from './install-agents'
 
 type SkillsMenuProps = {
   menu: SkillsMenuData

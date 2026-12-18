@@ -10,7 +10,7 @@ import { composeShots, diffReports, diffText, hasFailedRun, hasRegression, readR
 import { loadConfig } from './cli/config.ts'
 import { resolvePlan } from './cli/plan.ts'
 import { exitCodeOf, toJson, toText } from './cli/report.ts'
-import { firstLine } from './cli/result.ts'
+import { firstLine } from './kit/result.ts'
 import { runAudit } from './cli/run.ts'
 import { buildSnippet } from './cli/snippet.ts'
 

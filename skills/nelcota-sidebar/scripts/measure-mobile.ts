@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 import { clickToggle, measure, settle, withPage, type Page, type Session } from './measure-browser.ts'
 import { findBugs } from './measure-bugs.ts'
-import { isRecord } from './measure-cdp.ts'
+import { isRecord } from './kit/result.ts'
 import { shoot } from './measure-states.ts'
 
 const PHONE = { width: 390, height: 844 }

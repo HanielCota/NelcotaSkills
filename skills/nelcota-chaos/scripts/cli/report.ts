@@ -4,7 +4,7 @@ import { SEVERITY_RANK } from '../probe/group.ts'
 import type { RawGroup, Severity, Snapshot } from '../probe/types.ts'
 import type { FailOn } from './args.ts'
 import type { PlanRecord } from './plan.ts'
-import { isRecord } from './result.ts'
+import { isRecord } from '../kit/result.ts'
 
 export type Sum = { critical: number; major: number; warning: number }
 

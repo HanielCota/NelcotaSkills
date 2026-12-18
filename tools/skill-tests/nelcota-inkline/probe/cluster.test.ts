@@ -1,10 +1,7 @@
 import { expect, test } from 'bun:test'
 
-import {
-  buildClusters,
-  groupKey,
-} from '../../../../skills/nelcota-inkline/scripts/probe/cluster.ts'
-import type { Cause, Finding } from '../../../../skills/nelcota-inkline/scripts/probe/types.ts'
+import { buildClusters, groupKey } from '#skills/nelcota-inkline/scripts/probe/cluster.ts'
+import type { Cause, Finding } from '#skills/nelcota-inkline/scripts/probe/types.ts'
 
 const activeBorder: Cause = {
   el: 'a.nav-item.is-active',

@@ -11,7 +11,7 @@ import { compareReports, comparisonText, composeShots, exitCodeOfComparison, rea
 import { loadConfig } from './cli/config.ts'
 import { resolvePlan, type Previous } from './cli/plan.ts'
 import { exitCodeOf, toJson, toText, type Report } from './cli/report.ts'
-import { firstLine, ok, type Result } from './cli/result.ts'
+import { firstLine, ok, type Result } from './kit/result.ts'
 import { runAudit } from './cli/run.ts'
 import { buildSnippet } from './cli/snippet.ts'
 

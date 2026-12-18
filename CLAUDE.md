@@ -18,7 +18,7 @@ The site is generated **statically** (every route is prerendered at build time) 
   - **Oxlint** for linting, with type-aware rules and React plugins (`oxlint.config.ts`), and **better-tailwindcss** through `jsPlugins` for Tailwind classes: Tailwind's own canonical form, unknown, conflicting, duplicate or deprecated classes, fixed by `lint:fix`
   - **Oxfmt** for formatting, import sorting and Tailwind class sorting (`oxfmt.config.ts`)
 - **Bun Test** + Testing Library (happy-dom DOM) for tests
-- Quality tooling inherited from NelcotaEnterprise in `tools/`: our own Oxlint plugin (`tools/quality`), structure checker + Knip (`tools/structure`), React Doctor and typecheck with **tsrs** and **tsc** across the three TypeScript profiles
+- Quality tooling inherited from NelcotaEnterprise in `tools/`: our own Oxlint plugin (`tools/quality`), structure checker + Knip (`tools/structure`), React Doctor and typecheck with **tsrs** and **tsc** across the four TypeScript profiles (site, browser, skills, tools)
 - **Solar Icons** (`@solar-icons/react`, linear style, one import per icon) only through the `Icon` component in `src/shared/ui`
 - **Caddy** serving the build in production
 
@@ -59,10 +59,14 @@ This project uses **the latest version of everything**, not LTS.
 Single project (no monorepo). There is only one app, so `apps/` and `packages/` would be weight with no benefit.
 
 ```
-skills/                       ← content only, no code; installed whole
+skills/                       ← content only; each folder is installed whole
+  tsconfig.json               ← the skills' TypeScript profile (Node types only); not installed
   <skill-name>/
     SKILL.md
     references/ …
+    scripts/kit/              ← optional: copies of kit/, written by `bun run sync:kit`
+
+kit/                          ← scripts shared by several skills (CDP client, Result), the single source
 
 showcase/                     ← optional, read only by the site, never installed
   <skill-name>/
@@ -73,17 +77,29 @@ showcase/                     ← optional, read only by the site, never install
       depois.md | depois.png    (after)
 
 src/
-  core/                       ← pure domain: read and validate skills
-    parse/  validate/  read/  asset/  render/  result/  skill/
+  contract/                   ← rules the core and the browser share: skill name, media types, paths
+  core/                       ← read, validate and render skills; no UI
+    domain/                   ← Skill and Showcase types, frontmatter schemas, Result
+    source/                   ← reads skills/ and showcase/ from disk
+    catalog/                  ← loadCatalog(): read once per build, find(name)
+    render/                   ← Markdown → sanitized HTML
+    publish/                  ← which files a showcase picture is published as
+    runtime/                  ← Bun's YAML and HTMLRewriter, read off the runtime
     __fixtures__/             ← test skills and showcases (never in skills/)
     index.ts
   modules/                    ← site features
     catalog/                  ← listing, cards, search
     skill/                    ← skill page
     showcase/                 ← before/after, slider, toggle, typing
-    install/                  ← install command, copy button, sizes
+    install/                  ← install command, copy button, assistants
   shared/
-    ui/                       ← base components (icon, header, trusted HTML)
+    ui/                       ← base components (icon, logo, cards, backdrops)
+    layout/                   ← site header, footer, page width, preloaded assets
+    router/                   ← error pages, URL rewrites, route focus, section links
+    html/                     ← TrustedHtml and its Trusted Types policy
+    seo/                      ← page head, sitemap and robots.txt
+    format/                   ← sizes and other display formatting
+    illustration/             ← hero and garden pictures
     motion/                   ← animation utilities + reduced motion
     i18n/                     ← pt-BR.json + t()
   routes/                     ← TanStack Router routes, thin
@@ -96,7 +112,9 @@ src/
   router.tsx
 
 tools/
-  skills/                     ← validate-skills.ts and build-assets.ts (import from #core)
+  build/                      ← Vite skills plugin, image encoding, postbuild (CSP + precompression)
+  skills/                     ← validate-skills, sync-kit and the Node smoke test
+  skill-tests/                ← tests of the skills' scripts and of kit/, outside the installed folders
   quality/                    ← Oxlint plugin, rule tests, typecheck
   structure/                  ← where each file may live
   testing/                    ← test DOM and the preview static server
@@ -118,7 +136,8 @@ bun.lock
 ### Responsibilities
 
 - `skills/` is content only. Adding a skill must never require changing code.
-- `src/core` **knows nothing about React, TanStack Router/Start or UI**. It is pure TypeScript, testable in isolation, used by the site and by `tools/skills/`.
+- `src/contract` holds the few rules both sides need (the skill name pattern and the server function parameters, media sizes, published paths). It imports only `zod`.
+- `src/core` **knows nothing about React, TanStack Router/Start or UI**. It is pure TypeScript, testable in isolation, used by the site and by `tools/`. The `domain` area has no `node:*`; reading the disk lives in `source`, and server code gets skills only through `loadCatalog(process.env)`.
 - `src/modules` is organized **by feature**, not by file type.
 - `src/routes` has no logic. A route declares the `loader`, calls the module and renders the module's components.
 
@@ -127,17 +146,19 @@ bun.lock
 - File reading happens **only on the server/at build time**. The server function (`createServerFn` with `.validator(schema)`) lives in `<module>.operations.ts` and imports `server/<module>.server.ts` directly, which calls `core`: the Start compiler replaces the `handler` with a call in the browser and removes that import from the client bundle.
 - `SKILLS_DIR=src/core/__fixtures__/valid/skills bun run build` builds the site with the test skills, useful while `skills/` is empty. The examples are always read from the `showcase/` folder beside the skills folder.
 - Since the site is static, prefer TanStack Start's **static server functions**, so data is resolved at build time.
+- A server function that takes a skill name validates it with `skillParamsSchema` from `#contract`. Zod runs `jitless` (set there), since the CSP allows no eval.
 - Routes load data through the `loader` and read it with `Route.useLoaderData()`. No `useEffect` to fetch data.
 - Every route is prerendered, including `/skills/<name>` for every skill found.
 
 ### Dependency direction
 
 ```
-routes → modules → core
-           ↓
-         shared
+routes → modules → core ─┐
+           ↓             ↓
+         shared  →   contract
 ```
 
+- `contract` imports nothing but `zod`.
 - `core` imports nothing from `modules`, `shared`, `routes`, `react` or from TanStack's React, Router or Start (`@tanstack/react-*`, `router-*`, `start-*`). TanStack Markdown and Highlight are framework-free and may be used.
 - `shared` does not import from `modules`.
 - A module only imports another through its `index.ts`.
@@ -153,14 +174,20 @@ Use native **subpath imports** (the `imports` field in `package.json`), never lo
 
 ```json
 "imports": {
+  "#contract": "./src/contract/index.ts",
   "#core": "./src/core/index.ts",
+  "#kit/*": "./kit/*",
   "#modules/*": "./src/modules/*/index.ts",
-  "#shared/*": "./src/shared/*/index.ts"
+  "#shared/*": "./src/shared/*/index.ts",
+  "#skills/*": "./skills/*"
 }
 ```
 
+`#kit/*` and `#skills/*` are for the tests in `tools/skill-tests/`; a skill's own scripts import each other relatively, since they run from the installed folder.
+
 ```ts
-import { readSkills } from '#core'
+import { skillPath } from '#contract'
+import { loadCatalog } from '#core'
 import { ShowcaseSection } from '#modules/showcase'
 import { t } from '#shared/i18n'
 ```
@@ -404,14 +431,16 @@ Widths: `page` (72rem) is the site column; `wide` (90rem) is the skill page's, s
 - The skill's `name` defines the URL: `/skills/<name>`.
 - Every skill carries the MIT license itself, since the install copies only its folder: a copy of the root `LICENSE` in `skills/<name>/LICENSE` and `license: MIT` in the `SKILL.md` frontmatter.
 - Skills install with the skills CLI: `npx skills add Nelcota/NelcotaSkills --skill <name>` (`installCommand` in `src/modules/install`). It clones the public repository and copies `skills/<name>/` whole, so the folder holds only what the user should get. There is no `.zip`.
-- Examples live in `showcase/<name>/`, outside the skill folder. A `showcase/` left inside a skill fails validation, and so does a `showcase/<name>/` with no skill. `tools/skills/build-assets.ts` publishes them to `public/showcase/` before the build: pictures become WebP at several widths with **sharp** (`publishedFiles` in `src/core/asset`), recordings are copied, and every name carries a hash of the original, so Caddy caches them for good and the page offers a `srcset`.
+- Examples live in `showcase/<name>/`, outside the skill folder. A `showcase/` left inside a skill fails validation, and so does a `showcase/<name>/` with no skill. The Vite plugin `skillsPlugin` (`tools/build/skills-plugin.ts`) publishes them with the client build, never into `public/`: pictures become WebP at several widths with **sharp** (`publishedFiles` in `src/core/publish`), recordings are copied, and every name carries a hash of the original, so Caddy caches them for good and the page offers a `srcset`. In development the plugin makes each file when the browser asks for it, and an edit in `skills/` or `showcase/` reloads the page. The same plugin writes `sitemap.xml` and `robots.txt`.
 - The `name` must match the folder name, with lowercase letters, numbers and hyphens.
 - `showcase/<name>/pagina.md` (optional) gives the skill page a plain-language title and sentence, in the frontmatter: `headline` and `summary`. Without it, the page uses a generic title and the `description`.
 - Showcase is optional. A skill without a showcase works normally, just without the before-and-after section.
 - `antes` (before) and `depois` (after) can be markdown, an image (`.png`, `.jpg`, `.webp`) or a short silent recording (`.webm`) of the real result being used, with the same gestures on both sides.
-- Markdown is rendered **at build time**, never in the browser.
+- Markdown is rendered **at build time**, never in the browser, and sanitized there (`src/core/render/sanitize.ts`). The browser writes it only through `TrustedHtml`, whose Trusted Types policy (`build-html`) is the only one the CSP allows (`require-trusted-types-for 'script'`).
 - Before-and-after examples must be **real**: the same prompt run without and with the skill. Never make up a result.
 - With no skills, the site shows a well-designed empty state.
+- Code several skills share lives once in `kit/`. A skill that wants it creates `scripts/kit/` and runs `bun run sync:kit`, which copies the kit there with a header; `validate:skills` fails when a copy differs from `kit/` or `kit/` no longer has a file. Edit `kit/`, never the copies.
+- The skills run on the user's machine with Node's type stripping (Node 22.18 or later, as their `SKILL.md` says): their scripts use only erasable TypeScript and `node:*`, and are checked with `skills/tsconfig.json`. CI starts every command a `SKILL.md` runs on Node 22.18 (`tools/skills/smoke-node.ts`).
 
 ---
 
@@ -431,19 +460,20 @@ Widths: `page` (72rem) is the site column; `wide` (90rem) is the skill page's, s
 ```sh
 bun install                # install dependencies
 bun run dev                # development server
-bun run build              # showcase images + build with prerender
+bun run build              # build with prerender (skills plugin publishes the showcase media), then CSP + precompression
 bun run preview            # serve the build locally
 
 bun run lint               # oxlint (type-aware, TypeScript errors + quality plugin)
 bun run lint:fix           # oxlint with auto-fix
 bun run fmt                # oxfmt + lint:fix (also fixes Tailwind classes) + oxfmt
 bun run fmt:check          # oxfmt --check
-bun run typecheck          # tsrs and tsc across the three profiles
+bun run typecheck          # tsrs and tsc across the four profiles
 bun run test               # bun test
 bun run test:rules         # checks that each lint rule fires
 bun run check:structure    # file locations + Knip
 bun run check:react        # React Doctor
-bun run validate:skills    # validate the skills/ folder (our validator + TanStack Intent)
+bun run validate:skills    # validate skills/ (our validator, kit copies, TanStack Intent, Node smoke test)
+bun run sync:kit           # copy kit/ into every skill that has scripts/kit/
 
 bun run check              # everything above, in CI order
 ```

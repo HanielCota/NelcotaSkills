@@ -4,21 +4,21 @@
 import { expect, test } from 'bun:test'
 import { Script } from 'node:vm'
 
-import { parseArgs } from '../../../../skills/nelcota-chaos/scripts/cli/args.ts'
-import { parseConfig } from '../../../../skills/nelcota-chaos/scripts/cli/config.ts'
-import { patternsFor } from '../../../../skills/nelcota-chaos/scripts/cli/network.ts'
+import { parseArgs } from '#skills/nelcota-chaos/scripts/cli/args.ts'
+import { parseConfig } from '#skills/nelcota-chaos/scripts/cli/config.ts'
+import { patternsFor } from '#skills/nelcota-chaos/scripts/cli/network.ts'
 import {
   parseViewport,
   resolvePlan,
   viewportName,
-} from '../../../../skills/nelcota-chaos/scripts/cli/plan.ts'
-import { forEachLimited } from '../../../../skills/nelcota-chaos/scripts/cli/rules.ts'
+} from '#skills/nelcota-chaos/scripts/cli/plan.ts'
+import { forEachLimited } from '#skills/nelcota-chaos/scripts/cli/rules.ts'
 import {
   executionOrder,
   expandScenarios,
   SCENARIOS,
-} from '../../../../skills/nelcota-chaos/scripts/cli/scenarios.ts'
-import { buildSnippet } from '../../../../skills/nelcota-chaos/scripts/cli/snippet.ts'
+} from '#skills/nelcota-chaos/scripts/cli/scenarios.ts'
+import { buildSnippet } from '#skills/nelcota-chaos/scripts/cli/snippet.ts'
 
 const flagsOf = (...args: string[]) => {
   const parsed = parseArgs(['audit', ...args])

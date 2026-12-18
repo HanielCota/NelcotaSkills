@@ -2,21 +2,18 @@
 
 import { expect, test } from 'bun:test'
 
-import {
-  blankFields,
-  blankJsonBody,
-} from '../../../../skills/nelcota-chaos/scripts/net/json-blank.ts'
+import { blankFields, blankJsonBody } from '#skills/nelcota-chaos/scripts/net/json-blank.ts'
 import {
   emptyCollections,
   emptyJsonBody,
-} from '../../../../skills/nelcota-chaos/scripts/net/json-empty.ts'
+} from '#skills/nelcota-chaos/scripts/net/json-empty.ts'
 import {
   isDataRequest,
   isJsonResponse,
   isWrite,
   jsonHeaders,
   rewrittenHeaders,
-} from '../../../../skills/nelcota-chaos/scripts/net/requests.ts'
+} from '#skills/nelcota-chaos/scripts/net/requests.ts'
 
 const writesAreEveryNonReadMethod = () => {
   expect(isWrite('GET', undefined)).toBe(false)

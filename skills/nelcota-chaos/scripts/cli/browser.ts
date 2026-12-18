@@ -8,7 +8,7 @@ import { rm } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { isRecord } from './result.ts'
+import { isRecord } from '../kit/result.ts'
 
 export type Target = { url: string; type: string; webSocketDebuggerUrl: string }
 export type Launched = { http: string; close: () => void }

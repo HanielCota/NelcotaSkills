@@ -1,7 +1,13 @@
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 
+// The skills' DevTools client talks to a real browser over the runtime's own WebSocket, which
+// happy-dom would replace with one that never reports a refused connection.
+const runtimeWebSocket = globalThis.WebSocket
+
 // Component tests render into a simulated document. The other tests ignore it.
 GlobalRegistrator.register({ url: 'http://localhost:3000/' })
+
+globalThis.WebSocket = runtimeWebSocket
 
 const OPEN = 'data-popover-open'
 
@@ -72,7 +78,7 @@ const NODE_NAMES = new Map<number, string>([
 
 /**
  * happy-dom defines nodeName on subclasses instead of Node.prototype, so code that reads the
- * spec getter on Node.prototype (such as DOMPurify) sees an empty string.
+ * spec getter on Node.prototype sees an empty string.
  */
 const fixNodeName = () => {
   Object.defineProperty(Node.prototype, 'nodeName', {

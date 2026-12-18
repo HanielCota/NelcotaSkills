@@ -2,10 +2,7 @@ import { expect, test } from 'bun:test'
 import { readdirSync } from 'node:fs'
 import { Script } from 'node:vm'
 
-import {
-  buildSnippet,
-  PROBE_FILES,
-} from '../../../../skills/nelcota-inkline/scripts/cli/snippet.ts'
+import { buildSnippet, PROBE_FILES } from '#skills/nelcota-inkline/scripts/cli/snippet.ts'
 
 // Compiled, never run: a syntax error or a duplicate name across probe files would only show up in the page.
 test('the probe snippet parses as one script', () => {

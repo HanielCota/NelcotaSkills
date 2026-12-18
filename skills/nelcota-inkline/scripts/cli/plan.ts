@@ -8,7 +8,7 @@ import { PROBE_DEFAULTS } from '../probe/probe.ts'
 import type { ProbeOptions } from '../probe/types.ts'
 import type { FailOn, Flags } from './args.ts'
 import { parseSize, type Breakpoint, type Config, type Scenario } from './config.ts'
-import { allFields, fail, ok, type Result } from './result.ts'
+import { allFields, fail, ok, type Result } from '../kit/result.ts'
 
 export type Plan = {
   target: string | null

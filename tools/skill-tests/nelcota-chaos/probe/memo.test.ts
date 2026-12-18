@@ -3,7 +3,7 @@
 
 import { expect, test } from 'bun:test'
 
-import { createGrid, nearby } from '../../../../skills/nelcota-chaos/scripts/probe/geometry.ts'
+import { createGrid, nearby } from '#skills/nelcota-chaos/scripts/probe/geometry.ts'
 import {
   cached,
   climbWithin,
@@ -14,7 +14,7 @@ import {
   pushTo,
   type Climbed,
   type ClimbStep,
-} from '../../../../skills/nelcota-chaos/scripts/probe/memo.ts'
+} from '#skills/nelcota-chaos/scripts/probe/memo.ts'
 
 type Node = { id: string; parent: Node | null; value: number; isOpaque?: boolean }
 

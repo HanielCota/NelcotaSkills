@@ -1,10 +1,8 @@
 import { Link } from '@tanstack/react-router'
 
-import { InstallCommand, installCommand } from '#modules/install'
+import { type Agent, InstallCommand, installCommand } from '#modules/install'
 import { t } from '#shared/i18n'
-import { sectionLink } from '#shared/ui'
-
-import type { Agent } from './install-agents'
+import { sectionLink } from '#shared/router'
 
 type AgentSceneProps = {
   agent: Agent

@@ -1,8 +1,8 @@
+import type { MediaSize } from '#contract'
 import { t } from '#shared/i18n'
 import { useReducedMotion } from '#shared/motion'
 
 import { useVideoPlayback } from '../hooks/use-video-playback'
-import type { MediaSize } from '../showcase.types'
 import { AnswerCard } from './answer-card'
 
 type VideoTileProps = {

@@ -2,7 +2,7 @@
 
 import { readFileSync } from 'node:fs'
 
-import { isRecord } from './measure-cdp.ts'
+import { isRecord } from './kit/result.ts'
 import { findBrowser } from './measure-chrome.ts'
 import type { Options } from './measure-options.ts'
 import { openBrowser, type Browser, type ContextSettings, type Page } from './measure-page.ts'

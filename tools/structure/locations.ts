@@ -15,6 +15,7 @@ const registeredFiles = new Set([
   'package.json',
   'renovate.json',
   'tsconfig.client.json',
+  'skills/tsconfig.json',
   'tsconfig.json',
   'vite.config.ts',
   'src/router.tsx',
@@ -35,6 +36,7 @@ const moduleFile = new RegExp(
 )
 
 const areas = [
+  ['src/contract', /^src\/contract\/[\w-]+(?:\.test)?\.ts$/, 'src/contract/<rule>.ts'],
   [
     'src/core',
     /^src\/core\/(?:index\.ts|[\w-]+\/[\w.-]+\.ts|__fixtures__\/.+)$/,
@@ -44,6 +46,7 @@ const areas = [
   ['src/shared', /^src\/shared\/[^/]+\/.+$/, 'src/shared/<responsibility>/'],
   ['src/routes', /^src\/routes\/.+\.tsx?$/, 'a TanStack route'],
   ['src/styles', /^src\/styles\/[\w-]+\.css$/, 'src/styles/<sheet>.css'],
+  ['kit', /^kit\/[\w-]+\.ts$/, 'kit/<shared script>.ts'],
   ['skills', /^skills\/(?:\.gitkeep|[^/]+\/.+)$/, 'skills/<name>/'],
   ['showcase', /^showcase\/[^/]+\/.+$/, 'showcase/<skill>/'],
   ['tools', /^tools\/[^/]+\/.+$/, 'tools/<purpose>/'],

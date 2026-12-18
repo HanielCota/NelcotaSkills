@@ -2,10 +2,10 @@
 
 import { expect, test } from 'bun:test'
 
-import type { Cdp } from '../../../../skills/nelcota-chaos/scripts/cli/cdp.ts'
-import { installNetwork } from '../../../../skills/nelcota-chaos/scripts/cli/network.ts'
-import { openPage } from '../../../../skills/nelcota-chaos/scripts/cli/page.ts'
-import { watchRuntime } from '../../../../skills/nelcota-chaos/scripts/cli/runtime.ts'
+import { installNetwork } from '#skills/nelcota-chaos/scripts/cli/network.ts'
+import { openPage } from '#skills/nelcota-chaos/scripts/cli/page.ts'
+import { watchRuntime } from '#skills/nelcota-chaos/scripts/cli/runtime.ts'
+import type { Cdp } from '#skills/nelcota-chaos/scripts/kit/cdp.ts'
 
 type Listener = (params: unknown) => void
 type Emit = (method: string, params: unknown) => void
@@ -58,6 +58,7 @@ const fakeCdp = (answer: Answer = () => ({})) => {
     },
     on,
     once,
+    session: () => cdp,
     close: () => undefined,
   }
 

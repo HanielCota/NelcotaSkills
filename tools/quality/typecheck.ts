@@ -4,7 +4,12 @@ import { dirname, relative, resolve } from 'node:path'
 import { $ } from 'bun'
 import { z } from 'zod'
 
-const projects = ['tsconfig.json', 'tsconfig.client.json', 'tools/tsconfig.json']
+const projects = [
+  'tsconfig.json',
+  'tsconfig.client.json',
+  'skills/tsconfig.json',
+  'tools/tsconfig.json',
+]
 
 // Each strict family flag is checked on its own, because an explicit false overrides strict.
 export const profileSchema = z.object({
@@ -28,7 +33,12 @@ export const profileSchema = z.object({
 
 const sourceFiles = (cwd: string) => {
   const pattern = '*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'
-  const files = globSync([pattern, `{src,tools}/**/${pattern}`], { cwd })
+  const files = globSync(
+    [pattern, `{src,tools,kit}/**/${pattern}`, `skills/*/scripts/**/${pattern}`],
+    {
+      cwd,
+    },
+  )
 
   return new Set(files.map((file) => resolve(cwd, file)))
 }

@@ -1,6 +1,6 @@
 // Parses shortcut chords like "ControlOrMeta+B", "Escape", "Tab", "Control+\\" into CDP key events.
 
-import type { Cdp } from './measure-cdp.ts'
+import type { Cdp } from './kit/cdp.ts'
 
 export type KeyEventSpec = {
   key: string

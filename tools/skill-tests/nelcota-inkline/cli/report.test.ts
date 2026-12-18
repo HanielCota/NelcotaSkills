@@ -5,7 +5,7 @@ import {
   diffText,
   hasFailedRun,
   hasRegression,
-} from '../../../../skills/nelcota-inkline/scripts/cli/compare.ts'
+} from '#skills/nelcota-inkline/scripts/cli/compare.ts'
 import {
   buildReport,
   exitCodeOf,
@@ -14,17 +14,14 @@ import {
   toJson,
   toText,
   type RunReport,
-} from '../../../../skills/nelcota-inkline/scripts/cli/report.ts'
+} from '#skills/nelcota-inkline/scripts/cli/report.ts'
 import {
   findDeclaration,
   splitValues,
   tokenOf,
   winningDeclaration,
-} from '../../../../skills/nelcota-inkline/scripts/cli/rules.ts'
-import type {
-  Cluster,
-  Summary,
-} from '../../../../skills/nelcota-inkline/scripts/probe/types.ts'
+} from '#skills/nelcota-inkline/scripts/cli/rules.ts'
+import type { Cluster, Summary } from '#skills/nelcota-inkline/scripts/probe/types.ts'
 
 const summary = (miss: number, warn: number): Summary => ({
   miss,
