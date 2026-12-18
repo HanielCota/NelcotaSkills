@@ -1,0 +1,191 @@
+---
+name: nelcota-focus
+description: >-
+  Audits and fixes keyboard and focus behavior in a real browser by pressing
+  real keys: walks the page with Tab, sees in pixels whether each focus ring
+  shows, finds focus hidden in closed drawers or under sticky bars, tab order
+  that jumps against the layout, clickable divs the keyboard cannot reach and
+  nameless buttons, then opens every dialog, menu and popover from the keyboard
+  to check focus in, Tab containment, arrow keys, Esc and focus return. Fixes
+  with the native platform (dialog, popover, commandfor, focusgroup, inert,
+  :focus-visible) instead of hand-made traps. Use when the user asks for a
+  keyboard, focus, tab order or accessibility pass, says a modal or menu does
+  not work with the keyboard, the ring is gone, or focus gets lost. Not for
+  color contrast in general, alignment or redesigns.
+license: MIT
+---
+
+# Nelcota Focus
+
+A keyboard user sees one thing at a time: the element with focus. When its
+ring is gone, when it sits under a sticky bar or inside a closed drawer, when
+Tab jumps backwards, or when a modal lets focus slip out behind it, the page is
+broken for them even though it looks fine with a mouse. Static linters cannot
+see any of this: it only shows when keys are pressed.
+
+Nelcota Focus presses them. It walks the page with real Tab presses in a
+Chromium, captures the area of each stop with and without focus to see whether
+anything changes on screen, asks the browser for the accessible name, then
+opens each dialog, menu and popover with Enter and tests it with Tab, the
+arrows and Esc. Findings with one cause are one finding: a single
+`:focus { outline: none }` that removes the ring from fourteen buttons is one
+thing to fix.
+
+## What it checks
+
+| Rule | What a keyboard user meets | WCAG |
+|---|---|---|
+| `no-ring` | focus moves and nothing on screen changes | 2.4.7 |
+| `hidden-focus` | focus goes into something not drawn: a closed drawer, a collapsed panel | 2.4.7 |
+| `obscured` | the focused element is under a sticky header, a cookie bar, a fixed footer, going forward or back with Shift+Tab | 2.4.11 |
+| `sideways` | focus scrolls the page sideways: something is wider than the screen | 1.4.10 |
+| `clipped-ring` | the ring shows, but a container with `overflow: hidden` cuts part of it | 2.4.7 |
+| `order` | Tab goes backwards against the layout, with the CSS that reorders it | 2.4.3 |
+| `positive-tabindex` | `tabindex` above 0 forces an order of its own | 2.4.3 |
+| `unreachable` | it looks clickable (hand cursor) and Tab never reaches it | 2.1.1 |
+| `no-name` | a screen reader reads only "button" | 4.1.2 |
+| `stuck`, `trap` | Tab stops moving, or cycles among a few stops | 2.1.2 |
+| `no-keyboard-open` | Enter on an opener does nothing | 2.1.1 |
+| `no-focus-in` | a modal or menu opens and focus stays behind | 2.4.3 |
+| `trap-leak` | Tab leaves an open modal for the page behind it | 2.4.3 |
+| `no-escape` | Esc does not close it | 2.1.2 |
+| `focus-lost` | it closes and focus falls to the page instead of the opener | 2.4.3 |
+| `no-arrows` | a menu ignores the arrow keys (warn) | APG |
+| `handmade-modal` | a `div` with `role="dialog"` where `<dialog>` does it all (warn) | APG |
+
+How each one is measured, and its false positives:
+[references/checks.md](references/checks.md).
+
+## Requirements
+
+- Node 22.18 or later (runs the `.ts` scripts directly), or Bun.
+- Any Chromium: Chrome, Edge, Chromium or a Playwright download. Found on its
+  own; set `CHROME_PATH` or `--browser` to pick one.
+- No dependencies to install.
+
+## The loop
+
+Copy this checklist into the work and tick it as you go.
+
+```
+- [ ] 1. Baseline: audit, save the report, look at the screenshot
+- [ ] 2. Read the findings worst first
+- [ ] 3. Fix each finding at its cause, with the native platform
+- [ ] 4. Re-audit, then compare with the baseline
+- [ ] 5. Deliver: "issue N → 0" and the before/after screenshots
+```
+
+### 1. Baseline
+
+Run from the project folder, with the dev server URL or a file path:
+
+```sh
+node <skill>/scripts/focus.ts audit http://localhost:5173 --out .focus/before --format text
+```
+
+It audits a desktop width (1280x800) and a narrow one (390x844), the layout a
+keyboard user gets at 400% zoom, where drawers and menus change. Pass
+`--viewport <WxH>` (repeatable) for other widths. Each run writes
+`<out>/<viewport>.png`: the page with every tab stop numbered in order, pink
+where the stop has a finding. Look at it first: a jump, a gap or a stop off the
+edge of the page shows there at a glance.
+
+Openers are found by their markup (`commandfor`, `popovertarget`,
+`aria-haspopup`, `aria-expanded`). An opener with none of these (a button whose
+click handler shows a modal) is invisible to the audit: read the code for
+buttons that open an overlay, pass each with `--opener <selector>` (repeat the flag for
+several) on every audit, before and after, and give it `commandfor` when you fix it. Opening uses
+Enter on the real page, so point the audit at a dev or test environment, never
+at production data.
+
+### 2. Read the findings
+
+Findings come sorted by severity (`issue`, then `warn`), then by rule. Each
+says which elements (`els`, `n` in all), the `cause` when one was found (the
+CSS rule, the hiding element, the bar on top, the reordering declaration) and
+the `fix`. Field reference: [references/output.md](references/output.md).
+
+### 3. Fix at the cause, native first
+
+The modern fix deletes code. The browser now does what hand-made focus
+management used to do, and does it right:
+
+| Finding | Fix |
+|---|---|
+| `no-ring` | `:focus-visible { outline: 2px solid …; outline-offset: 2px }`; delete the rule in `cause` |
+| `hidden-focus` | `inert` on the closed panel (or `hidden`, or make it a popover) |
+| `obscured` | `scroll-padding-top/bottom` on `html` = the bar height (per width, when the bar wraps on phones); `padding-bottom` on the page under a bottom bar |
+| `sideways` | `min-width: 0` on the grid or flex child that grew, or `overflow-x: auto` on the row itself |
+| `clipped-ring` | negative `outline-offset` on those controls, or padding on the container |
+| `order`, `positive-tabindex` | move the element in the DOM; drop `order`, `*-reverse`, `tabindex > 0` |
+| `unreachable` | `<button type="button">` or `<a href>` |
+| `no-name` | visible text, or `aria-label` on an icon-only button |
+| modal findings | `<dialog>` opened by `<button command="show-modal" commandfor="id">`; `closedby="any"` for click outside |
+| menu findings | `<div popover>` opened by `command="toggle-popover"`, `autofocus` on the first item, `focusgroup="menu"` |
+
+Rules that keep a fix modern and correct, in full in
+[references/native.md](references/native.md):
+
+- Never two systems at once: no focus trap, `inert` toggling or Esc handler on
+  a native modal `<dialog>`, no roving tabindex next to a native `focusgroup`.
+- Features not yet everywhere (`focusgroup`, `closedby`, `interestfor`) are
+  feature-detected; their fallback loads only where they are missing.
+- In React, pass the new attributes as they are (`commandfor`, `command`,
+  `focusgroup`) and call `showModal()` through a ref. Do not replace them with
+  state and effects.
+- Do not hide the ring for mouse users with `:focus { outline: none }`:
+  `:focus-visible` already shows it only for the keyboard.
+- Changing an opener's markup or a shared component changes every screen that
+  uses it: say so to the user first.
+
+### 4. Re-audit and compare
+
+```sh
+node <skill>/scripts/focus.ts audit http://localhost:5173 --out .focus/after --format text
+node <skill>/scripts/focus.ts compare .focus/before .focus/after
+```
+
+`compare` prints `desktop: issue 9 → 0 · warn 3 → 0` per run and lists any
+finding the fix created; it exits 1 on a new finding and 3 when a run failed.
+A run that reports `error` measured nothing, so its zero is not a pass.
+
+Stop when no `issue` is left. If the same finding survives two attempts, stop
+and show it to the user rather than stacking workarounds.
+
+### 5. Deliver
+
+A short message: the line from `compare`, one sentence per finding on what
+changed and where, and the before and after screenshots. One line on what was
+not checked (a page behind a login, an opener without markup, a flow that
+removes items). Then delete `.focus/` or add it to `.gitignore`.
+
+## Logged-in apps
+
+Chrome 136 and later accept remote debugging only on a separate profile. Start
+one, sign in there yourself, then attach:
+
+```powershell
+& "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9222 --user-data-dir="$env:LOCALAPPDATA\focus-chrome"
+```
+
+```sh
+# macOS: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 --user-data-dir="$HOME/.focus-chrome"
+node <skill>/scripts/focus.ts audit --cdp http://127.0.0.1:9222 --tab dashboard --format text
+```
+
+The audit reloads that tab between openers and restores its viewport at the
+end. Never type the user's password: ask them to sign in.
+
+## In CI
+
+`--fail-on issue` exits 1 when any issue is found (`warn` counts warnings too).
+Exit 2 is a usage error and 3 a browser or page error, so a broken run never
+passes as clean. Default output is compact JSON; `--format text` for logs.
+
+## Files
+
+- `scripts/focus.ts`: the CLI. Run it; do not read it to use it.
+- `scripts/probe/`: what runs in the page. Read only to debug a measurement.
+- `scripts/cli/`: the Tab walk, the openers, the report and compare.
+- `examples/broken.html`: a settings page with the usual keyboard failures
+  planted; `examples/fixed.html` is the same page fixed with native features.

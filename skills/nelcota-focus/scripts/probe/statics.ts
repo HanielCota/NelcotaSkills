@@ -1,0 +1,52 @@
+// What the Tab key can never show: things that look clickable but take no focus, and tabindex above zero.
+
+import { boxOf } from './geometry.ts'
+import { selectorOf } from './selector.ts'
+import type { StaticFinding } from './types.ts'
+
+const INTERACTIVE = 'a[href], button, input, select, textarea, summary, label, iframe, [contenteditable=""], [contenteditable="true"], audio[controls], video[controls]'
+const FOCUSABLE = `${INTERACTIVE}, [tabindex]`
+// A page with more elements than this is scanned only this far: the audit must stay fast.
+const SCAN_LIMIT = 6000
+
+const hasPointer = (el: Element | null) => el !== null && getComputedStyle(el).cursor === 'pointer'
+
+const isOnScreen = (el: Element) => {
+  const rect = el.getBoundingClientRect()
+
+  return rect.width > 0 && rect.height > 0 && el.checkVisibility({ visibilityProperty: true })
+}
+
+// The outermost element that shows a hand cursor and that no Tab press can reach: its children inherit the cursor.
+const isUnreachable = (el: HTMLElement) => {
+  if (el.tabIndex >= 0 || !hasPointer(el) || hasPointer(el.parentElement)) return false
+
+  if (el.closest(INTERACTIVE) !== null || el.closest('[inert]') !== null) return false
+
+
+  return el.querySelector(FOCUSABLE) === null && isOnScreen(el)
+}
+
+const staticBox = (el: Element) => boxOf(el.getBoundingClientRect(), scrollX, scrollY)
+
+const handlerOf = (el: HTMLElement) => (el.hasAttribute('onclick') ? 'onclick attribute' : 'cursor: pointer')
+
+const unreachable = (scope: Element): StaticFinding[] =>
+  [...scope.querySelectorAll('*')]
+    .slice(0, SCAN_LIMIT)
+    .filter((el): el is HTMLElement => el instanceof HTMLElement && isUnreachable(el))
+    .map((el) => ({ rule: 'unreachable', sel: selectorOf(el), cause: `<${el.localName}> with ${handlerOf(el)}, no tabindex and no role`, box: staticBox(el) }))
+
+const positiveTabindex = (scope: Element): StaticFinding[] =>
+  [...scope.querySelectorAll('[tabindex]')]
+    .filter((el) => el instanceof HTMLElement && el.tabIndex > 0)
+    .map((el) => ({ rule: 'positive-tabindex', sel: selectorOf(el), cause: `tabindex="${el.getAttribute('tabindex') ?? ''}"`, box: staticBox(el) }))
+
+export const statics = (scope: string): StaticFinding[] => {
+  const root = document.querySelector(scope)
+
+  if (root === null) return []
+
+
+  return [...unreachable(root), ...positiveTabindex(root)]
+}

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projeto · Configurações</title>
+<style>
+  :root { --bg: #f6f6f8; --card: #fff; --ink: #18181b; --muted: #5f5f6b; --line: #e3e3e8; --accent: #4f46e5; --danger: #c0262d; }
+  * { box-sizing: border-box; }
+  /* Fixed: the end of the page can scroll clear of the cookie bar, and focus moves clear of the sticky header. */
+  html { scroll-padding-top: 72px; scroll-padding-bottom: 88px; }
+  body { margin: 0; padding-bottom: 80px; font: 15px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  /* Fixed: one visible ring for keyboard focus. */
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  a { color: var(--accent); }
+  button { font: inherit; color: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--card); padding: 8px 14px; }
+  .topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .topbar nav { display: flex; gap: 16px; margin-right: auto; }
+  .icon-button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; }
+  /* Fixed: a native popover menu, anchored to its button. */
+  #account-button { anchor-name: --account; }
+  .menu { position-anchor: --account; position-area: bottom span-left; margin: 8px 0 0; min-width: 180px; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); }
+  .menu [role="menu"] { display: grid; }
+  .menu button { border: 0; text-align: left; }
+  /* Fixed: the closed drawer is inert, so its links leave the tab order. */
+  .drawer { position: fixed; inset: 0 auto 0 0; width: 280px; padding: 24px; background: var(--card); transform: translateX(-100%); display: grid; align-content: start; gap: 12px; }
+  main { max-width: 760px; margin: 32px auto; padding: 0 24px; display: grid; gap: 24px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+  h1 { font-size: 28px; margin: 0; } h2 { font-size: 18px; margin: 0 0 16px; }
+  label { display: grid; gap: 6px; margin-bottom: 16px; color: var(--muted); }
+  input, select { font: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); }
+  .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  /* Fixed: each plan is a real button. */
+  .plan { border: 1px solid var(--line); border-radius: 10px; padding: 16px; text-align: left; }
+  .plan[aria-pressed="true"] { border-color: var(--accent); }
+  /* Fixed: the DOM order is the order on screen. */
+  .actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .danger { color: var(--danger); }
+  dialog { width: min(420px, 90vw); border: 0; border-radius: 12px; padding: 24px; }
+  dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+  footer { max-width: 760px; margin: 0 auto 24px; padding: 0 24px; display: flex; gap: 16px; }
+  .cookies { position: fixed; inset: auto 0 0 0; height: 80px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background: #18181b; color: #fff; }
+  .cookies button { color: var(--ink); }
+  .cookies button:focus-visible { outline-color: #fff; }
+  @media (max-width: 600px) { .plans { grid-template-columns: 1fr; } .topbar nav { display: none; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a href="#">Nelcota</a>
+  <nav><a href="#">Projetos</a><a href="#">Equipe</a><a href="#">Faturamento</a></nav>
+  <button class="icon-button" type="button" aria-label="Notificações"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></button>
+  <button type="button" id="account-button" aria-haspopup="menu" commandfor="account-menu" command="toggle-popover">Conta</button>
+  <div class="menu" id="account-menu" popover>
+    <div role="menu" focusgroup="menu nomemory" aria-labelledby="account-button">
+      <button type="button" role="menuitem" autofocus>Perfil</button>
+      <button type="button" role="menuitem">Preferências</button>
+      <button type="button" role="menuitem">Sair</button>
+    </div>
+  </div>
+</header>
+
+<nav class="drawer" aria-label="Menu" inert>
+  <a href="#">Início</a><a href="#">Projetos</a><a href="#">Equipe</a><a href="#">Faturamento</a>
+</nav>
+
+<main>
+  <h1>Configurações do projeto</h1>
+  <section>
+    <h2>Geral</h2>
+    <label>Nome do projeto <input value="Painel de vendas"></label>
+    <label>Fuso horário <select><option>América/São Paulo</option><option>UTC</option></select></label>
+    <div class="actions">
+      <button type="button">Cancelar</button>
+      <button type="button" class="primary">Salvar</button>
+    </div>
+  </section>
+  <section>
+    <h2>Plano</h2>
+    <div class="plans">
+      <button type="button" class="plan" aria-pressed="false"><strong>Grátis</strong><br>3 projetos</button>
+      <button type="button" class="plan" aria-pressed="true"><strong>Pro</strong><br>Projetos ilimitados</button>
+      <button type="button" class="plan" aria-pressed="false"><strong>Empresa</strong><br>SSO e auditoria</button>
+    </div>
+  </section>
+  <section>
+    <h2>Zona de perigo</h2>
+    <p>Excluir o projeto apaga todos os painéis e relatórios.</p>
+    <button type="button" class="danger" commandfor="delete-dialog" command="show-modal">Excluir projeto</button>
+  </section>
+  <details class="faq"><summary>Como cancelo?</summary><p>Veja a <a href="#">política de cancelamento</a>.</p></details>
+</main>
+
+<footer><a href="#">Ajuda</a><a href="#">Privacidade</a><a href="#">Status</a></footer>
+
+<!-- Fixed: a native modal. Focus in, inert page, Esc and focus back to the opener come from the browser. -->
+<dialog id="delete-dialog" closedby="any" aria-labelledby="delete-title">
+  <h2 id="delete-title">Excluir projeto?</h2>
+  <p>Essa ação não pode ser desfeita.</p>
+  <form method="dialog" class="actions">
+    <button value="cancel" autofocus>Cancelar</button>
+    <button value="delete" class="primary">Excluir</button>
+  </form>
+</dialog>
+
+<div class="cookies"><span>Usamos cookies para lembrar suas preferências.</span><button type="button">Aceitar</button></div>
+
+<script>
+  for (const plan of document.querySelectorAll('.plan')) {
+    plan.addEventListener('click', () => {
+      for (const each of document.querySelectorAll('.plan')) each.setAttribute('aria-pressed', String(each === plan))
+    })
+  }
+
+  // Arrow keys in the menu: native focusgroup where the browser has it, a small fallback where it does not.
+  if (!('focusGroup' in HTMLElement.prototype)) {
+    for (const group of document.querySelectorAll('[focusgroup~="menu"]')) {
+      group.addEventListener('keydown', (event) => {
+        const items = [...group.querySelectorAll('[role="menuitem"]')]
+        const index = items.indexOf(document.activeElement)
+        const moves = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: items.length - 1 }
+        if (!(event.key in moves) || index === -1) return
+        event.preventDefault()
+        items[(moves[event.key] + items.length) % items.length].focus()
+      })
+    }
+  }
+</script>
+</body>
+</html>
