@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import type { Cluster, Summary } from '../probe/types.ts'
-import { findBrowser, launchBrowser, listTargets, pickTarget } from './browser.ts'
+import { findBrowser, launchBrowser, listTargets, pickTarget } from '../kit/browser.ts'
 import { connectCdp } from '../kit/cdp.ts'
 import { openPage, type Page } from './page.ts'
 import { fileNameOf, fromJson, type Report } from './report.ts'
@@ -161,7 +161,7 @@ export const composeShots = async (diffs: Diff[], outDir: string, browserPath: s
   if (pairs.length === 0 || executable === null) return []
 
 
-  const browser = await launchBrowser(executable)
+  const browser = await launchBrowser(executable, 'nelcota-inkline-')
   const lines: string[] = []
 
   try {
@@ -177,7 +177,7 @@ export const composeShots = async (diffs: Diff[], outDir: string, browserPath: s
 
     cdp.close()
   } finally {
-    browser.close()
+    await browser.close()
   }
 
   return lines

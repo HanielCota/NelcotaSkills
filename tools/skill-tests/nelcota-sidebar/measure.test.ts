@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { findBrowser } from '#skills/nelcota-sidebar/scripts/measure-chrome.ts'
+import { findBrowser } from '#skills/nelcota-sidebar/scripts/kit/browser.ts'
 
 const SCRIPT = fileURLToPath(
   new URL('../../../skills/nelcota-sidebar/scripts/measure.ts', import.meta.url),

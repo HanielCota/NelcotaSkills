@@ -1,0 +1,4 @@
+{
+  "extends": "../skills/tsconfig.json",
+  "include": ["."]
+}

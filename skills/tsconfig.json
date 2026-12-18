@@ -4,6 +4,6 @@
     "lib": ["ES2023", "ESNext.TypedArrays", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
-  "include": ["*/scripts", "../kit"],
+  "include": ["*/scripts"],
   "exclude": []
 }
