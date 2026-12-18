@@ -9,7 +9,7 @@ import { connectCdp, type Cdp } from '../kit/cdp.ts'
 import type { Breakpoint, Scenario } from './config.ts'
 import { openPage, type Page } from './page.ts'
 import type { Plan } from './plan.ts'
-import { buildReport, failedRun, runName, toRunReport, type Report, type RunReport } from './report.ts'
+import { buildReport, failedRun, fileNameOf, runName, toRunReport, type Report, type RunReport } from './report.ts'
 import { fail, firstLine, isRecord, ok, type Result } from '../kit/result.ts'
 import { enrichCauses, watchSheets } from './rules.ts'
 import { buildSnippet } from './snippet.ts'
@@ -37,6 +37,27 @@ export const scenarioUrl = (url: string, base: string | null): string | null => 
 }
 
 export const unresolvedScenario = (scenarios: Scenario[], base: string | null) => scenarios.find((scenario) => scenario.url !== null && scenarioUrl(scenario.url, base) === null) ?? null
+
+const ensureProbe = async (page: Page, snippet: string) => {
+  const present = (await page.evaluate('typeof globalThis.__inkline === "object"')) === true
+
+  if (!present) await page.evaluate(snippet)
+}
+
+const NEXT_FRAME = 'new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
+
+// The user's tab back as they had it: no emulated viewport or media, motion unfrozen. With --overlay the lines are
+// drawn again at that size: the last run laid them out for the emulated viewport, where nothing sits any more.
+export const restoreTab = async (page: Page, probe: Plan['probe'], overlay: boolean) => {
+  await page.reset()
+
+  if (!overlay) return
+
+
+  await page.evaluate(NEXT_FRAME)
+  await ensureProbe(page, buildSnippet())
+  await page.evaluate(`globalThis.__inkline.run(${JSON.stringify({ ...probe, overlay: true })})`)
+}
 
 const attach = async (http: string, plan: Plan, attached: boolean, stop: () => void): Promise<Result<Session>> => {
   // A launched browser has one blank tab to use; an attached one has the user's tabs to choose from.
@@ -70,7 +91,7 @@ const attach = async (http: string, plan: Plan, attached: boolean, stop: () => v
 
 
   const close = async () => {
-    if (attached) await page.reset().catch(() => undefined)
+    if (attached) await restoreTab(page, plan.probe, plan.overlay).catch(() => undefined)
 
     cdp.close()
     stop()
@@ -114,12 +135,6 @@ const openSession = async (plan: Plan): Promise<Result<Session>> => {
   })
 }
 
-const ensureProbe = async (page: Page, snippet: string) => {
-  const present = (await page.evaluate('typeof globalThis.__inkline === "object"')) === true
-
-  if (!present) await page.evaluate(snippet)
-}
-
 // The parts of the probe's answer the audit reads before it trusts the rest.
 const isProbeResult = (value: unknown): value is ProbeResult =>
   isRecord(value) && value['v'] === 1 && typeof value['items'] === 'number' && Array.isArray(value['clusters']) && isRecord(value['sum']) && isRecord(value['scale'])
@@ -159,7 +174,7 @@ const measure = async (session: Session, plan: Plan, name: string, screenHeight:
 
   await enrichCauses(session.cdp, result.clusters, session.sheets)
 
-  const shot = plan.shots ? join(plan.out, `${name.replace(/[^\w@.-]+/g, '-')}.png`) : null
+  const shot = plan.shots ? join(plan.out, `${fileNameOf(name)}.png`) : null
 
   if (shot !== null) await session.page.screenshot(shot, MAX_SHOT_SCREENS * screenHeight)
 
@@ -185,13 +200,47 @@ const auditOne = async (session: Session, plan: Plan, breakpoint: Breakpoint, sc
   }
 }
 
-export const runAudit = async (plan: Plan): Promise<Result<Report>> => {
+// Every selector the plan hands to the page: --scope, --ignore and the scenario steps.
+const SELECTOR_STEPS = new Set(['click', 'hover', 'focus', 'waitFor'])
+
+export const selectorsOf = (plan: Pick<Plan, 'probe' | 'scenarios'>) => [
+  plan.probe.scope,
+  ...plan.probe.ignore,
+  ...plan.scenarios.flatMap((scenario) => scenario.steps.flatMap((step) => Object.entries(step).flatMap(([key, value]) => (SELECTOR_STEPS.has(key) && typeof value === 'string' ? [value] : [])))),
+]
+
+// The first selector the browser cannot parse, or null. It is a mistake in the command or the config, found once
+// before any run, rather than the same error repeated by every run as if the page had failed.
+export const invalidSelector = async (page: Page, selectors: string[]): Promise<string | null> => {
+  const found = await page.evaluate(`(() => {
+    const fragment = document.createDocumentFragment()
+    for (const selector of ${JSON.stringify(selectors)}) {
+      try { fragment.querySelector(selector) } catch { return selector }
+    }
+    return null
+  })()`)
+
+  return typeof found === 'string' ? found : null
+}
+
+// usage: the plan itself is wrong (exit 2), not the browser or the page (exit 3).
+export type AuditResult = { ok: true; value: Report } | { ok: false; error: string; usage: boolean }
+
+export const runAudit = async (plan: Plan): Promise<AuditResult> => {
   mkdirSync(plan.out, { recursive: true })
 
   const session = await openSession(plan).catch((error: unknown) => fail<Session>(firstLine(error)))
 
-  if (!session.ok) return fail(session.error)
+  if (!session.ok) return { ok: false, error: session.error, usage: false }
 
+
+  const invalid = await invalidSelector(session.value.page, selectorsOf(plan)).catch(() => null)
+
+  if (invalid !== null) {
+    await session.value.close()
+
+    return { ok: false, error: `not a valid CSS selector: ${invalid}`, usage: true }
+  }
 
   const runs: RunReport[] = []
 
@@ -203,5 +252,5 @@ export const runAudit = async (plan: Plan): Promise<Result<Report>> => {
     await session.value.close()
   }
 
-  return ok(buildReport(plan.label, runs))
+  return { ok: true, value: buildReport(plan.label, runs) }
 }

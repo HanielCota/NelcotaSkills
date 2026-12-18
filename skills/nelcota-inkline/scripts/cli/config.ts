@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import type { Step } from './page.ts'
+import { fileNameOf } from './report.ts'
 import { allFields, allOk, fail, isRecord, ok, type Result } from '../kit/result.ts'
 
 export type Breakpoint = { name: string; width: number; height: number }
@@ -74,13 +75,26 @@ const readBreakpoint = (name: string, value: unknown): Result<Breakpoint> => {
   return fail(`breakpoints.${name} must be a width, "WxH" or { "width", "height" }, in whole pixels above 0`)
 }
 
+// Every name gives its runs their own name and screenshot: two that read the same in a file name would
+// overwrite each other's picture, and compare would match the wrong runs.
+const clashOf = (names: string[]) => names.find((name, index) => names.slice(0, index).some((earlier) => fileNameOf(earlier) === fileNameOf(name))) ?? null
+
+const unique = <T extends { name: string }>(items: Result<T[]>, what: string): Result<T[]> => {
+  if (!items.ok) return items
+
+
+  const clash = clashOf(items.value.map((item) => item.name))
+
+  return clash === null ? items : fail(`${what} "${clash}" is named twice (names are compared as in a file name)`)
+}
+
 const readBreakpoints = (value: unknown): Result<Breakpoint[]> => {
   if (value === undefined) return ok([])
 
   if (!isRecord(value)) return fail('breakpoints must be an object such as { "desktop": 1440, "mobile": 390 }')
 
 
-  return allOk(Object.entries(value).map(([name, size]) => readBreakpoint(name, size)))
+  return unique(allOk(Object.entries(value).map(([name, size]) => readBreakpoint(name, size))), 'breakpoint')
 }
 
 // The one action key of a step, such as "click" in { "click": "#save" }.
@@ -197,7 +211,7 @@ const readScenarios = (value: unknown): Result<Scenario[]> => {
   if (!Array.isArray(value)) return fail('scenarios must be a list')
 
 
-  return allOk(value.map((scenario: unknown, index) => readScenario(scenario, index)))
+  return unique(allOk(value.map((scenario: unknown, index) => readScenario(scenario, index))), 'scenario')
 }
 
 const readFailOn = (value: unknown): Result<Config['failOn']> => {

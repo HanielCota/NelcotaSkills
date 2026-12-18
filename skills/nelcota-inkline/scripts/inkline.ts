@@ -31,7 +31,7 @@ const audit = async (parsed: Parsed) => {
 
   const report = await runAudit(plan.value)
 
-  if (!report.ok) return { code: RUNTIME_ERROR, error: report.error }
+  if (!report.ok) return { code: report.usage ? USAGE_ERROR : RUNTIME_ERROR, error: report.error }
 
 
   writeFileSync(join(plan.value.out, 'report.json'), toJson(report.value))

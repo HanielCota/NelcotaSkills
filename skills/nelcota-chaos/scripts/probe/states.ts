@@ -10,8 +10,8 @@ import type { Collection, Snapshot } from './types.ts'
 import { containsComposed, type PageModel } from './walk.ts'
 
 const MAX_COLLECTIONS = 8
-const MAX_TEXTS = 3000
-const MAX_TEXT_LENGTH = 200
+// Texts longer than this are remembered by length and hash: the snapshot stays small, and every text is in it.
+const MAX_KEPT_TEXT = 64
 const MIN_REPEAT = 2
 const SECTION = 'section, article, main, aside, dialog, [role="region"], [role="main"], [class*="card"], [class*="panel"]'
 const LOADING_TEXT = /^(?:(?:loading|fetching|saving|processing|carregando|cargando|chargement|aguarde|please wait|wird geladen)\b|(?:\.{3}|…)$)/i
@@ -25,7 +25,20 @@ export const isLoadingText = (text: string) => {
 export const textsIn = (model: PageModel, scope: Element, skip: Element | null) =>
   model.texts.filter((node) => containsComposed(scope, node) && (skip === null || !containsComposed(skip, node))).map((node) => node.data.trim())
 
-const uniqueTexts = (texts: readonly string[]) => [...new Set(texts.filter((text) => text.length <= MAX_TEXT_LENGTH))].slice(0, MAX_TEXTS)
+// FNV-1a, 32 bits, as hex.
+const hashText = (text: string) => {
+  let hash = 0x81_1c_9d_c5
+
+  for (let index = 0; index < text.length; index += 1) hash = Math.imul(hash ^ text.charCodeAt(index), 0x01_00_01_93) >>> 0
+
+  return hash.toString(16)
+}
+
+// How a text is remembered: short ones as they are, long ones by length and hash. A text left out of the snapshot
+// would look new in every later run and pass for the feedback an empty or failed screen must show.
+export const textKey = (text: string) => (text.length <= MAX_KEPT_TEXT ? text : `#${String(text.length)}:${hashText(text)}`)
+
+export const knownTexts = (texts: readonly string[]) => [...new Set(texts.map(textKey))]
 
 // Signatures and per-parent counts, each computed once while one page model is read.
 type RepeatMemo = { signatures: Map<Element, string>; counts: Map<Element, Map<string, number>> }
@@ -82,10 +95,10 @@ export const takeSnapshot = (model: PageModel): Snapshot => {
   const collections: Collection[] = largest.map((el) => {
     const section = sectionOf(el)
 
-    return { sel: describe(el), section: describe(section), texts: uniqueTexts(textsIn(model, section, el)) }
+    return { sel: describe(el), section: describe(section), texts: knownTexts(textsIn(model, section, el)) }
   })
 
-  return { texts: uniqueTexts(model.texts.map((node) => node.data.trim())), collections }
+  return { texts: knownTexts(model.texts.map((node) => node.data.trim())), collections }
 }
 
 const query = (selector: string) => {
@@ -99,8 +112,9 @@ const query = (selector: string) => {
   }
 }
 
-// Text that was not there before and is not a loading message: the feedback the screen gives.
-export const newTexts = (texts: readonly string[], known: ReadonlySet<string>) => texts.filter((text) => !known.has(text) && !isLoadingText(text))
+// Text that was not there before and is not a loading message: the feedback the screen gives. known holds the
+// snapshot's keys (textKey), not the texts themselves.
+export const newTexts = (texts: readonly string[], known: ReadonlySet<string>) => texts.filter((text) => !known.has(textKey(text)) && !isLoadingText(text))
 
 export const mainScope = (model: PageModel) => {
   const main = document.querySelector('main, [role="main"]')

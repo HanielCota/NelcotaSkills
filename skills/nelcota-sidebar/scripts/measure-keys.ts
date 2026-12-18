@@ -74,6 +74,22 @@ const modifierBit = (token: string, isMac: boolean) => {
   return MODIFIERS[lower] ?? 0
 }
 
+const isModifier = (token: string) => token.toLowerCase() === 'controlormeta' || Object.hasOwn(MODIFIERS, token.toLowerCase())
+
+// A chord whose modifier is misspelled ("Ctl+B", "Mod+B") would press the bare key and report a
+// broken shortcut: it stops the run instead.
+export const findChordError = (chord: string): string | null => {
+  const parts = splitChord(chord)
+
+  if (parts.length === 0) return `--shortcut needs a key, e.g. ControlOrMeta+B`
+
+  const unknown = parts.slice(0, -1).find((token) => !isModifier(token))
+
+  if (unknown === undefined) return null
+
+  return `--shortcut: unknown modifier "${unknown}" in ${chord} (use Control, Meta, Alt, Shift or ControlOrMeta)`
+}
+
 const resolveKey = (raw: string, hasShift: boolean): KeyDef => {
   const special = SPECIAL_KEYS[raw.toLowerCase()]
 

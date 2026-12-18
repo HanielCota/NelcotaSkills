@@ -14,6 +14,7 @@ test('every snippet of measure.md is found and made global', () => {
   for (const name of [
     'SELECTORS',
     'measureSidebar',
+    'readProgress',
     'armCollapseTracker',
     'trackCollapse',
     'mapSidebar',

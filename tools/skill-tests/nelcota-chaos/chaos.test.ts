@@ -24,22 +24,6 @@ afterAll(() => {
   rmSync(work, { recursive: true, force: true })
 })
 
-// What each run printed, by its --out folder, so a missing report says why the run wrote none.
-const printed = new Map<string, string>()
-
-const remember = (
-  args: readonly string[],
-  code: number | null,
-  stdout: string,
-  stderr: string,
-) => {
-  const out = args[args.indexOf('--out') + 1]
-
-  if (!args.includes('--out') || out === undefined) return
-
-  printed.set(out, `exit ${String(code)}\n${stdout}\n${stderr}`)
-}
-
 // The example's config has no leading dot so it stays visible in the folder; a project would name it .chaosrc.json.
 const cli = (...args: string[]) => {
   const result = spawnSync(process.execPath, [CLI, ...args, '--config', 'chaosrc.json'], {
@@ -47,8 +31,6 @@ const cli = (...args: string[]) => {
     encoding: 'utf8',
     timeout: BROWSER_TIMEOUT,
   })
-
-  remember(args, result.status, result.stdout, result.stderr)
 
   return { code: result.status, stdout: result.stdout, stderr: result.stderr }
 }
@@ -63,16 +45,19 @@ const rawCli = (cwd: string, ...args: string[]) => {
   return { code: result.status, stdout: result.stdout, stderr: result.stderr }
 }
 
-const readOut = (out: string) => {
-  const file = join(work, out, 'report.json')
+// What the CLI printed on stderr for each output folder: a run that wrote no report says why there.
+const stderrOf = new Map<string, string>()
 
-  if (!existsSync(file)) {
+const readOut = (out: string) => {
+  const path = join(work, out, 'report.json')
+
+  if (!existsSync(path)) {
     throw new Error(
-      `${out}/report.json was not written; the run printed:\n${printed.get(join(work, out)) ?? '(nothing)'}`,
+      `${out}/report.json was not written; the CLI said:\n${stderrOf.get(out) ?? '(nothing)'}`,
     )
   }
 
-  const report: unknown = JSON.parse(readFileSync(file, 'utf8'))
+  const report: unknown = JSON.parse(readFileSync(path, 'utf8'))
 
   if (!isReport(report)) throw new Error(`${out}/report.json is not a nelcota-chaos report`)
 
@@ -128,7 +113,7 @@ const leavesTheControlsAlone = () => {
 }
 
 const fixedPagePassesWithoutRegressions = () => {
-  const { code, stdout } = cli(
+  const { code, stdout, stderr } = cli(
     'audit',
     'fixed.html',
     '--against',
@@ -140,6 +125,8 @@ const fixedPagePassesWithoutRegressions = () => {
     '--format',
     'text',
   )
+
+  stderrOf.set('after', stderr)
 
   expect(readOut('after').groups).toEqual([])
   expect(stdout).toContain('groups fixed')
@@ -292,7 +279,7 @@ const badConfigExitsTwo = () => {
 
 describe.skipIf(findBrowser(null) === null)('with a real Chromium', () => {
   beforeAll(() => {
-    beforeCode = cli(
+    const before = cli(
       'audit',
       '--viewports',
       '1280,375',
@@ -300,7 +287,10 @@ describe.skipIf(findBrowser(null) === null)('with a real Chromium', () => {
       join(work, 'before'),
       '--strict',
       '--no-shots',
-    ).code
+    )
+
+    beforeCode = before.code
+    stderrOf.set('before', before.stderr)
   }, BROWSER_TIMEOUT)
 
   test('finds every planted bug of examples/saas by its cause', findsEveryPlantedBug)

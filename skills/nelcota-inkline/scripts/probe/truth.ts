@@ -1,5 +1,6 @@
 // The source of truth of an axis: the value most members share, never an average.
 
+import { round2 } from './geometry.ts'
 import type { Severity } from './types.ts'
 
 type Valued = { value: number }
@@ -68,12 +69,16 @@ export const pickTruth = (values: number[], tolerance: number): number | null =>
   return median(best)
 }
 
+// Within the tolerance, judged on the delta as the report prints it (to the hundredth): a 1.996px offset reads 2px,
+// so it is a miss, and 0.754px reads 0.75px, so it is on the line.
+export const isWithin = (delta: number, tolerance: number) => Math.abs(round2(delta)) <= tolerance
+
 // A delta that is not a finite number was not measured: no verdict, rather than a warn.
 export const classify = (delta: number, subpixel: number, miss: number): Severity | null => {
   if (!Number.isFinite(delta)) return null
 
 
-  const size = Math.abs(delta)
+  const size = Math.abs(round2(delta))
 
   if (size <= subpixel) return null
 

@@ -19,7 +19,7 @@ export default defineConfig({
     // First, as its docs ask. It serves the devtools in dev and strips them from the build.
     devtools(),
     tailwindcss(),
-    // Validates skills/ and showcase/, publishes the showcase media, sitemap.xml and robots.txt.
+    // Validates skills/ and showcase/, publishes the showcase media, sitemap.xml, robots.txt and llms.txt.
     skillsPlugin(),
     tanstackStart({
       prerender: {

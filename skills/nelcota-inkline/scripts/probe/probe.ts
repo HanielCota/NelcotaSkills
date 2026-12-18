@@ -2,7 +2,8 @@
 // The CLI injects all probe files as one script that exposes globalThis.__inkline.
 
 import { resetPeers } from './cause.ts'
-import { runBoxChecks, runRowChecks } from './checks-row.ts'
+import { runBoxChecks } from './checks-box.ts'
+import { runRowChecks } from './checks-row.ts'
 import { columnSamples, runColumnChecks, trailingOf } from './checks-column.ts'
 import { buildClusters, summarize } from './cluster.ts'
 import { collect } from './items.ts'

@@ -1,6 +1,7 @@
 import type { RefCallback } from 'react'
 
-import { InstallCommand, installCommand } from '#modules/install'
+import { installCommand } from '#contract'
+import { InstallCommand } from '#modules/install'
 import { t } from '#shared/i18n'
 
 import { skillTotals } from '../skill.service'

@@ -77,7 +77,8 @@ export const serveLocal = async (path: string): Promise<Served> => {
   const absolute = resolve(path)
   const isDirectory = statSync(absolute).isDirectory()
   const root = isDirectory ? absolute : resolve(absolute, '..')
-  const entry = isDirectory ? '' : relative(root, absolute).split(sep).join('/')
+  // Encoded per segment: "100%.html" or "a#b.html" in a URL would be a bad escape or a hash, not the file name.
+  const entry = isDirectory ? '' : relative(root, absolute).split(sep).map(encodeURIComponent).join('/')
   const server = createServer((request, response) => {
     const decoded = parsePathname(request.url)
     const file = decoded === null ? null : fileFor(root, decoded)

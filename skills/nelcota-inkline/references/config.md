@@ -45,7 +45,7 @@ page as loaded always runs first as `default`. A run is named
 
 | Key | Meaning |
 |---|---|
-| `name` | Required, used in run names and `--scenario` |
+| `name` | Required and unique (names that read the same in a file name, such as `a b` and `a-b`, count as one), used in run names and `--scenario` |
 | `steps` | Actions in order, one key each (below) |
 | `colorScheme` | `light` or `dark`: emulates `prefers-color-scheme` |
 | `url` | Open this page instead of the main URL; a path such as `/settings` is relative to it |
@@ -53,7 +53,7 @@ page as loaded always runs first as `default`. A run is named
 | Step | Does |
 |---|---|
 | `{ "click": "<selector>" }` | Moves the mouse to the element's center and clicks; on a phone, taps it |
-| `{ "hover": "<selector>" }` | Moves the mouse there; on a phone, does nothing, as phones have no hover |
+| `{ "hover": "<selector>" }` | Moves the mouse there; on a phone, does nothing, as phones have no hover, even when the element is hidden there |
 | `{ "focus": "<selector>" }` | Focuses the element |
 | `{ "press": "Escape" }` | Presses a key |
 | `{ "waitFor": "<selector>" }` | Waits up to 5s for the element to exist |
@@ -62,7 +62,10 @@ page as loaded always runs first as `default`. A run is named
 `click` and `hover` act on the first match that is shown, so one selector list
 can name the desktop control and the phone one (`"nav .skills, nav .menu-button"`)
 and every breakpoint uses the one it shows. If every match is hidden, the
-run fails with that message rather than clicking the corner of the page.
+run fails with that message rather than clicking the corner of the page
+(except `hover` on a phone, which does nothing anyway). A selector the
+browser cannot parse, in a step, `scope` or `ignore`, stops the audit before
+any run with exit 2.
 
 Before measuring, every run turns off animations and transitions, waits
 for fonts and settles for a moment, so motion never shows up as a miss.

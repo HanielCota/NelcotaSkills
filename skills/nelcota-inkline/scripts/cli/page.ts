@@ -194,6 +194,9 @@ const press = async (cdp: Cdp, name: string) => {
 const actWith = (cdp: Cdp, evaluate: Page['evaluate']) => async (step: Step): Promise<void> => {
   if ('click' in step) return mouse(cdp, await pointAt(evaluate, step.click), true)
 
+  // A phone has no hover: the step does nothing there, even when its target only shows on a desktop.
+  if ('hover' in step && touchSessions.has(cdp)) return undefined
+
   if ('hover' in step) return mouse(cdp, await pointAt(evaluate, step.hover), false)
 
   if ('focus' in step) return focus(evaluate, step.focus)

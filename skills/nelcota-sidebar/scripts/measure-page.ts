@@ -73,6 +73,15 @@ const formatConsoleArg = (arg: unknown) => {
   return typeof arg['type'] === 'string' ? arg['type'] : ''
 }
 
+// Without <link rel="icon"> a full Chrome asks for /favicon.ico on its own: a miss there is not the page's error.
+export const isFaviconMiss = (entry: Record<string, unknown>) => {
+  const url = entry['url']
+
+  if (entry['source'] !== 'network' || typeof url !== 'string' || !URL.canParse(url)) return false
+
+  return new URL(url).pathname === '/favicon.ico'
+}
+
 const wireErrorEvents = (cdp: Cdp, handlers: Map<'pageerror' | 'console', ((event: PageEvent) => void)[]>) => {
   const emit = (kind: 'pageerror' | 'console', event: PageEvent) => {
     for (const handler of handlers.get(kind) ?? []) handler(event)
@@ -99,7 +108,7 @@ const wireErrorEvents = (cdp: Cdp, handlers: Map<'pageerror' | 'console', ((even
   cdp.on('Log.entryAdded', (params) => {
     const entry = isRecord(params) ? params['entry'] : undefined
 
-    if (!isRecord(entry) || entry['level'] !== 'error') return
+    if (!isRecord(entry) || entry['level'] !== 'error' || isFaviconMiss(entry)) return
 
     const text = typeof entry['text'] === 'string' ? entry['text'] : 'browser log error'
 
@@ -126,8 +135,18 @@ const applyEmulation = async (cdp: Cdp, settings: ContextSettings) => {
   }
 }
 
-const navigatePage = async (cdp: Cdp, url: string) => {
+// The load waiter can fail while the command is still on its way (a page that never loads, a closed
+// socket). Marking it handled at once keeps that from crashing the process: it still throws when awaited.
+const waitForLoad = (cdp: Cdp) => {
   const loaded = cdp.once('Page.loadEventFired', NAV_TIMEOUT)
+
+  loaded.done.catch(() => undefined)
+
+  return loaded
+}
+
+export const navigatePage = async (cdp: Cdp, url: string) => {
+  const loaded = waitForLoad(cdp)
 
   try {
     const response = await cdp.send('Page.navigate', { url })
@@ -141,8 +160,8 @@ const navigatePage = async (cdp: Cdp, url: string) => {
   }
 }
 
-const reloadPage = async (cdp: Cdp) => {
-  const loaded = cdp.once('Page.loadEventFired', NAV_TIMEOUT)
+export const reloadPage = async (cdp: Cdp) => {
+  const loaded = waitForLoad(cdp)
 
   try {
     await cdp.send('Page.reload', {})

@@ -223,3 +223,48 @@ test('a run that failed or is missing on either side is an error, never a drop t
   expect(hasFailedRun(extraAfter)).toBe(true)
   expect(diffText(extraAfter)).toBe('desktop: error: not in the before report')
 })
+
+test('a warn that a fix turns into a miss is a new miss, even when another miss went away', () => {
+  const warned = { ...cluster('warn', 'margin-left'), id: 'C2' }
+  const before = buildReport('page', [run(1, 1, [cluster('miss', 'padding-left'), warned])])
+  const after = buildReport('page', [run(1, 0, [cluster('miss', 'margin-left')])])
+  const diffs = diffReports(before, after)
+
+  expect(diffs[0]?.added.map((added) => added.cause?.prop)).toEqual(['margin-left'])
+  expect(hasRegression(diffs)).toBe(true)
+  expect(diffText(diffs)).toContain('new miss')
+})
+
+test('a miss that stays a miss is not new', () => {
+  const before = buildReport('page', [run(1, 0, [cluster('miss', 'padding-left')])])
+
+  expect(hasRegression(diffReports(before, before))).toBe(false)
+})
+
+test('a width comes from width or inline-size, never from flex-basis', () => {
+  const won = winningDeclaration(
+    {
+      inline: [],
+      rules: [
+        {
+          selector: '.icon',
+          origin: 'regular',
+          sheetId: null,
+          line: 3,
+          declarations: [{ name: 'width', value: '18px' }],
+        },
+        {
+          selector: '.nav .icon',
+          origin: 'regular',
+          sheetId: null,
+          line: 9,
+          declarations: [{ name: 'flex-basis', value: 'auto' }],
+        },
+      ],
+    },
+    'width',
+  )
+
+  expect(won?.rule?.selector).toBe('.icon')
+  expect(won?.declaration).toEqual({ name: 'width', value: '18px' })
+})

@@ -37,3 +37,9 @@ test('a URL with no tab of its own picks none, so no other tab of the user is na
 test('without a URL, the first page that is not a browser page', () => {
   expect(pickTarget(tabs, null, null)?.url).toBe('https://mail.example.com/inbox')
 })
+
+test("Edge's and other Chromium builds' own pages are never taken for the user's tab", () => {
+  const pages = [tab('edge://newtab/'), tab('brave://settings/'), tab('http://localhost:5173/')]
+
+  expect(pickTarget(pages, null, null)?.url).toBe('http://localhost:5173/')
+})

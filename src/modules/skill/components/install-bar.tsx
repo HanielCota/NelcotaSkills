@@ -1,4 +1,5 @@
-import { CopyButton, installCommand } from '#modules/install'
+import { installCommand } from '#contract'
+import { CopyButton } from '#modules/install'
 import { t } from '#shared/i18n'
 
 type InstallBarProps = {

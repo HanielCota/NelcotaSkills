@@ -88,7 +88,8 @@ export type Check = 'layout' | 'contrast' | 'targets' | 'empty' | 'error' | 'stu
 
 export type Collection = { sel: string; section: string; texts: string[] }
 
-// What the page looked like before any chaos, so later runs can tell new feedback from old text.
+// What the page looked like before any chaos, so later runs can tell new feedback from old text. The texts are
+// keys (textKey in states.ts): short texts as they are, long ones by length and hash, every one of them.
 export type Snapshot = { texts: string[]; collections: Collection[] }
 
 export type ProbeOptions = {

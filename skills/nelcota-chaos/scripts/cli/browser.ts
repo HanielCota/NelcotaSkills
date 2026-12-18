@@ -13,8 +13,9 @@ import { isRecord } from '../kit/result.ts'
 export type Target = { url: string; type: string; webSocketDebuggerUrl: string }
 export type Launched = { http: string; close: () => void }
 
-// Chrome prints its DevTools address on start; a cold start on a slow disk can take a while.
-const LAUNCH_TIMEOUT = 20_000
+// Chrome prints its DevTools address on start. Its first start on a cold machine (a CI runner, a slow disk)
+// has taken over 20 s, so the wait is long; a browser that never starts still fails with a clear message.
+const LAUNCH_TIMEOUT = 60_000
 
 const playwrightCache = () => {
   const custom = process.env['PLAYWRIGHT_BROWSERS_PATH']

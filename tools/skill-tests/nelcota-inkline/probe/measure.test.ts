@@ -1,7 +1,12 @@
 import { expect, test } from 'bun:test'
 
 import { polygonCentroid } from '#skills/nelcota-inkline/scripts/probe/ink.ts'
-import { isOnScale, pickBase } from '#skills/nelcota-inkline/scripts/probe/scale.ts'
+import {
+  isOnScale,
+  isSpaceToken,
+  isSpacingUnit,
+  pickBase,
+} from '#skills/nelcota-inkline/scripts/probe/scale.ts'
 import { frameFromStack } from '#skills/nelcota-inkline/scripts/probe/source.ts'
 
 test('the centroid of a right-pointing triangle sits a third in from its flat side', () => {
@@ -47,4 +52,19 @@ test('a React 19 debug stack points at the app frame, without host or query', ()
 
   expect(frameFromStack(stack)).toBe('src/components/nav-item.tsx:12')
   expect(frameFromStack('Error\n    at node_modules/react-dom/x.js:1:1')).toBeNull()
+})
+
+test('letter, word and line spacing are type, never spacing tokens', () => {
+  expect(isSpaceToken('--space-4')).toBe(true)
+  expect(isSpaceToken('--spacing')).toBe(true)
+  expect(isSpaceToken('--letter-spacing-wide')).toBe(false)
+  expect(isSpaceToken('--line-spacing')).toBe(false)
+  expect(isSpaceToken('--word-spacing')).toBe(false)
+})
+
+test("--spacing is Tailwind's unit only when it is a small step, not one project's gap", () => {
+  expect(isSpacingUnit(4)).toBe(true)
+  expect(isSpacingUnit(8)).toBe(true)
+  expect(isSpacingUnit(24)).toBe(false)
+  expect(isSpacingUnit(0)).toBe(false)
 })

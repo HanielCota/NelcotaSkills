@@ -5,6 +5,7 @@ import { skillPath } from '#contract'
 import {
   buildDocumentTitle,
   buildErrorHead,
+  buildLlmsTxt,
   buildPageHead,
   buildRobots,
   buildSiteMeta,
@@ -70,6 +71,30 @@ test('lets crawlers in and points them to the sitemap', () => {
   expect(buildRobots()).toBe(
     'User-agent: *\nAllow: /\n\nSitemap: https://skills.nelcota.com/sitemap.xml\n',
   )
+})
+
+test('llms.txt maps each skill to its page, install command and SKILL.md', () => {
+  const llms = buildLlmsTxt([
+    { name: 'email-writer', description: 'Writes short\n  billing emails.' },
+  ])
+  const lines = llms.split('\n')
+
+  expect(lines[0]).toBe('# NelcotaSkills')
+  expect(lines[2]).toStartWith('> ')
+  expect(llms).toContain(
+    '- [email-writer](https://skills.nelcota.com/skills/email-writer): Writes short billing emails. Instalar: `npx skills add Nelcota/NelcotaSkills --skill email-writer`',
+  )
+  expect(llms).toContain(
+    '(https://raw.githubusercontent.com/Nelcota/NelcotaSkills/main/skills/email-writer/SKILL.md)',
+  )
+  expect(llms).toEndWith('\n')
+})
+
+test('llms.txt says when no skill is published', () => {
+  const llms = buildLlmsTxt([])
+
+  expect(llms).toContain('Nenhuma skill publicada ainda.')
+  expect(llms).not.toContain('raw.githubusercontent.com')
 })
 
 test('titles the document after a failed route and keeps it out of search results', () => {

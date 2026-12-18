@@ -25,7 +25,7 @@ PASS
 ## Install as a skill
 
 ```sh
-npx skills add HanielCota/NelcotaSkills --skill nelcota-sidebar
+npx skills add Nelcota/NelcotaSkills --skill nelcota-sidebar
 ```
 
 Then ask for it in plain words: "build a collapsible sidebar with a mobile

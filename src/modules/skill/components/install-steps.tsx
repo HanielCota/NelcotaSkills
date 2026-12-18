@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
-import { AGENTS, type Agent, InstallCommand, installCommand } from '#modules/install'
+import { installCommand } from '#contract'
+import { AGENTS, type Agent, InstallCommand } from '#modules/install'
 import { t } from '#shared/i18n'
 import { SectionHeading } from '#shared/ui'
 

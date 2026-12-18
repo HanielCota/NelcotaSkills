@@ -4,6 +4,11 @@ import { readPx } from './geometry.ts'
 import type { Scale } from './types.ts'
 
 const SPACE_TOKEN = /space|spacing|gap|gutter|inset|pad/i
+// Spacing of letters, words and lines is type, not layout: never part of the scale.
+const TYPE_SPACING = /(?:letter|word|line)-?spacing/i
+
+export const isSpaceToken = (name: string) => name.startsWith('--') && SPACE_TOKEN.test(name) && !TYPE_SPACING.test(name)
+
 const ROOT_SELECTOR = /^(?::root|html|:host)$/
 const BASES = [8, 4, 2]
 
@@ -24,6 +29,12 @@ export const pickBase = (values: number[], fit: number): number | null => {
 
   return BASES.find((base) => positive.filter((value) => isOnScale(value, base)).length / positive.length >= fit) ?? null
 }
+
+// Tailwind's --spacing is the unit every step multiplies (0.25rem, 4px). A larger --spacing is some project's own
+// token for one gap (1.5rem between sections), not a unit, so it joins the other tokens instead.
+const MAX_SPACING_UNIT = 8
+
+export const isSpacingUnit = (px: number) => px > 0 && px <= MAX_SPACING_UNIT
 
 const toPx = (value: string, rootSize: number): number | null => {
   const text = value.trim()
@@ -60,7 +71,7 @@ const spaceTokens = (rootSize: number) => {
   const tokens = new Map<string, number>()
 
   for (const rule of [...document.styleSheets].flatMap(readableRules)) {
-    for (const name of [...rule.style].filter((prop) => prop.startsWith('--') && SPACE_TOKEN.test(prop))) {
+    for (const name of [...rule.style].filter(isSpaceToken)) {
       const px = toPx(rule.style.getPropertyValue(name), rootSize)
 
       if (px !== null && Number.isFinite(px)) tokens.set(name, px)
@@ -94,7 +105,7 @@ export const detectScale = (root: Element): Scale => {
   const tokens = spaceTokens(Number.isFinite(rootSize) ? rootSize : 16)
   const tailwind = tokens.get('--spacing')
 
-  if (tailwind !== undefined && tailwind > 0) return { base: tailwind, src: '--spacing' }
+  if (tailwind !== undefined && isSpacingUnit(tailwind)) return { base: tailwind, src: '--spacing' }
 
 
   const fromTokens = pickBase([...tokens.values()], TOKEN_FIT)

@@ -8,6 +8,7 @@ import {
   emptyJsonBody,
 } from '#skills/nelcota-chaos/scripts/net/json-empty.ts'
 import {
+  definitionsOf,
   isDataRequest,
   isJsonResponse,
   isWrite,
@@ -218,3 +219,25 @@ test(
 )
 
 test('the same seed blanks the same fields', blankingIsSeeded)
+
+const graphqlReadsInAnyOrder = () => {
+  const post = (query: string) => isWrite('POST', JSON.stringify({ query }))
+
+  // Fragments interpolated ahead of the query, as a gql template often puts them, still only read.
+  expect(post('fragment U on User { id name }\nquery Me { me { ...U } }')).toBe(false)
+  expect(post('query Me($f: Filter = { a: 1 }) { me(f: $f) { id } }')).toBe(false)
+  // A field named "mutation" is a field, not an operation.
+  expect(post('query Audit { audit { mutation } }')).toBe(false)
+  expect(post('fragment U on User { id }\nsubscription S { me { ...U } }')).toBe(true)
+  expect(post('fragment U on User { id }')).toBe(true)
+  expect(post('query A { a }}')).toBe(true)
+  expect(definitionsOf('fragment F on U { id }\n{ me { ...F } }')).toEqual([
+    'fragment',
+    'query',
+  ])
+}
+
+test(
+  'GraphQL reads are read by their top-level definitions: fragments first, fields named mutation',
+  graphqlReadsInAnyOrder,
+)

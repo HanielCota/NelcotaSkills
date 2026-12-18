@@ -1,6 +1,13 @@
 import { expect, test } from 'bun:test'
 
-import { isSkillName, publicUrl, skillParamsSchema, skillPath } from './index'
+import {
+  installCommand,
+  isSkillName,
+  publicUrl,
+  skillParamsSchema,
+  skillPath,
+  skillSourceUrl,
+} from './index'
 
 test('a skill name is lowercase words joined by single hyphens, up to 64 characters', () => {
   expect(isSkillName('nelcota-sidebar')).toBe(true)
@@ -21,4 +28,22 @@ test('the server functions accept only a valid name and nothing else', () => {
 test('paths are site-relative addresses', () => {
   expect(skillPath('email-writer')).toBe('/skills/email-writer')
   expect(publicUrl('showcase/a/b.webp')).toBe('/showcase/a/b.webp')
+})
+
+test('the command installs one skill from this repository', () => {
+  expect(installCommand('email-writer')).toBe(
+    'npx skills add Nelcota/NelcotaSkills --skill email-writer',
+  )
+})
+
+test('an agent makes the command skip the question of where to install', () => {
+  expect(installCommand('email-writer', 'codex')).toBe(
+    'npx skills add Nelcota/NelcotaSkills --skill email-writer -a codex',
+  )
+})
+
+test('a skill source points to its raw SKILL.md in the public repository', () => {
+  expect(skillSourceUrl('email-writer')).toBe(
+    'https://raw.githubusercontent.com/Nelcota/NelcotaSkills/main/skills/email-writer/SKILL.md',
+  )
 })

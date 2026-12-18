@@ -35,6 +35,29 @@ export const isEmptyBox = (box: Box) => box.r - box.l < 0.5 && box.b - box.t < 0
 
 export const round2 = (value: number) => Math.round(value * 100) / 100
 
+type Band = { t: number; b: number }
+
+// Lines of text from the rects of its glyph runs: a rect whose middle falls inside the band of a line is on that
+// line, so a bigger or smaller word set on the same line (a bold number, a code span) never counts as another one.
+export const lineCount = (rects: Band[]): number => {
+  const bands: Band[] = []
+
+  for (const rect of [...rects].sort((a, b) => a.t - b.t)) {
+    const middle = (rect.t + rect.b) / 2
+    const band = bands.at(-1)
+
+    if (band !== undefined && middle >= band.t && middle <= band.b) {
+      band.b = Math.max(band.b, rect.b)
+
+      continue
+    }
+
+    bands.push({ t: rect.t, b: rect.b })
+  }
+
+  return bands.length
+}
+
 // A length in px from a computed value such as "12px"; anything else (auto, normal) is null.
 export const readPx = (value: string): number | null => {
   if (!value.endsWith('px')) return null

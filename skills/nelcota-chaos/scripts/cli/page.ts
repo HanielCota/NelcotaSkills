@@ -4,6 +4,7 @@ import { writeFileSync } from 'node:fs'
 
 import type { Cdp } from '../kit/cdp.ts'
 import { isRecord } from '../kit/result.ts'
+import { keyEvents } from './keys.ts'
 
 export type Point = { x: number; y: number }
 
@@ -113,8 +114,7 @@ const clickWith = (cdp: Cdp, evaluate: Page['evaluate']) => async (point: Point,
 }
 
 const pressWith = (cdp: Cdp) => async (key: string) => {
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key })
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key })
+  for (const event of keyEvents(key)) await cdp.send('Input.dispatchKeyEvent', event)
 }
 
 const required = async (evaluate: Page['evaluate'], selector: string) => {
