@@ -88,10 +88,14 @@ with no fallback, double submits, uncaught errors and hydration mismatches.
 How each is measured: [references/detectors.md](references/detectors.md).
 The fix for each cause: [references/anti-patterns.md](references/anti-patterns.md).
 
-## Safe on real apps
+## On signed-in apps
 
-- Writes never reach the server: every POST, PUT, PATCH, DELETE and GraphQL
-  mutation is answered by the audit with `200 {}`.
+- HTTP writes never reach the server: every POST, PUT, PATCH, DELETE and
+  GraphQL mutation is answered by the audit with `200 {}`. Whatever the page
+  sends over a WebSocket is dropped.
+- Not covered: a GET with a side effect (`/logout`, an unsubscribe link), a
+  socket opened inside a worker, WebRTC and WebTransport. The `overlays` and
+  `double-click` runs click real buttons, so audit with a test account.
 - With `--cdp`, the audit opens its own tab and closes it; the tab you are
   using is never changed. Credentials are never typed or stored.
 - The DOM changes happen in the page only; the source is never touched.

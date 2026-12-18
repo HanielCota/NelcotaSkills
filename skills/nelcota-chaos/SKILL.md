@@ -1,20 +1,15 @@
 ---
 name: nelcota-chaos
 description: >-
-  Runs a chaos audit of a web interface in a real browser and fixes what
-  breaks at its root cause. It feeds the page hostile content (huge names,
-  unbreakable emails, nine-digit amounts, longer translations), hostile
-  networks (empty lists, blank fields, slow, 500 and offline APIs) and
-  hostile viewports (320px, 200% zoom, open menus, double clicks), then
-  measures what overflows, clips, collides, goes blank, spins forever or
-  fails WCAG contrast and target size, grouped by the CSS declaration or code
-  path that causes it. Use whenever the user wants to stress-test, harden or
-  QA a screen before release, asks what breaks with real data, long text,
-  translations, empty or error states, slow networks, phones or zoom, or
-  wants edge cases checked in CI, even without saying "chaos". Works on
-  files, dev servers and logged-in apps, never sending writes to the
-  backend. Not for pixel alignment or redesigns. Ends with counts before and
-  after, and screenshots.
+  Runs a chaos audit of a web page in a real browser and fixes what breaks at
+  its root cause: hostile content (huge names, unbreakable emails, longer
+  translations), hostile networks (empty, blank, slow, 500, offline) and
+  hostile viewports (320px, 200% zoom, open menus, double clicks). Measures
+  overflow, clipping, collisions, blank or endless states and WCAG contrast,
+  grouped by the CSS or code that causes them. Use when the user wants a screen
+  stress-tested, hardened or QA'd before release, asks what breaks with real
+  data, translations, empty or error states, slow networks, phones or zoom, or
+  wants edge cases checked in CI. Not for pixel alignment or redesigns.
 license: MIT
 ---
 
@@ -53,11 +48,17 @@ What each one changes, and what it skips, is in
 [references/scenarios.md](references/scenarios.md). How each break is
 measured is in [references/detectors.md](references/detectors.md).
 
-**Writes never reach the server.** Every POST, PUT, PATCH, DELETE and GraphQL
-mutation is answered by the audit itself with `200 {}`, so a chaos run on a
-signed-in app cannot create, pay or delete anything. That covers the page's
-frames too, cross-site ones (a payment or chat widget) included. Only `--allow-writes`
-turns that off, and only for a local backend with throwaway data.
+**The write guard.** Every POST, PUT, PATCH, DELETE and GraphQL mutation is
+answered by the audit itself with `200 {}`, and whatever the page sends over a
+WebSocket is dropped, in the page and in its frames, cross-site ones (a
+payment or chat widget) included. Only `--allow-writes` turns it off, and only
+for a local backend with throwaway data.
+
+It does not cover everything a server can treat as a write: a GET with a side
+effect (`/logout`, an unsubscribe link), a socket opened inside a worker,
+WebRTC or WebTransport. The `overlays` and `double-click` runs click real
+buttons. On a signed-in app, audit with a test account, and tell the user
+this before attaching to a production session.
 
 ## The loop
 
@@ -89,7 +90,20 @@ and attach. The audit opens its own tab with the same cookies; your tab is
 never touched.
 
 ```sh
-chrome --remote-debugging-port=9222 --user-data-dir=<a folder of its own>
+# macOS
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 --user-data-dir="$HOME/.chaos-chrome"
+# Linux
+google-chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.chaos-chrome"
+```
+
+```powershell
+# Windows (PowerShell); Edge works too: "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+& "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9222 --user-data-dir="$env:LOCALAPPDATA\chaos-chrome"
+```
+
+Then, from the project folder:
+
+```sh
 node <skill>/scripts/chaos.ts audit --cdp http://127.0.0.1:9222 --tab app.example.com --out .chaos/before
 ```
 
@@ -139,7 +153,8 @@ These shortcuts hide a break instead of fixing it, and they are forbidden:
   with no way out. Catch the failure, show it with a retry, and end the
   loading state in `finally`.
 
-Also: no `!important` to win a specificity fight, no `display: none` on what
+Also: no `!important` to win a specificity fight (a global switch that turns
+motion off, such as a `prefers-reduced-motion` reset, is not one), no `display: none` on what
 broke at a breakpoint, no shortened test data. Change a design token, or a
 component shared outside the screen in question, only after telling the
 user.

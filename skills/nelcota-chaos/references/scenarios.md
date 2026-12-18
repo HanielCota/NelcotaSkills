@@ -61,8 +61,12 @@ Chrome DevTools Protocol. Documents, scripts, styles and fonts pass through.
 The write guard is on in every scenario: POST, PUT, PATCH and DELETE, and a
 GraphQL POST with anything but queries and their fragments, are answered
 `200 {}` after 300ms without reaching the server, from the page and from
-every frame in it, cross-site frames included. `double-click` needs the guard to count, so it is
-skipped under `--allow-writes`.
+every frame in it, cross-site frames included. Every document also gets a
+`WebSocket.prototype.send` that drops the message: the socket opens and
+receives, but nothing the page sends leaves it. A GET with a side effect, a
+socket inside a worker, WebRTC and WebTransport are not guarded.
+`double-click` needs the guard to count, so it is skipped under
+`--allow-writes`.
 
 In `error`, `offline` and `media`, `console.error` lines are expected and
 not reported; uncaught exceptions still are.
