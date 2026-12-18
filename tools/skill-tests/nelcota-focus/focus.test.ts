@@ -2,13 +2,15 @@
 
 import { afterAll, describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { isReport } from '#skills/nelcota-focus/scripts/cli/report.ts'
 import { findBrowser } from '#skills/nelcota-focus/scripts/kit/browser.ts'
+
+import { removeDir } from '../remove-dir.ts'
 
 const CLI = fileURLToPath(
   new URL('../../../skills/nelcota-focus/scripts/focus.ts', import.meta.url),
@@ -117,4 +119,4 @@ test('a page that does not exist is a usage error, not a pass', () => {
   expect(cli('audit', 'no-such-page.html').code).toBe(2)
 })
 
-afterAll(() => rmSync(work, { recursive: true, force: true }))
+afterAll(() => removeDir(work))

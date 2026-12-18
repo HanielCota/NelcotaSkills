@@ -4,11 +4,13 @@
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { removeDir } from '../remove-dir.ts'
 
 const CLI = fileURLToPath(
   new URL('../../../skills/nelcota-chaos/scripts/chaos.ts', import.meta.url),
@@ -90,10 +92,10 @@ beforeAll(async () => {
   ports.frame = await listen(servers[1] ?? createServer())
 })
 
-afterAll(() => {
+afterAll(async () => {
   for (const server of servers) server.close()
 
-  rmSync(work, { recursive: true, force: true })
+  await removeDir(work)
 })
 
 const audit = (browser: string) =>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrega · Loja Aurora</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: #1d1d22; background: #f4f4f6; }
+  header { padding: 18px 24px; background: #fff; border-bottom: 1px solid #e3e3e8; font-weight: 600; }
+  main { max-width: 640px; margin: 32px auto; padding: 0 16px; }
+  .card { background: #fff; border: 1px solid #e3e3e8; border-radius: 12px; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.lead { margin: 0 0 20px; color: #5c5c66; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  .full { grid-column: 1 / -1; }
+  .row label { display: block; font-size: 13px; color: #5c5c66; margin-bottom: 4px; }
+  /* 16px: iOS zooms the page into any smaller field. */
+  input { width: 100%; height: 40px; padding: 0 10px; border: 1px solid #c9c9d1; border-radius: 8px; font: inherit; font-size: 16px; background: #fff; }
+  input:user-invalid { border-color: #d33; }
+  .alert { margin: 16px 0 0; padding: 10px 12px; border-radius: 8px; background: #fdecec; color: #a01d1d; }
+  .alert:empty { margin: 0; padding: 0; }
+  .actions { margin-top: 20px; display: flex; justify-content: flex-end; }
+  .pay { height: 44px; padding: 0 22px; border: 0; border-radius: 8px; background: #1d1d22; color: #fff; font: 600 15px system-ui, sans-serif; cursor: pointer; }
+  .pay[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+</style>
+</head>
+<body>
+<header>Loja Aurora</header>
+<main>
+  <form class="card" id="entrega" action="/api/pedido" method="post">
+    <h1>Dados de entrega</h1>
+    <p class="lead">Para onde enviamos o seu pedido?</p>
+
+    <div class="grid">
+      <div class="row full">
+        <label for="nome">Nome completo</label>
+        <input id="nome" name="nome" autocomplete="name" required>
+      </div>
+      <div class="row">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+      </div>
+      <div class="row">
+        <label for="celular">Celular</label>
+        <input id="celular" name="celular" type="tel" autocomplete="tel-national" required>
+      </div>
+      <div class="row">
+        <label for="cpf">CPF</label>
+        <input id="cpf" name="cpf" inputmode="numeric" pattern="\d{3}\.\d{3}\.\d{3}-\d{2}" required>
+      </div>
+      <div class="row">
+        <label for="cep">CEP</label>
+        <input id="cep" name="cep" inputmode="numeric" autocomplete="postal-code" pattern="\d{5}-\d{3}" required>
+      </div>
+      <div class="row full">
+        <label for="endereco">Endereço</label>
+        <input id="endereco" name="endereco" autocomplete="address-line1" required>
+      </div>
+      <div class="row">
+        <label for="numero">Número</label>
+        <input id="numero" name="numero" required>
+      </div>
+      <div class="row">
+        <label for="complemento">Complemento</label>
+        <input id="complemento" name="complemento" autocomplete="address-line2">
+      </div>
+      <div class="row">
+        <label for="bairro">Bairro</label>
+        <input id="bairro" name="bairro" autocomplete="address-level3" required>
+      </div>
+      <div class="row">
+        <label for="cidade">Cidade</label>
+        <input id="cidade" name="cidade" autocomplete="address-level2" required>
+      </div>
+    </div>
+
+    <p class="alert" id="aviso" role="alert"></p>
+
+    <div class="actions">
+      <button type="submit" class="pay">Continuar para o pagamento</button>
+    </div>
+  </form>
+</main>
+<script>
+  const form = document.getElementById('entrega')
+  const button = form.querySelector('button[type="submit"]')
+  const notice = document.getElementById('aviso')
+
+  // Masks format from the digits of the whole value, so typing, pasting and autofill all end the same way.
+  const masks = {
+    cpf: { size: 11, format: (d) => d.replace(/(\d{3})(\d{3})(\d{3})(\d{0,2})/, '$1.$2.$3-$4') },
+    cep: { size: 8, format: (d) => d.replace(/(\d{5})(\d{0,3})/, '$1-$2') },
+    // Autofill writes +55: the country code goes before the 11 national digits are kept.
+    celular: { size: 11, format: (d) => d.replace(/(\d{2})(\d{4,5})(\d{4})/, '($1) $2-$3'), drop: /^55(?=\d{10,11}$)/ },
+  }
+
+  for (const [id, mask] of Object.entries(masks)) {
+    document.getElementById(id).addEventListener('input', (event) => {
+      const digits = event.target.value.replace(/\D/g, '').replace(mask.drop ?? /^$/, '').slice(0, mask.size)
+      const formatted = digits.length === mask.size ? mask.format(digits) : digits
+      if (formatted !== event.target.value) event.target.value = formatted
+    })
+  }
+
+  let pending = false
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault()
+    if (pending) return
+
+    pending = true
+    button.setAttribute('aria-disabled', 'true')
+    notice.textContent = ''
+
+    const response = await fetch(form.action, { method: 'POST', body: new FormData(form) }).catch(() => null)
+
+    pending = false
+    button.removeAttribute('aria-disabled')
+
+    if (response === null || !response.ok) {
+      notice.textContent = 'Não conseguimos enviar agora. Seus dados continuam aqui: tente de novo em instantes.'
+      return
+    }
+
+    location.href = '/pagamento'
+  })
+</script>
+</body>
+</html>

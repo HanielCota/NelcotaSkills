@@ -4,7 +4,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,6 +13,7 @@ import { findBrowser } from '#skills/nelcota-inkline/scripts/kit/browser.ts'
 import { isRecord } from '#skills/nelcota-inkline/scripts/kit/result.ts'
 import type { Cluster, ProbeResult } from '#skills/nelcota-inkline/scripts/probe/types.ts'
 
+import { removeDir } from '../../remove-dir.ts'
 import type { PageCase } from './page-runner.ts'
 
 const RUNNER = fileURLToPath(new URL('page-runner.ts', import.meta.url))
@@ -139,8 +140,8 @@ beforeAll(() => {
   for (const [name, value] of Object.entries(parsed)) results.set(name, value)
 }, TIMEOUT)
 
-afterAll(() => {
-  rmSync(work, { recursive: true, force: true })
+afterAll(async () => {
+  await removeDir(work)
 })
 
 const isProbeResult = (value: unknown): value is ProbeResult =>

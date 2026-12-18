@@ -1,4 +1,4 @@
-// A local file or folder is served over HTTP: fetch() and the network scenarios need a real origin, not file://.
+// A local file or folder is served over HTTP: fetch(), request interception and autofill need a real origin, not file://.
 
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer, type ServerResponse, type Server } from 'node:http'

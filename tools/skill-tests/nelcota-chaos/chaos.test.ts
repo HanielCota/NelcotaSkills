@@ -2,13 +2,15 @@
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { isReport } from '#skills/nelcota-chaos/scripts/cli/report.ts'
 import { findBrowser } from '#skills/nelcota-chaos/scripts/kit/browser.ts'
+
+import { removeDir } from '../remove-dir.ts'
 
 const CLI = fileURLToPath(
   new URL('../../../skills/nelcota-chaos/scripts/chaos.ts', import.meta.url),
@@ -20,8 +22,8 @@ const BROWSER_TIMEOUT = 240_000
 
 const work = mkdtempSync(join(tmpdir(), 'chaos-test-'))
 
-afterAll(() => {
-  rmSync(work, { recursive: true, force: true })
+afterAll(async () => {
+  await removeDir(work)
 })
 
 // The example's config has no leading dot so it stays visible in the folder; a project would name it .chaosrc.json.

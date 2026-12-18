@@ -108,6 +108,19 @@ export const findBrowser = (explicit: string | null): string | null => {
   return [...playwrightBrowsers(), ...systemBrowsers()].find(isFile) ?? null
 }
 
+// Playwright's headless shell starts fastest but leaves out the browser's own features, autofill among them.
+const isHeadlessShell = (path: string) => /headless[-_]shell/i.test(path)
+
+// The same search for a full Chromium: a skill that drives autofill skips the headless shell.
+export const findFullBrowser = (explicit: string | null): string | null => {
+  const named = explicit ?? process.env['CHROME_PATH'] ?? ''
+
+  if (named !== '') return isFile(named) ? named : null
+
+
+  return [...playwrightBrowsers(), ...systemBrowsers()].find((path) => !isHeadlessShell(path) && isFile(path)) ?? null
+}
+
 const LAUNCH_FLAGS = [
   '--headless',
   '--remote-debugging-port=0',
@@ -130,7 +143,8 @@ const waitForDevTools = (child: ChildProcess) =>
     let output = ''
     const timer = setTimeout(() => reject(new Error('the browser did not open its DevTools port in time')), LAUNCH_TIMEOUT)
 
-    child.stderr?.on('data', (chunk: Buffer) => {
+    // Once the port is known the browser's chatter is no longer read, or it would pile up for the whole run.
+    const onData = (chunk: Buffer) => {
       output += chunk.toString()
 
       const match = /DevTools listening on (ws:\/\/\S+)/.exec(output)
@@ -138,8 +152,12 @@ const waitForDevTools = (child: ChildProcess) =>
       if (match === null) return
 
       clearTimeout(timer)
+      child.stderr?.off('data', onData)
+      child.stderr?.resume()
       resolve(match[1] ?? '')
-    })
+    }
+
+    child.stderr?.on('data', onData)
     child.once('error', (error) => {
       clearTimeout(timer)
       reject(new Error(`cannot start the browser: ${error.message}`))

@@ -6,7 +6,7 @@ import { get } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { serveLocal } from '#skills/nelcota-chaos/scripts/cli/serve.ts'
+import { serveLocal } from '#kit/serve.ts'
 
 // node:http, not fetch: the test DOM replaces fetch with one that enforces the same-origin policy.
 // The path is sent as written: the client must not fix the malformed escape before the server sees it.

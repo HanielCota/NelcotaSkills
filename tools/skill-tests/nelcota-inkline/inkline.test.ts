@@ -2,7 +2,7 @@
 
 import { afterAll, describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url'
 import { isReport } from '#skills/nelcota-inkline/scripts/cli/report.ts'
 import { findBrowser } from '#skills/nelcota-inkline/scripts/kit/browser.ts'
 import type { Cluster } from '#skills/nelcota-inkline/scripts/probe/types.ts'
+
+import { removeDir } from '../remove-dir.ts'
 
 const CLI = fileURLToPath(
   new URL('../../../skills/nelcota-inkline/scripts/inkline.ts', import.meta.url),
@@ -164,6 +166,6 @@ test('usage and config errors exit 2 without opening a browser', () => {
   expect(badConfig.stderr).toContain('breakpoints must be an object')
 })
 
-afterAll(() => {
-  rmSync(work, { recursive: true, force: true })
+afterAll(async () => {
+  await removeDir(work)
 })

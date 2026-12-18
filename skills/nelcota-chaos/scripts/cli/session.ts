@@ -9,7 +9,7 @@ import type { Plan } from './plan.ts'
 import { fail, ok, type Result } from '../kit/result.ts'
 import { createRuleCache, watchSheets, type RuleCache } from './rules.ts'
 import { watchRuntime } from './runtime.ts'
-import { serveLocal } from './serve.ts'
+import { serveLocal } from '../kit/serve.ts'
 import { buildSnippet } from './snippet.ts'
 
 export type Session = {
