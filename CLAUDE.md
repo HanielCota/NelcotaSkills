@@ -97,7 +97,7 @@ src/
     layout/                   ← site header, footer, page width, preloaded assets
     router/                   ← error pages, URL rewrites, route focus, section links
     html/                     ← TrustedHtml and its Trusted Types policy
-    seo/                      ← page head, sitemap and robots.txt
+    seo/                      ← page head, sitemap, robots.txt and llms.txt
     format/                   ← sizes and other display formatting
     illustration/             ← hero and garden pictures
     motion/                   ← animation utilities + reduced motion
@@ -136,7 +136,7 @@ bun.lock
 ### Responsibilities
 
 - `skills/` is content only. Adding a skill must never require changing code.
-- `src/contract` holds the few rules both sides need (the skill name pattern and the server function parameters, media sizes, published paths). It imports only `zod`.
+- `src/contract` holds the few rules both sides need (the skill name pattern and the server function parameters, media sizes, published paths, the install command). It imports only `zod`.
 - `src/core` **knows nothing about React, TanStack Router/Start or UI**. It is pure TypeScript, testable in isolation, used by the site and by `tools/`. The `domain` area has no `node:*`; reading the disk lives in `source`, and server code gets skills only through `loadCatalog(process.env)`.
 - `src/modules` is organized **by feature**, not by file type.
 - `src/routes` has no logic. A route declares the `loader`, calls the module and renders the module's components.
@@ -430,8 +430,8 @@ Widths: `page` (72rem) is the site column; `wide` (90rem) is the skill page's, s
 - `validate:skills` also runs **TanStack Intent**'s `intent maintainer validate`: `SKILL.md` up to 500 lines, relative links that exist and `references/` files linked directly from `SKILL.md`.
 - The skill's `name` defines the URL: `/skills/<name>`.
 - Every skill carries the MIT license itself, since the install copies only its folder: a copy of the root `LICENSE` in `skills/<name>/LICENSE` and `license: MIT` in the `SKILL.md` frontmatter.
-- Skills install with the skills CLI: `npx skills add Nelcota/NelcotaSkills --skill <name>` (`installCommand` in `src/modules/install`). It clones the public repository and copies `skills/<name>/` whole, so the folder holds only what the user should get. There is no `.zip`.
-- Examples live in `showcase/<name>/`, outside the skill folder. A `showcase/` left inside a skill fails validation, and so does a `showcase/<name>/` with no skill. The Vite plugin `skillsPlugin` (`tools/build/skills-plugin.ts`) publishes them with the client build, never into `public/`: pictures become WebP at several widths with **sharp** (`publishedFiles` in `src/core/publish`), recordings are copied, and every name carries a hash of the original, so Caddy caches them for good and the page offers a `srcset`. In development the plugin makes each file when the browser asks for it, and an edit in `skills/` or `showcase/` reloads the page. The same plugin writes `sitemap.xml` and `robots.txt`.
+- Skills install with the skills CLI: `npx skills add Nelcota/NelcotaSkills --skill <name>` (`installCommand` in `src/contract`). It clones the public repository and copies `skills/<name>/` whole, so the folder holds only what the user should get. There is no `.zip`.
+- Examples live in `showcase/<name>/`, outside the skill folder. A `showcase/` left inside a skill fails validation, and so does a `showcase/<name>/` with no skill. The Vite plugin `skillsPlugin` (`tools/build/skills-plugin.ts`) publishes them with the client build, never into `public/`: pictures become WebP at several widths with **sharp** (`publishedFiles` in `src/core/publish`), recordings are copied, and every name carries a hash of the original, so Caddy caches them for good and the page offers a `srcset`. In development the plugin makes each file when the browser asks for it, and an edit in `skills/` or `showcase/` reloads the page. The same plugin writes `sitemap.xml`, `robots.txt` and `llms.txt` (a Markdown map of the skills for AI assistants: page, install command and raw `SKILL.md` of each).
 - The `name` must match the folder name, with lowercase letters, numbers and hyphens.
 - `showcase/<name>/pagina.md` (optional) gives the skill page a plain-language title and sentence, in the frontmatter: `headline` and `summary`. Without it, the page uses a generic title and the `description`.
 - Showcase is optional. A skill without a showcase works normally, just without the before-and-after section.
