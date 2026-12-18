@@ -9,7 +9,8 @@ import { join } from 'node:path'
 
 export type LaunchedChrome = { wsUrl: string; close: () => Promise<void> }
 
-const LAUNCH_TIMEOUT = 20_000
+// Chrome's first start on a cold machine (a CI runner, a slow disk) has taken over 20 s.
+const LAUNCH_TIMEOUT = 60_000
 const PROFILE_PREFIX = 'nelcota-sidebar-'
 const STALE_PROFILE_MS = 60 * 60 * 1000
 
