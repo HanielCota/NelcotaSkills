@@ -1,7 +1,11 @@
 import { expect, test } from 'bun:test'
 
 import { judgeDrawer, tapOutsideX } from '#skills/nelcota-sidebar/scripts/measure-mobile.ts'
-import { judgeReload, startsSlowly } from '#skills/nelcota-sidebar/scripts/measure-states.ts'
+import {
+  isForgotten,
+  judgeReload,
+  startsSlowly,
+} from '#skills/nelcota-sidebar/scripts/measure-states.ts'
 
 test('a reload that keeps the closed width on every frame passes', () => {
   expect(judgeReload(48, [48, 48, 48])).toBeNull()
@@ -72,4 +76,11 @@ test('a tap outside the drawer lands in the free strip beside it', () => {
 test('a drawer as wide as the screen leaves nowhere to tap outside it', () => {
   expect(tapOutsideX({ left: 0, right: 390 }, 390)).toBeNull()
   expect(tapOutsideX({ left: 0, right: 380 }, 390)).toBeNull()
+})
+
+test('only a forgotten state is tried again; a late first paint or a missing column is not', () => {
+  expect(isForgotten(judgeReload(48, [240, 240]))).toBe(true)
+  expect(isForgotten(judgeReload(48, [240, 48]))).toBe(false)
+  expect(isForgotten(judgeReload(48, []))).toBe(false)
+  expect(isForgotten(null)).toBe(false)
 })
