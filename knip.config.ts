@@ -14,6 +14,9 @@ const config = {
     'tools/build/skills-plugin.ts!',
     'tools/{quality,structure}/*.ts',
     'src/**/*.test.{ts,tsx}',
+    // The nelcota-types command, and the helpers the skill tests share.
+    'skills/nelcota-types/scripts/types.ts',
+    'tools/skill-tests/**/*.ts',
   ],
   project: [
     'src/**/*.{ts,tsx,css}!',
@@ -39,6 +42,8 @@ const config = {
     '@types/babel__core',
     // Ships with @types/bun; the root profile loads only its test globals.
     'bun-types',
+    // TypeScript 6 under another name: the nelcota-types tests load it by path to cover the classic API.
+    'typescript-classic',
   ],
 } satisfies KnipConfig
 

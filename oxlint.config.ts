@@ -9,6 +9,8 @@ const ignorePatterns = [
   '**/test-results/**',
   'src/routeTree.gen.ts',
   'src/core/__fixtures__/**',
+  // The nelcota-types sample projects: the broken one plants on purpose the casts and anys this config forbids.
+  'skills/nelcota-types/examples/**',
 ]
 
 // Code that reaches the browser never imports Node, Bun or skill reading.
