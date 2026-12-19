@@ -76,7 +76,7 @@ const runCommand = (
       '--typescript',
       typescript,
       '--out',
-      join(dir, '.types'),
+      mkdtempSync(join(tmpdir(), 'types-out-')),
       '--format',
       'json',
       ...args,
