@@ -3,6 +3,7 @@
 
 import { withPage, type Session } from './measure-browser.ts'
 import { isRecord } from './kit/result.ts'
+import { pageName } from './measure-untrusted.ts'
 
 export type MapRow = {
   height: number
@@ -45,7 +46,7 @@ const toMapColumn = (value: unknown): MapColumn | null => {
 
   const rows = Array.isArray(value['rows']) ? value['rows'].filter(isMapRow) : []
 
-  return { name: value['name'], width: value['width'], rtl: value['rtl'] === true, header: nullableNum(value['header']), rows }
+  return { name: pageName(value['name']), width: value['width'], rtl: value['rtl'] === true, header: nullableNum(value['header']), rows }
 }
 
 const toMapResult = (raw: unknown): MapResult => {
