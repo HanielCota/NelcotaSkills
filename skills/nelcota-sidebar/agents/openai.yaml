@@ -1,0 +1,5 @@
+interface:
+  display_name: "Nelcota Sidebar"
+  short_description: "Build and polish app sidebars on shared, measured axes"
+  brand_color: "#7CF5C8"
+  default_prompt: "Use $nelcota-sidebar to align this sidebar and fix collapse, reload and mobile."

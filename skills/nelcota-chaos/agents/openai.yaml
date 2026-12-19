@@ -1,0 +1,5 @@
+interface:
+  display_name: "Nelcota Chaos"
+  short_description: "Stress-test a page with hostile data, networks and screens"
+  brand_color: "#7CF5C8"
+  default_prompt: "Use $nelcota-chaos to find what breaks on this page and fix the causes."

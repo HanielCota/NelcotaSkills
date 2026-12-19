@@ -144,7 +144,7 @@ Rules that keep a fix honest:
   `Result`). Never fall back silently to a made-up value the code then trusts.
 - Change a type that many files share, and every one of them changes: say so
   to the user first, with the count.
-- The repository's own rules (its CLAUDE.md, lint config) win over this list.
+- The repository's own rules (its CLAUDE.md or AGENTS.md, lint config) win over this list.
 
 ### 4. Prove it
 

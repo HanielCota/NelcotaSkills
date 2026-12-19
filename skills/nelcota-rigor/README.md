@@ -21,8 +21,8 @@ fixing a bug or a failing test, a pasted error, a change across several files,
 an unfamiliar codebase, a second attempt after a fix that did not work, risky
 areas such as data, auth or money, and reviews. It stays out of one-line edits
 and conversations with no code change. To call it on purpose, ask in plain words
-("fix this bug with rigor", "review this change for scope creep") or, in Claude
-Code, type `/nelcota-rigor`.
+("fix this bug with rigor", "review this change for scope creep") or type
+`/nelcota-rigor` in Claude Code or `$nelcota-rigor` in Codex.
 
 ## On every task
 

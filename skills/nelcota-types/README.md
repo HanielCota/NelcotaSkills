@@ -97,6 +97,9 @@ with the fix for each rule.)
 Exit codes: 0 passed, 1 findings over the limit, 2 usage or setup error, 3
 TypeScript failed. A run that could not load the project never passes.
 
+The path below is where Claude Code installs the skill (`.claude/skills/`);
+Codex and most other agents install it in `.agents/skills/`.
+
 ```yaml
 - run: node .claude/skills/nelcota-types/scripts/types.ts audit --fail-on issue --format text
 ```

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Nelcota Inkline"
+  short_description: "Find and fix visual misalignment the way the eye sees it"
+  brand_color: "#7CF5C8"
+  default_prompt: "Use $nelcota-inkline to find what looks misaligned on this screen and fix it."

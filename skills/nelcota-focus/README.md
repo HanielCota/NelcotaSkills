@@ -101,6 +101,9 @@ $ node scripts/focus.ts audit examples/broken.html --format text --viewport 1280
 Exit codes: 0 passed, 1 findings over the limit, 2 usage error, 3 browser or
 page error. A run that could not be measured never passes.
 
+The path below is where Claude Code installs the skill (`.claude/skills/`);
+Codex and most other agents install it in `.agents/skills/`.
+
 ```yaml
 - run: bunx playwright install --with-deps chromium-headless-shell
 - run: bun run preview & sleep 3

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Nelcota Types"
+  short_description: "Find where TypeScript types claim what nothing checks"
+  brand_color: "#7CF5C8"
+  default_prompt: "Use $nelcota-types to find unchecked types and casts in this project and fix them."

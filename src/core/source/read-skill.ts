@@ -7,6 +7,7 @@ import type { Skill } from '../domain/skill.types'
 import { validateFrontmatter } from '../domain/validate-frontmatter'
 import { listSkillFiles } from './list-files'
 import type { Place } from './place'
+import { readCodexMetadata } from './read-codex-metadata'
 import { readPage } from './read-page'
 import { readRegularTextFile } from './read-regular-file'
 import { readShowcases } from './read-showcases'
@@ -49,6 +50,10 @@ export const readSkill = async (skill: Place, showcase: Place): Promise<Result<S
   if (name !== folder) {
     return fail(path, `name "${name}" must match the folder name "${folder}"`)
   }
+
+  const codex = await readCodexMetadata(skill, name)
+
+  if (!codex.ok) return codex
 
   const files = await listSkillFiles(skill.directory)
 
