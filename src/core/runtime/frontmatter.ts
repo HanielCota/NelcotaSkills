@@ -8,7 +8,8 @@ export type Frontmatter = {
 // The closing --- starts its own line, so a --- at the end of a value does not close the header.
 const FRONTMATTER = /^---\r?\n(?:([\s\S]*?)\r?\n)?---(?:\r?\n|$)/
 
-const readYaml = (yaml: string): { data: unknown } | null => {
+/** Parses a YAML document; null when it is not valid YAML. */
+export const readYaml = (yaml: string): { data: unknown } | null => {
   try {
     const data = bunParsers().YAML.parse(yaml)
 

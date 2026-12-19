@@ -161,6 +161,9 @@ the rule, file and line.
 Exit codes: 0 passed, 1 deviations over the limit, 2 usage or config error,
 3 browser or page error. A run that could not be measured never passes.
 
+The path below is where Claude Code installs the skill (`.claude/skills/`);
+Codex and most other agents install it in `.agents/skills/`.
+
 ```yaml
 # .github/workflows/alignment.yml
 name: alignment
