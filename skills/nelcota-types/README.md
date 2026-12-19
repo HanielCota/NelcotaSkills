@@ -29,7 +29,7 @@ TypeScript said it was fine", "how much would turning on strict cost?".
 
 ## Requirements
 
-- Node 22.18 or later, or Bun. The scripts are TypeScript run directly;
+- Node 22.18 or later. The scripts are TypeScript run directly;
   nothing to install or build.
 - TypeScript 5.0 or later installed in the project, found from the project
   folder up, like its `tsc`. `--typescript <folder>` points at another copy.

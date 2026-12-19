@@ -54,7 +54,7 @@ positives: [references/rules.md](references/rules.md).
 
 ## Requirements
 
-- Node 22.18 or later (runs the `.ts` scripts directly), or Bun.
+- Node 22.18 or later (runs the `.ts` scripts directly). Not Bun: outside Windows, TypeScript 7's API needs Node.
 - TypeScript 5.0 or later installed in the project. The audit uses that copy,
   found from the project folder up, so it sees the project exactly as `tsc`
   does. With none, ask the user before installing one; `--typescript <folder>`

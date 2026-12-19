@@ -229,6 +229,9 @@ const buildEngine = (typescript: TypeScriptPackage, loaded: Loaded): Engine<Nati
 }
 
 export const openNative = async (typescript: TypeScriptPackage, configs: string[]): Promise<Result<Engine<NativeNode>>> => {
+  // Outside Windows, TypeScript 7's sync API talks to its server through Node's own pipe handles, which Bun lacks.
+  if ('bun' in process.versions && process.platform !== 'win32') return fail(`TypeScript ${typescript.version} (native API) needs Node outside Windows: run this command with node`)
+
   const api = await importFrom(typescript, ['sync', 'unstable/sync'])
   const ast = await importFrom(typescript, ['ast', 'unstable/ast'])
 

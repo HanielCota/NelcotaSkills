@@ -1,15 +1,14 @@
 // Small TypeScript projects on disk, audited with each TypeScript the skill supports: the native API (7) and the
 // classic one (6, installed as typescript-classic).
 
+import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { parseArgs } from '#skills/nelcota-types/scripts/cli/args.ts'
-import { resolvePlan, type Plan } from '#skills/nelcota-types/scripts/cli/plan.ts'
-import type { Report } from '#skills/nelcota-types/scripts/cli/report.ts'
-import { runAudit } from '#skills/nelcota-types/scripts/cli/run.ts'
+import type { FlagsReport } from '#skills/nelcota-types/scripts/cli/flags.ts'
+import { isReport, type Report } from '#skills/nelcota-types/scripts/cli/report.ts'
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
@@ -19,6 +18,8 @@ export const TYPESCRIPTS = [
 ] as const
 
 export const SKILL = join(ROOT, 'skills', 'nelcota-types')
+
+const CLI = join(SKILL, 'scripts', 'types.ts')
 
 const COMPILER_OPTIONS = {
   target: 'ES2023',
@@ -58,36 +59,60 @@ export const writeProject = (files: Record<string, string>, options: ProjectOpti
   return dir
 }
 
-export const planFor = (dir: string, typescript: string, args: string[] = []): Plan => {
-  const parsed = parseArgs([
-    'audit',
-    dir,
-    '--typescript',
-    typescript,
-    '--out',
-    join(dir, '.types'),
-    ...args,
-  ])
-
-  if (!parsed.ok) throw new Error(parsed.error)
-
-  const plan = resolvePlan(parsed.value.positional, parsed.value.flags, dir)
-
-  if (!plan.ok) throw new Error(plan.error)
-
-  return plan.value
-}
-
-export const audit = async (
+// The audit runs as the user runs it: the command on Node. TypeScript 7's sync API reads Node's own pipe
+// handles (stdout._handle.fd) outside Windows, which Bun does not have.
+const runCommand = (
+  command: 'audit' | 'flags',
   dir: string,
   typescript: string,
-  args: string[] = [],
-): Promise<Report> => {
-  const report = await runAudit(planFor(dir, typescript, args))
+  args: string[],
+): unknown => {
+  const result = spawnSync(
+    'node',
+    [
+      CLI,
+      command,
+      '.',
+      '--typescript',
+      typescript,
+      '--out',
+      join(dir, '.types'),
+      '--format',
+      'json',
+      ...args,
+    ],
+    { cwd: dir, encoding: 'utf8' },
+  )
 
-  if (!report.ok) throw new Error(report.error)
+  if (result.status !== 0 && result.status !== 1) {
+    throw new Error(`${command} exited ${String(result.status)}: ${result.stderr}`)
+  }
 
-  return report.value
+  const parsed: unknown = JSON.parse(result.stdout)
+
+  return parsed
+}
+
+const isFlagsReport = (value: unknown): value is FlagsReport =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof Reflect.get(value, 'baseline') === 'number' &&
+  Array.isArray(Reflect.get(value, 'flags'))
+
+export const audit = (dir: string, typescript: string, args: string[] = []): Report => {
+  const report = runCommand('audit', dir, typescript, args)
+
+  if (!isReport(report)) throw new Error('audit printed no report')
+
+  return report
+}
+
+export const flagsOf = (dir: string, typescript: string): FlagsReport => {
+  const report = runCommand('flags', dir, typescript, [])
+
+  if (!isFlagsReport(report)) throw new Error('flags printed no report')
+
+  return report
 }
 
 // What a test compares: rule and place, the same whichever API produced them.

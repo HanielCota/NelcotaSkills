@@ -167,8 +167,8 @@ export const c: number = 'text'
 
 test.each(TYPESCRIPTS)(
   'casts: claims are reported, widening and const are not (TypeScript $name)',
-  async ({ dir: typescript }) => {
-    const report = await audit(project({ 'src/casts.ts': CASTS }), typescript)
+  ({ dir: typescript }) => {
+    const report = audit(project({ 'src/casts.ts': CASTS }), typescript)
 
     expect(summaryOf(report)).toEqual([
       'double-cast src/casts.ts:5',
@@ -185,8 +185,8 @@ test.each(TYPESCRIPTS)(
 
 test.each(TYPESCRIPTS)(
   'any: reported where it enters a stated type, not where it stays any or unknown (TypeScript $name)',
-  async ({ dir: typescript }) => {
-    const report = await audit(project({ 'src/any.ts': ANY }), typescript)
+  ({ dir: typescript }) => {
+    const report = audit(project({ 'src/any.ts': ANY }), typescript)
 
     expect(summaryOf(report)).toEqual([
       'unchecked-any src/any.ts:4',
@@ -201,8 +201,8 @@ test.each(TYPESCRIPTS)(
 
 test.each(TYPESCRIPTS)(
   'switch: a member left out falls through or into default; a never default and a string switch are fine (TypeScript $name)',
-  async ({ dir: typescript }) => {
-    const report = await audit(project({ 'src/status.ts': SWITCHES }), typescript)
+  ({ dir: typescript }) => {
+    const report = audit(project({ 'src/status.ts': SWITCHES }), typescript)
 
     expect(summaryOf(report)).toEqual([
       'non-exhaustive src/status.ts:8',
@@ -218,8 +218,8 @@ test.each(TYPESCRIPTS)(
 
 test.each(TYPESCRIPTS)(
   'generic-cast: one finding per function, with every call that picks the type (TypeScript $name)',
-  async ({ dir: typescript }) => {
-    const report = await audit(project({ 'src/api.ts': GENERIC }), typescript)
+  ({ dir: typescript }) => {
+    const report = audit(project({ 'src/api.ts': GENERIC }), typescript)
     const fetchJson = report.findings.find((finding) => finding.root === 'fetchJson')
 
     expect(summaryOf(report)).toEqual([
@@ -235,8 +235,8 @@ test.each(TYPESCRIPTS)(
 
 test.each(TYPESCRIPTS)(
   '! is reported only where the value can be missing (TypeScript $name)',
-  async ({ dir: typescript }) => {
-    const report = await audit(project({ 'src/items.ts': NON_NULL }), typescript)
+  ({ dir: typescript }) => {
+    const report = audit(project({ 'src/items.ts': NON_NULL }), typescript)
 
     expect(summaryOf(report)).toEqual(['non-null src/items.ts:1'])
   },
@@ -245,8 +245,8 @@ test.each(TYPESCRIPTS)(
 
 test.each(TYPESCRIPTS)(
   '@ts-ignore and a bare @ts-expect-error are reported; one with a reason is not (TypeScript $name)',
-  async ({ dir: typescript }) => {
-    const report = await audit(project({ 'src/legacy.ts': COMMENTS }), typescript)
+  ({ dir: typescript }) => {
+    const report = audit(project({ 'src/legacy.ts': COMMENTS }), typescript)
 
     expect(summaryOf(report)).toEqual([
       'ts-ignore src/legacy.ts:2',
@@ -258,14 +258,14 @@ test.each(TYPESCRIPTS)(
 
 test.each(TYPESCRIPTS)(
   'strict off is one finding on the tsconfig, and the fix names the schema library the project has (TypeScript $name)',
-  async ({ dir: typescript }) => {
+  ({ dir: typescript }) => {
     const dir = project(
       {
         'src/a.ts': 'export const parse = (text: string): { id: string } => JSON.parse(text)\n',
       },
       { compilerOptions: { strict: false }, packageJson: { dependencies: { zod: '4.0.0' } } },
     )
-    const report = await audit(dir, typescript)
+    const report = audit(dir, typescript)
 
     expect(summaryOf(report)).toEqual([
       'strict-off tsconfig.json:1',
