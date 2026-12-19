@@ -10,8 +10,11 @@ const SAME = 0.5
 const NO_COLUMN = 'no column to follow'
 // Chromium carries a localStorage write and a reload to the browser process over separate channels, so a reload
 // sent the same instant as the click can overtake the write. A person never reloads that fast, so the check
-// waits a beat first; a page that saves later than that, or never, still fails.
+// waits a beat first. A busy machine can still lose that race, so a forgotten state is tried once more with a
+// longer wait; a page that saves later than that, or never, still fails.
 const SAVE_GRACE_MS = 300
+const SAVE_RETRY_MS = 1500
+const FORGOTTEN = 'the state is forgotten'
 
 // The curve covers about a third one frame into the transition. Under 15% there means it idles first.
 // The time is counted from the frame that starts the transition. A reading earlier than one frame
@@ -140,7 +143,7 @@ export const judgeReload = (closed: number, widths: number[]) => {
   // A column removed from the page on close is 0 wide, and staying absent after the reload keeps that state.
   if (final === undefined) return closed <= SAME ? null : 'the column did not come back within 5s'
 
-  if (Math.abs(final - closed) > SAME) return `the state is forgotten: ${final}px instead of ${closed}px (collapse.md, "Remembering the state"; --no-persist if that is on purpose)`
+  if (Math.abs(final - closed) > SAME) return `${FORGOTTEN}: ${final}px instead of ${closed}px (collapse.md, "Remembering the state"; --no-persist if that is on purpose)`
 
   const moved = widths.find((width) => Math.abs(width - final) > SAME)
 
@@ -149,15 +152,14 @@ export const judgeReload = (closed: number, widths: number[]) => {
   return null
 }
 
-// Close, reload, and watch the width from the first frame of the new load.
-export const runPersist = async (session: Session, failures: string[]) => {
-  const { toggle, columns, shouldPersist, selectors } = session.options
+// Only a forgotten state can be the race above; every other problem stands on the first try.
+export const isForgotten = (problem: string | null) => problem?.startsWith(FORGOTTEN) === true
 
-  if (toggle === null) return 'reload: skipped (no --toggle)'
+// Close, wait for the save, reload, and watch the width from the first frame of the new load, on a fresh page.
+const checkReload = (session: Session, toggle: string, graceMs: number) => {
+  const { columns, selectors } = session.options
 
-  if (!shouldPersist) return 'reload: skipped (--no-persist)'
-
-  const problem = await withPage(session, { row: null, settings: {} }, async (page) => {
+  return withPage(session, { row: null, settings: {} }, async (page) => {
     const present = await findPresent(page, columns)
 
     if (present.length === 0) return NO_COLUMN
@@ -176,13 +178,24 @@ export const runPersist = async (session: Session, failures: string[]) => {
 
     const closed = widths[moved] ?? 0
 
-    await new Promise((resolve) => setTimeout(resolve, SAVE_GRACE_MS))
+    await new Promise((resolve) => setTimeout(resolve, graceMs))
     await page.addInitScript(recordWidths, target)
     await page.reload({ waitUntil: 'load' })
     await waitForShell(page, selectors)
 
     return judgeReload(closed, await collectWidths(page, closed <= SAME))
   })
+}
+
+export const runPersist = async (session: Session, failures: string[]) => {
+  const { toggle, shouldPersist } = session.options
+
+  if (toggle === null) return 'reload: skipped (no --toggle)'
+
+  if (!shouldPersist) return 'reload: skipped (--no-persist)'
+
+  const first = await checkReload(session, toggle, SAVE_GRACE_MS)
+  const problem = isForgotten(first) ? await checkReload(session, toggle, SAVE_RETRY_MS) : first
 
   if (problem !== null) failures.push(`reload: ${problem}`)
 

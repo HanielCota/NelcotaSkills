@@ -173,3 +173,21 @@ test.skipIf(!HAS_CHROME)(
   },
   60_000,
 )
+
+test.skipIf(!HAS_CHROME)(
+  'a page that never saves the state still fails the reload after the second, longer try',
+  async () => {
+    const save =
+      "try { localStorage.setItem('sidebar', collapsed ? 'collapsed' : 'open') } catch {}"
+
+    expect(EXAMPLE).toContain(save)
+
+    const page = writePage('no-save.html', EXAMPLE.replace(save, ''))
+    const result = await runCli([page, ...EXAMPLE_FLAGS])
+
+    expect(result.stdout).toContain('reload ✗')
+    expect(result.stdout).toContain('the state is forgotten')
+    expect(result.status).toBe(1)
+  },
+  60_000,
+)
