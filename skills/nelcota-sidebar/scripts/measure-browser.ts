@@ -6,6 +6,7 @@ import { isRecord } from './kit/result.ts'
 import { findBrowser } from './kit/browser.ts'
 import type { Options } from './measure-options.ts'
 import { openBrowser, type Browser, type ContextSettings, type Page } from './measure-page.ts'
+import { pageText } from './measure-untrusted.ts'
 
 export type { Browser, ContextSettings, Page }
 export type Session = { browser: Browser; options: Options; source: string; errors: string[] }
@@ -126,7 +127,9 @@ const probeActionable = (selector: string): HitCheck => {
   const describeBlocker = (hit: Element | null) => {
     if (hit === null) return 'nothing intercepts pointer events'
 
-    const suffix = hit.id === '' ? '' : `#${hit.id}`
+    // The id comes from the page: only the characters an id needs.
+    const id = hit.id.replace(/[^\w-]/g, '').slice(0, 40)
+    const suffix = id === '' ? '' : `#${id}`
 
     return `<${hit.tagName.toLowerCase()}${suffix}> intercepts pointer events`
   }
@@ -254,9 +257,9 @@ const preparePage = async (session: Session, page: Page, row: string | null) => 
 
   if (options.isRtl) await page.addInitScript(setRtl, null)
 
-  page.on('pageerror', (error) => errors.push(`page error: ${error.message}`))
+  page.on('pageerror', (error) => errors.push(`page error (text from the page): ${pageText(error.message)}`))
   page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`console error: ${message.text()}`)
+    if (message.type() === 'error') errors.push(`console error (text from the page): ${pageText(message.text())}`)
   })
   await page.goto(options.url, { waitUntil: 'load' })
   await waitForShell(page, options.selectors)
